@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 100" fill="#e50914">
+  <title>SABARI</title>
+  <defs>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#650309"/>
+      <stop offset=".26" stop-color="#b20710"/>
+      <stop offset=".74" stop-color="#b20710"/>
+      <stop offset="1" stop-color="#70030a"/>
+    </linearGradient>
+    <linearGradient id="crease">
+      <stop stop-color="#690309"/>
+      <stop offset=".36" stop-color="#b20710"/>
+      <stop offset=".72" stop-color="#b20710"/>
+      <stop offset="1" stop-color="#78040a"/>
+    </linearGradient>
+    <linearGradient id="lap" x2="0.35" y2="0.12">
+      <stop stop-color="#570207"/>
+      <stop offset="1" stop-color="#b20710"/>
+    </linearGradient>
+    <g id="a">
+      <path fill="url(#crease)" d="M12 61H46V76H12Z"/>
+      <path fill="url(#back)" d="M18 0H34L16 100H0Z"/>
+      <path fill="url(#lap)" transform="translate(18) scale(-1 1)" d="M0 0L8 45L0 89L-8 45Z"/>
+      <path d="M18 0H34L52 100H36Z"/>
+    </g>
+  </defs>
+  <!-- S -->
+  <path fill="url(#back)" d="M0 15L16 0V52L0 41ZM31 0L47 15V30H31ZM31 48L47 59V85L31 100ZM0 70H16V100L0 85Z"/>
+  <path d="M0 15L16 0H31L47 15ZM0 22L47 59V79L0 42ZM0 85H47L31 100H16Z"/>
+  <use href="#a" x="53"/>
+  <!-- B -->
+  <g transform="translate(112)">
+    <path fill="url(#back)" d="M0 0H16V100H0ZM31 0L47 15V40L37 49L47 58V85L31 100Z"/>
+    <path d="M0 0H31L47 15H16ZM0 42H45L37 49L47 58H16ZM16 85H47L31 100H0Z"/>
+  </g>
+  <use href="#a" x="165"/>
+  <!-- R -->
+  <g transform="translate(224)">
+    <path fill="url(#back)" d="M0 0H16V100H0ZM31 0L47 15V43L31 58Z"/>
+    <path d="M0 0H31L47 15H16Z"/>
+    <path fill="url(#crease)" d="M0 43H47L31 58H16Z"/>
+    <path d="M14 43H31L51 100H34Z"/>
+  </g>
+  <!-- I -->
+  <g transform="translate(285)">
+    <path fill="url(#back)" d="M5 0H21V100H5Z"/>
+    <path d="M0 0H27L21 15H5ZM5 27L21 57V73L5 43ZM5 85H21L27 100H0Z"/>
+  </g>
+</svg>

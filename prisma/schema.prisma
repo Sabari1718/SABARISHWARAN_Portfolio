@@ -1,0 +1,585 @@
+// SABARI portfolio CMS — PostgreSQL schema.
+//
+// Content tables are the working DRAFT: every save in /admin writes here immediately. "Publish" assembles them
+// into one JSON snapshot (PublishedContent) that the public site reads, so visitors only ever see published
+// content and a publish is atomic. Uploaded files are stored in the database too (Media + MediaChunk), so images
+// and PDFs persist with the data instead of on a server's temporary disk.
+//
+// Singletons use the fixed id "main". Dates that are shown as "Apr 2026" are stored as "YYYY-MM" strings.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── admin & security ─────────────────────────────
+
+model AdminUser {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime           @default(now())
+  sessions          AdminSession[]
+  activities        AdminActivityLog[]
+  uploads           Media[]
+  publications      PublishedContent[]
+}
+
+/// One row per signed-in browser. Only a SHA-256 hash of the cookie token is stored.
+model AdminSession {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  csrfToken  String
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  ip         String    @default("")
+  userAgent  String    @default("")
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Login rate limiting (works across server instances because it lives in the database).
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+  @@index([email, createdAt])
+}
+
+model AdminActivityLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  summary   String
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+}
+
+// ───────────────────────────── media library ─────────────────────────────
+
+/// An uploaded file (image, video or PDF). Files are immutable: replacing an image uploads a new Media row,
+/// so published snapshots that still point at the old file keep working.
+model Media {
+  id           String     @id @default(cuid())
+  kind         String // image | video | document
+  fileName     String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  sha256       String     @default("")
+  blurDataUrl  String?
+  alt          String     @default("")
+  status       String     @default("pending") // pending (chunks arriving) → ready
+  chunkCount   Int        @default(0)
+  source       String     @default("upload")
+  uploadedById String?
+  uploadedBy   AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  chunks MediaChunk[]
+
+  // where the file is used (foreign keys keep a file that is in use from being deleted)
+  slotImages          ProfileImage[]       @relation("SlotDesktop")
+  slotMobileImages    ProfileImage[]       @relation("SlotMobile")
+  introBackgrounds    IntroSettings[]      @relation("IntroBackground")
+  viewerBackgrounds   ProfileSelection[]   @relation("ViewerBackground")
+  heroBackgrounds     HeroSettings[]       @relation("HeroBackground")
+  navLogos            NavigationSettings[] @relation("NavLogo")
+  experienceLogos     Experience[]         @relation("ExperienceLogo")
+  educationLogos      Education[]          @relation("EducationLogo")
+  educationImages     Education[]          @relation("EducationImage")
+  projectMedia        ProjectMedia[]
+  certificationImages Certification[]      @relation("CertificationImage")
+  resumes             Resume[]
+  socialIcons         SocialLink[]         @relation("SocialIcon")
+  siteLogos           WebsiteSettings[]    @relation("SiteLogo")
+  siteFavicons        WebsiteSettings[]    @relation("SiteFavicon")
+  siteDefaultImages   WebsiteSettings[]    @relation("SiteDefaultImage")
+  seoImages           SEOSettings[]        @relation("SeoImage")
+
+  @@index([status, createdAt])
+}
+
+/// File bytes in ≤3 MB pieces (uploads arrive in chunks, downloads stream them back in order).
+model MediaChunk {
+  mediaId String
+  media   Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  index   Int
+  data    Bytes
+
+  @@id([mediaId, index])
+}
+
+// ───────────────────────────── identity & images ─────────────────────────────
+
+model Profile {
+  id             String   @id @default("main")
+  fullName       String
+  displayName    String
+  firstName      String
+  lastName       String
+  brand          String
+  title          String
+  secondaryTitle String
+  shortIntro     String
+  bio            String   @default("")
+  summary        String   @default("")
+  experience     String   @default("")
+  location       String   @default("")
+  email          String   @default("")
+  phone          String   @default("")
+  openToWork     Boolean  @default(true)
+  availability   String   @default("Open to work")
+  tagline        String   @default("")
+  updatedAt      DateTime @updatedAt
+}
+
+/// One independent image slot per location (opening, hero, About, each profile card, …). Never shared:
+/// changing one slot never changes another.
+model ProfileImage {
+  id            String   @id @default(cuid())
+  key           String   @unique
+  label         String
+  description   String   @default("")
+  mediaId       String?
+  media         Media?   @relation("SlotDesktop", fields: [mediaId], references: [id], onDelete: Restrict)
+  mobileMediaId String?
+  mobileMedia   Media?   @relation("SlotMobile", fields: [mobileMediaId], references: [id], onDelete: Restrict)
+  alt           String   @default("")
+  focusX        Float    @default(50)
+  focusY        Float    @default(50)
+  builtIn       Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+model IntroSettings {
+  id                  String   @id @default("main")
+  displayName         String
+  seriesMark          String
+  seriesLabel         String
+  title               String   @default("")
+  designations        String[]
+  playLabel           String   @default("Play")
+  backgroundMediaId   String?
+  backgroundMedia     Media?   @relation("IntroBackground", fields: [backgroundMediaId], references: [id], onDelete: Restrict)
+  backgroundOpacity   Int      @default(35)
+  textColor           String   @default("")
+  accentColor         String   @default("")
+  speed               Float    @default(1)
+  scrollText          String   @default("Scroll")
+  showScrollIndicator Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+/// The cards on the "Who's exploring?" screen. A card's picture is the ProfileImage slot "profile:<key>".
+model ProfileSelection {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  name              String
+  subtitle          String
+  description       String
+  shortLabel        String
+  startSection      String   @default("home")
+  focusSection      String   @default("home")
+  accent            String
+  accent2           String
+  tint              String
+  glow              String
+  artwork           String   @default("")
+  backgroundMediaId String?
+  backgroundMedia   Media?   @relation("ViewerBackground", fields: [backgroundMediaId], references: [id], onDelete: Restrict)
+  enabled           Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  updatedAt         DateTime @updatedAt
+}
+
+model HeroSettings {
+  id                   String   @id @default("main")
+  name                 String   @default("")
+  primaryDesignation   String
+  secondaryDesignation String
+  heading              String
+  headingAccent        String   @default("")
+  description          String   @default("")
+  experienceText       String   @default("")
+  location             String   @default("")
+  showAvailability     Boolean  @default(false)
+  availabilityText     String   @default("Open to work")
+  backgroundMediaId    String?
+  backgroundMedia      Media?   @relation("HeroBackground", fields: [backgroundMediaId], references: [id], onDelete: Restrict)
+  ctaText              String
+  ctaLink              String
+  showResume           Boolean  @default(true)
+  resumeText           String
+  showSocial           Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+// ───────────────────────────── navigation & sections ─────────────────────────────
+
+model NavigationItem {
+  id           String   @id @default(cuid())
+  sectionId    String
+  label        String
+  href         String   @default("")
+  hint         String   @default("")
+  icon         String   @default("")
+  enabled      Boolean  @default(true)
+  showInTabBar Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model NavigationSettings {
+  id                  String   @id @default("main")
+  logoText            String
+  logoMediaId         String?
+  logoMedia           Media?   @relation("NavLogo", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  showResumeButton    Boolean  @default(true)
+  resumeButtonLabel   String   @default("Resume")
+  showProfileSwitcher Boolean  @default(true)
+  showSearch          Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
+}
+
+/// Editable headings of sections that have no module of their own (e.g. "Sabari Originals", the story chapters).
+model SectionContent {
+  key         String   @id
+  eyebrow     String   @default("")
+  title       String
+  accent      String   @default("")
+  subtitle    String   @default("")
+  description String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
+model AboutContent {
+  id               String   @id @default("main")
+  eyebrow          String   @default("")
+  heading          String
+  headingAccent    String   @default("")
+  intro            String
+  shortBio         String   @default("")
+  detailedBio      String   @default("")
+  availabilityText String   @default("")
+  showContactCard  Boolean  @default(true)
+  showStory        Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+model AboutBlock {
+  id        String   @id @default(cuid())
+  kind      String   @default("highlight")
+  title     String
+  body      String
+  icon      String   @default("")
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────────── career ─────────────────────────────
+
+model Experience {
+  id               String   @id @default(cuid())
+  company          String
+  title            String
+  employmentType   String   @default("Full-time")
+  startDate        String
+  endDate          String   @default("")
+  current          Boolean  @default(false)
+  location         String   @default("")
+  logoMediaId      String?
+  logoMedia        Media?   @relation("ExperienceLogo", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  description      String   @default("")
+  responsibilities String[]
+  technologies     String[]
+  achievements     String[]
+  published        Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  updatedAt        DateTime @updatedAt
+}
+
+model Education {
+  id             String   @id @default(cuid())
+  degree         String
+  institution    String
+  location       String   @default("")
+  startDate      String
+  endDate        String   @default("")
+  score          String   @default("")
+  description    String   @default("")
+  logoMediaId    String?
+  logoMedia      Media?   @relation("EducationLogo", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  /// the college photograph shown large on the card (each entry has its own)
+  imageMediaId   String?
+  imageMedia     Media?   @relation("EducationImage", fields: [imageMediaId], references: [id], onDelete: Restrict)
+  imageAlt       String   @default("")
+  /// CSS object-position, e.g. "50% 40%" (which part stays in frame when the card crops the photo)
+  imagePosition  String   @default("")
+  /// attribution, required when the photo is not your own (e.g. a Creative Commons licence)
+  imageCredit    String   @default("")
+  imageCreditUrl String   @default("")
+  details        String[]
+  published      Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  updatedAt      DateTime @updatedAt
+}
+
+/// placement "universe" = MY SKILL UNIVERSE (home); "story" = Technical Skills in The Professional Story.
+model SkillCategory {
+  id          String   @id @default(cuid())
+  placement   String
+  key         String
+  title       String
+  description String   @default("")
+  color       String   @default("")
+  icon        String   @default("")
+  enabled     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  skills      Skill[]
+  updatedAt   DateTime @updatedAt
+
+  @@unique([placement, key])
+}
+
+model Skill {
+  id         String        @id @default(cuid())
+  categoryId String
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name       String
+  label      String        @default("")
+  icon       String        @default("")
+  enabled    Boolean       @default(true)
+  sortOrder  Int           @default(0)
+  updatedAt  DateTime      @updatedAt
+
+  @@index([categoryId])
+}
+
+/// "What I Bring" cards.
+model Strength {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  visual      String   @default("")
+  icon        String   @default("")
+  category    String   @default("")
+  visible     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+// ───────────────────────────── projects ─────────────────────────────
+
+model Project {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  title          String
+  tagline        String              @default("")
+  category       String
+  platform       String              @default("Mobile")
+  status         String
+  summary        String
+  overview       String
+  problem        String              @default("")
+  solution       String              @default("")
+  features       String[]
+  development    String[]
+  demoUrl        String              @default("")
+  githubUrl      String              @default("")
+  playStoreUrl   String              @default("")
+  appStoreUrl    String              @default("")
+  accent         String
+  themeFrom      String
+  themeTo        String
+  artKind        String              @default("emblem")
+  artIcon        String              @default("")
+  artPosition    String              @default("")
+  startDate      String              @default("")
+  completionDate String              @default("")
+  featured       Boolean             @default(false)
+  published      Boolean             @default(true)
+  sortOrder      Int                 @default(0)
+  technologies   ProjectTechnology[]
+  media          ProjectMedia[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model ProjectTechnology {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int     @default(0)
+
+  @@unique([projectId, name])
+}
+
+/// Each project's own images. role: art (poster key art) | logo | banner (detail hero) | thumbnail | gallery |
+/// mobile | desktop (screenshots).
+model ProjectMedia {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media    @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  role      String
+  alt       String   @default("")
+  caption   String   @default("")
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, role])
+}
+
+model Certification {
+  id              String   @id @default(cuid())
+  kind            String   @default("certificate")
+  title           String
+  issuer          String   @default("")
+  issueDate       String   @default("")
+  description     String   @default("")
+  imageMediaId    String?
+  imageMedia      Media?   @relation("CertificationImage", fields: [imageMediaId], references: [id], onDelete: Restrict)
+  verificationUrl String   @default("")
+  published       Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+// ───────────────────────────── resume, contact, settings ─────────────────────────────
+
+/// Every uploaded resume (history). ResumeSettings.currentId says which one the site offers.
+model Resume {
+  id        String           @id @default(cuid())
+  mediaId   String
+  media     Media            @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  fileName  String
+  createdAt DateTime         @default(now())
+  current   ResumeSettings[]
+}
+
+model ResumeSettings {
+  id          String   @id @default("main")
+  currentId   String?
+  current     Resume?  @relation(fields: [currentId], references: [id], onDelete: SetNull)
+  buttonLabel String   @default("Download Resume")
+  visible     Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model SocialLink {
+  id            String   @id @default(cuid())
+  platform      String
+  label         String
+  url           String
+  handle        String   @default("")
+  iconMediaId   String?
+  iconMedia     Media?   @relation("SocialIcon", fields: [iconMediaId], references: [id], onDelete: Restrict)
+  showInHero    Boolean  @default(false)
+  showInFooter  Boolean  @default(true)
+  showInContact Boolean  @default(true)
+  enabled       Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+model ContactSettings {
+  id            String   @id @default("main")
+  eyebrow       String   @default("")
+  heading       String
+  headingAccent String   @default("")
+  description   String   @default("")
+  buttonText    String
+  emailSubject  String   @default("")
+  showPhone     Boolean  @default(false)
+  showLocation  Boolean  @default(true)
+  portfolioUrl  String   @default("")
+  updatedAt     DateTime @updatedAt
+}
+
+model WebsiteSettings {
+  id                  String   @id @default("main")
+  siteTitle           String
+  siteDescription     String
+  faviconMediaId      String?
+  faviconMedia        Media?   @relation("SiteFavicon", fields: [faviconMediaId], references: [id], onDelete: Restrict)
+  logoMediaId         String?
+  logoMedia           Media?   @relation("SiteLogo", fields: [logoMediaId], references: [id], onDelete: Restrict)
+  defaultImageMediaId String?
+  defaultImageMedia   Media?   @relation("SiteDefaultImage", fields: [defaultImageMediaId], references: [id], onDelete: Restrict)
+  primaryColor        String   @default("")
+  secondaryColor      String   @default("")
+  accentColor         String   @default("")
+  backgroundColor     String   @default("")
+  footerText          String   @default("")
+  copyrightText       String   @default("")
+  footerCredit        String   @default("")
+  showScrollCue       Boolean  @default(true)
+  scrollCueText       String   @default("Scroll")
+  cursorEnabled       Boolean  @default(true)
+  reduceMotion        Boolean  @default(false)
+  showProjects        Boolean  @default(true)
+  showSkills          Boolean  @default(true)
+  showStory           Boolean  @default(true)
+  showAbout           Boolean  @default(true)
+  showContact         Boolean  @default(true)
+  maintenanceMode     Boolean  @default(false)
+  maintenanceMessage  String   @default("")
+  updatedAt           DateTime @updatedAt
+}
+
+model SEOSettings {
+  id            String   @id @default("main")
+  title         String
+  titleTemplate String   @default("")
+  description   String
+  keywords      String[]
+  ogTitle       String   @default("")
+  ogDescription String   @default("")
+  ogImageId     String?
+  ogImage       Media?   @relation("SeoImage", fields: [ogImageId], references: [id], onDelete: Restrict)
+  twitterCard   String   @default("summary_large_image")
+  robotsIndex   Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+}
+
+// ───────────────────────────── publishing ─────────────────────────────
+
+/// One row per publish. The newest row is what the public site shows. `content` is the assembled site content;
+/// `records` are the draft rows at that moment (used by "Discard changes" and "Restore version").
+model PublishedContent {
+  id            String     @id @default(cuid())
+  version       Int        @unique
+  content       Json
+  records       Json
+  note          String     @default("")
+  publishedById String?
+  publishedBy   AdminUser? @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+  publishedAt   DateTime   @default(now())
+}
