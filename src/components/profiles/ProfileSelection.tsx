@@ -10,6 +10,7 @@ import type { ViewerProfileContent as ViewerProfile } from "@/lib/content/types"
 import { Shot, holdLoops, nudgeCursor, setScene, whenQuiet } from "@/lib/cinema/shot";
 import { SETTLED, profilesArrive } from "@/lib/cinema/to-profiles";
 import { chooseProfile, enterWorld, rehearseWorlds, settleWorld } from "@/lib/cinema/to-world";
+import { paintMist } from "@/lib/cinema/mist";
 import { gsap } from "@/lib/gsap";
 import { useOpeningHandoff, useOpeningVisible } from "@/lib/intro";
 import { inertShell, lockScroll, releaseShell, scrollToSection, unlockScroll } from "@/lib/smooth-scroll";
@@ -67,6 +68,19 @@ export function ProfileSelection() {
     phaseRef.current = next;
     setPhase(next);
   }, []);
+
+  // Keep the last smoke field across the shared portrait flight. A direct
+  // visit to #profiles has no opening, so paint a new field in that case.
+  useLayoutEffect(() => {
+    if (!open || reduce) return;
+    const canvas = rootRef.current?.querySelector<HTMLCanvasElement>(".pg-mist");
+    if (!canvas) return;
+    const previous = document.querySelector<HTMLCanvasElement>("#series-opening .so-mist");
+    if (openingVisible && previous?.width === 512) {
+      canvas.width = canvas.height = 512;
+      canvas.getContext("2d")?.drawImage(previous,0,0);
+    } else if (canvas.width !== 512) paintMist(canvas);
+  }, [open, openingVisible, reduce]);
 
   // While open: lock page scroll and make the site behind it inert.
   useEffect(() => {
@@ -148,7 +162,7 @@ export function ProfileSelection() {
 
   /* ---------- hover: the screen takes on the hovered profile's colour ---------- */
   const hover = useCallback(
-    (id: string | null, level = 1) => {
+    (id: string | null, level = 0.74) => {
       if (phaseRef.current !== "idle") return;
       tintsRef.current?.querySelectorAll<HTMLElement>("[data-tint]").forEach((el) => {
         gsap.to(el, { autoAlpha: el.dataset.tint === id ? level : 0, duration: reduce ? 0 : 0.8, ease: "power2.out", overwrite: "auto" });
@@ -298,8 +312,7 @@ export function ProfileSelection() {
     >
       {/* cinematic backdrop: crimson stage light, a slow drifting glow, one tint per profile (hover), grain */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_42%,rgba(87,11,21,0.55),rgba(11,11,13,0.2)_55%,transparent_80%)]" />
-        <div className="animate-drift absolute top-[18%] left-[22%] h-[46%] w-[56%] rounded-full bg-accent/[0.12] blur-[110px]" />
+        <canvas className="pg-mist" />
         <div ref={tintsRef} className="absolute inset-0">
           {viewerProfiles.map((p, i) => (
             <div

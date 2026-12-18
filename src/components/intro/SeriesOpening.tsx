@@ -17,8 +17,7 @@ import { inertShell, lockScroll, releaseShell, unlockScroll } from "@/lib/smooth
 import { useFinePointer, usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { hideGate, openGate } from "@/lib/viewer";
 
-/** The opening portrait asks for the same width the CSS gives it (a square ≈75% of the screen height; ~130% of a phone's width). */
-const PORTRAIT_SIZES = "(min-width: 768px) 80vh, 130vw";
+const PORTRAIT_SIZES = "(min-width: 768px) 70vh, 100vw";
 /** The name's CSS size (.so-title) fits 13 letters; longer names ("SABARISHWARAN S") are scaled down by --so-fit to stay on one line. */
 const FIT_LETTERS = 13;
 
@@ -27,17 +26,17 @@ const particles = Array.from({ length: 16 }, (_, i) => {
   const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
   return {
     left: `${(4 + r(1) * 92).toFixed(1)}%`,
-    bottom: `${(r(2) * 55).toFixed(1)}%`,
+    bottom: `${(r(2) * 76).toFixed(1)}%`,
     "--d": `${(11 + r(3) * 10).toFixed(1)}s`,
     "--delay": `${(-r(4) * 18).toFixed(1)}s`,
     "--x": `${((r(5) - 0.5) * 70).toFixed(0)}px`,
-    "--o": (0.18 + r(6) * 0.4).toFixed(2),
+    "--o": (0.09 + r(6) * 0.19).toFixed(2),
   } as CSSProperties;
 });
 
 // Seconds on the single GSAP clock; CMS speed applies to the entire shot.
-const AT = { rise: 2.82, roles: 5.35, play: 5.62 };
-const RISE_S = 1.16;
+const AT = { rise: 2.5, roles: 2.94, play: 5.2 };
+const RISE_S = 0.7;
 /** On a slow connection the rise waits for the photograph, at most this long. */
 const IMAGE_WAIT_S = 2.5;
 /** The letters are measured, so the split waits for the web font (at most this long). */
@@ -82,6 +81,7 @@ export function SeriesOpening() {
   const skipping = useRef(false); // the sequence is being fast-forwarded: never wait for anything
   const playingRef = useRef(false);
   const rehearsed = useRef(false); // once per page view
+  const skipRef = useRef<HTMLButtonElement>(null);
   const [playing, setPlaying] = useState(false);
 
   /* ---------- measured geometry (px) and the rise (0 = name alone in the centre, 1 = settled at the top) ---------- */
@@ -109,28 +109,31 @@ export function SeriesOpening() {
       const H = stage.clientHeight;
       if (!H) return; // hidden (display: none)
       const h = title.offsetHeight;
-      // Let the crown just cross the lower edge of the wordmark. Keep the
-      // credit line in front of the shirt, independent of the name's rise.
-      const s = Math.min(1, H * 0.175 / h);
-      const creditHeight = roles.offsetHeight;
-      const safeBottom = parseFloat(getComputedStyle(stage).paddingBottom);
-      const margin = Math.max(H * 0.055, safeBottom + 12);
-      const gap = Math.min(H * 0.032, 26);
-      const limit = Math.min(H * 0.83, H - margin - wrap.offsetHeight) - creditHeight - gap;
-      const size = Math.min(H * 0.94, W * 1.2, 1500, limit / 0.72);
-      const pt = Math.max(H * 0.09, Math.min((H - size) * 0.57, limit - size * 0.67));
-      const creditTop = Math.min(limit, pt + size * 0.72);
-      const playTop = creditTop + creditHeight + gap;
-      const nameTop = Math.max(label.offsetHeight + 22, pt + size * 0.105 - h * s * 0.58);
+      // Allocate five measured rows. The original title starts centered; only
+      // its final scale and travel change with the available safe area.
+      const styles = getComputedStyle(stage);
+      const top = parseFloat(styles.paddingTop), bottom = parseFloat(styles.paddingBottom);
+      const inner = H - top - bottom;
+      const gap = Math.max(4, Math.min(16, inner * 0.016));
+      const mark = label.offsetHeight + parseFloat(getComputedStyle(label).marginBottom);
+      const s = Math.min(1, inner * 0.158 / h, (W - 24) / Math.max(1, title.scrollWidth));
+      const text = mark + h * s + gap + roles.offsetHeight;
+      const free = inner - text - wrap.offsetHeight - gap * 5;
+      const size = Math.max(1, Math.min(W - 4, free, 1500));
+      const nameTop = top + mark + gap * 1.5 + (free - size) * 0.5;
+      const creditTop = nameTop + h * s + gap;
+      const pt = creditTop + roles.offsetHeight + gap;
+      const playTop = pt + size + gap;
       stage.style.setProperty("--credits", `${creditTop}px`);
       stage.style.setProperty("--pt", `${pt}px`);
       stage.style.setProperty("--ps", `${size}px`);
       stage.style.setProperty("--play-top", `${playTop}px`);
       // offsetTop ignores transforms, so this is the distance from the centred position at any moment
-      geom.current = { shift: nameTop - group.offsetTop, scale: s, glowShift: pt + size * 0.3 - H * 0.54 };
+      geom.current = { shift: nameTop - group.offsetTop, scale: s, glowShift: pt + size * 0.6 - H * 0.54 };
       applyRise();
     };
     measure();
+    document.fonts.ready.then(() => { if (stage.isConnected) measure(); });
     const ro = new ResizeObserver(measure);
     [stage, title, label, roles, wrap].forEach((el) => ro.observe(el));
     return () => ro.disconnect();
@@ -172,11 +175,18 @@ export function SeriesOpening() {
           };
         }
 
+        // The next scene stays mounted. Start decoding its independent photo
+        // slots now, even while their containers are still hidden.
+        document.querySelectorAll<HTMLImageElement>("#profile-gate .pf-art img").forEach(photo => {
+          photo.loading = "eager";
+          void photo.decode().catch(() => {});
+        });
         const img = portraitInRef.current?.querySelector<HTMLImageElement>("img");
         const stage = stageRef.current!;
         const dust = stage.querySelector<HTMLCanvasElement>(".so-cloud")!;
-        let smoke = animate && img ? atmosphere(stage, img) : undefined;
-        let cloud = animate ? titleCloud(dust, name, !!smoke?.software) : undefined;
+        let cloud = animate ? titleCloud(dust, name, typeof WebGL2RenderingContext === "undefined") : undefined;
+        let smoke = img && cloud ? atmosphere(stage, img, name, cloud.target) : undefined;
+        if (skipRef.current) skipRef.current.hidden = !animate;
         const clock = { time: 0 };
         // Drive only this paused timeline from elapsed visible time. GSAP's
         // global lag smoothing can otherwise stretch the shot on slow GPUs.
@@ -214,6 +224,7 @@ export function SeriesOpening() {
         const tl = gsap.timeline({
           paused: true,
           onComplete: () => {
+            if (skipRef.current) skipRef.current.hidden = true;
             dispose();
             document.documentElement.setAttribute(GATE_WARM_ATTR, "");
             const gate = document.getElementById("profile-gate");
@@ -249,29 +260,35 @@ export function SeriesOpening() {
         tl.to(clock, {
           time: 5.4, duration: 5.4, ease: "none",
           onUpdate: () => {
-            cloud?.draw(clock.time);
+            cloud?.draw(clock.time * 1.14);
             smoke?.draw(clock.time);
           },
         }, 0)
-          .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: 0.32 }, 2.64)
-          .fromTo(name, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.in" }, 2.55)
-          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.65 }, 4.94)
-          .call(waitForPortrait, undefined, AT.rise - 0.01)
+          .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: 0.26 }, 2.31)
+          .fromTo(name, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.in" }, 2.22)
+          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.46 }, 2.72)
+          .call(waitForPortrait, undefined, 3.02)
           .to(riseState, { t: 1, duration: RISE_S, ease: CINE.move, onUpdate: applyRise }, AT.rise)
           .fromTo(stage, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" }, 0)
-          .fromTo(".so-veil", { opacity: 0, yPercent: 26, scale: 0.82 },
-            { opacity: 1, yPercent: 0, scale: 1, duration: 0.88, ease: "power1.out" }, 2.54)
-          .to(".so-veil", { opacity: 0.08, yPercent: -19, scale: 1.35, duration: 1.96, ease: "power1.inOut" }, 3.42)
+          .fromTo(".so-veil", { opacity: 0, yPercent: 17, scale: 0.85 },
+            { opacity: 0.33, yPercent: 0, scale: 1, duration: 0.92, ease: "power1.out" }, 3.04)
+          .to(".so-veil", { opacity: 0, yPercent: -10, scale: 1.22, duration: 1.16, ease: "power1.inOut" }, 3.96)
           // Hand off the fully exposed texture to the original DOM photo for parallax and PLAY.
           .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.28 }, 5.03)
           .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: 0.22 }, 5.14)
           .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, 4.94)
-          .fromTo(roles.chars, { yPercent: 115, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: CINE.land, stagger: 0.011 }, AT.roles)
-          .fromTo(seps, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(2.4)" }, AT.roles + 0.2)
-          // 2.15–2.9 PLAY: comes forward, its label draws together and the play mark turns in
+          .fromTo(seps, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.32, ease: "back.out(2)" }, AT.roles + 0.14)
+          .fromTo(".so-edge", { opacity: 0 }, { opacity: 0.55, duration: 0.62 }, 4.45)
           .fromTo(playWrapRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, AT.play)
           .set(playWrapRef.current, { pointerEvents: "auto" }, AT.play + 0.1)
-          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.85, ease: "back.out(1.5)" }, AT.play);
+          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.7, ease: "back.out(1.5)" }, AT.play);
+        rolesRef.current?.querySelectorAll(".so-role").forEach((role, index) => {
+          const chars = roles.chars.filter(char => role.contains(char));
+          tl.fromTo(chars, { xPercent: index ? 110 : -110, opacity: 0 }, {
+            xPercent: 0, opacity: 1, duration: 0.36, ease: CINE.land,
+            stagger: { each: 0.012, from: index ? "end" : "start" },
+          }, AT.roles);
+        });
         if (playLabel) tl.fromTo(playLabel, { autoAlpha: 0, letterSpacing: "0.6em" }, { autoAlpha: 1, letterSpacing: "0.26em", duration: 0.65, ease: "power3.out", clearProps: "letterSpacing,opacity,visibility" }, AT.play + 0.06);
         if (tri) tl.fromTo(tri, { autoAlpha: 0, scale: 0.3, rotation: -90, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)" }, AT.play + 0.12);
         // CSS hides the lettering until its initial GSAP state is installed.
@@ -279,6 +296,7 @@ export function SeriesOpening() {
         timeline.current = tl;
 
         if (!animate) {
+          document.documentElement.setAttribute(GATE_WARM_ATTR, "");
           tl.progress(1, true);
           riseState.t = 1;
           applyRise();
@@ -297,10 +315,10 @@ export function SeriesOpening() {
           const nx = e.clientX / window.innerWidth - 0.5;
           const ny = e.clientY / window.innerHeight - 0.5;
           m.px(nx * -16);
-          m.py(ny * -9);
+          m.py(ny * -4);
           m.pr(nx * 4);
           m.nx(nx * 9);
-          m.ny(ny * 5);
+          m.ny(ny * 3);
           m.gx(nx * 34);
           m.gy(ny * 18);
         };
@@ -322,8 +340,9 @@ export function SeriesOpening() {
       document.documentElement.removeAttribute(GATE_WARM_ATTR);
       detach();
       dispose();
-      section?.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil").forEach(layer => { layer.width = layer.height = 1; });
+      section?.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil, .so-edge, .so-haze").forEach(layer => { layer.width = layer.height = 1; });
       waiting.current?.();
+      if (timeline.current) gsap.killTweensOf(timeline.current);
       timeline.current = null;
       ctx?.revert();
 
@@ -377,9 +396,12 @@ export function SeriesOpening() {
     if (!tl || tl.progress() >= 1) return;
     skipping.current = true;
     waiting.current?.();
+    gsap.killTweensOf(tl);
     tl.pause();
     if (duration <= 0) {
       tl.progress(1, true);
+      rise.current.t = 1;
+      applyRise();
       tl.eventCallback("onComplete")?.();
     } else gsap.to(tl, { progress: 1, duration, ease: "power2.out" });
   };
@@ -440,6 +462,19 @@ export function SeriesOpening() {
         ...(intro.accentColor ? ({ "--color-accent": intro.accentColor, "--color-accent-2": intro.accentColor } as CSSProperties) : {}),
       }}
     >
+      <button
+        hidden
+        ref={skipRef}
+        type="button"
+        className="so-skip"
+        onClick={() => {
+          if (!timeline.current) return;
+          finishSequence(0);
+          playRef.current?.focus({ preventScroll: true });
+        }}
+      >
+        Skip intro
+      </button>
       <div ref={stageRef} data-testid="opening-stage" className="absolute inset-0 overflow-hidden">
         {/* ---- light: dark crimson atmosphere, a red glow (under the centred name, then behind the head), grain ---- */}
         <div aria-hidden="true" className="so-far pointer-events-none absolute inset-0">
@@ -480,10 +515,13 @@ export function SeriesOpening() {
           <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/80 to-transparent" />
         </div>
 
+        <div className="so-exposure" aria-hidden="true" />
         <canvas className="so-cloud" aria-hidden="true" />
         {/* ---- the photograph: a square under the settled name, down to the bottom of the screen (measured) ---- */}
         <div className="so-actor absolute left-1/2 -translate-x-1/2" style={{ top: "var(--pt, 24svh)", width: "var(--ps, 76svh)", height: "var(--ps, 76svh)" }}>
-          <div className="so-exposure" aria-hidden="true" />
+          <canvas className="so-edge" aria-hidden="true" />
+          <canvas className="so-haze" aria-hidden="true" />
+          <canvas className="so-veil" aria-hidden="true" />
           <div ref={portraitInRef} data-testid="opening-portrait" className="so-portrait-in relative size-full">
             <div ref={portraitParRef} className="relative size-full">
               <div className="so-portrait-zoom relative size-full">
@@ -499,7 +537,7 @@ export function SeriesOpening() {
           </div>
         </div>
 
-        {/* The name rises behind the figure. */}
+        {/* The title settles above the credits and the photograph. */}
         <div ref={nameLayerRef} className="so-name-layer pointer-events-none absolute inset-0 flex items-center justify-center px-4">
           <div>
             <div ref={groupRef} style={fit < 1 ? ({ "--so-fit": fit.toFixed(4) } as CSSProperties) : undefined} className="relative">
@@ -528,7 +566,6 @@ export function SeriesOpening() {
           </div>
         </div>
 
-        <canvas className="so-veil" aria-hidden="true" />
         <div ref={rolesRef} className="so-credits absolute inset-x-0 flex justify-center">
           <p
             aria-hidden="true"

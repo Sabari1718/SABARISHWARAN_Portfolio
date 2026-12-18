@@ -157,6 +157,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
           ref={cardRef}
           type="button"
           data-profile={profile.id}
+          data-artwork={profile.artwork}
           data-testid="profile-card"
           data-chosen={chosen ? "" : undefined}
           data-cursor="card"

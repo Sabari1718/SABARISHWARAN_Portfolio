@@ -72,6 +72,7 @@ export function titleCloud(canvas: HTMLCanvasElement, name: HTMLElement, softwar
   observer.observe(canvas);
   const colors = ["#ffcab0", "#fff1d6", "#fd936d", "#ffd5be", "#ff785a", "#fff4dc"];
   return {
+    target,
     draw(time: number) {
       if (time > 2.96) return;
       ctx.clearRect(0, 0, width, height);
@@ -100,4 +101,46 @@ export function titleCloud(canvas: HTMLCanvasElement, name: HTMLElement, softwar
     },
     dispose() { observer.disconnect(); canvas.width = canvas.height = 1; },
   };
+}
+
+// Release the same contour samples on PLAY. SplitText already supplies
+// measured character boxes for the two much smaller lines of type.
+export function scatterTitle(opening: HTMLElement, lite: boolean) {
+  const name = opening.querySelector<HTMLElement>(".so-name")!;
+  const rect = name.getBoundingClientRect();
+  const count = lite ? 1200 : 3400;
+  const cloud = sample(name, count, false);
+  const chars = Array.from(opening.querySelectorAll(".so-rc"), el => el.getBoundingClientRect());
+  const layer = document.createElement("canvas");
+  layer.width = innerWidth;
+  layer.height = Math.ceil(innerHeight * .56);
+  layer.style.cssText = "position:absolute;top:0;left:0;z-index:6;pointer-events:none";
+  const ctx = layer.getContext("2d")!;
+  const parts = Array.from({length:count + chars.length * 12}, (_, i) => {
+    const box = chars[Math.floor((i - count) / 12)];
+    return {
+      x: box ? box.x + box.width*Math.random() : rect.x + (cloud[2*i]+.5)*rect.width,
+      y: box ? box.y + box.height*Math.random() : rect.y + (cloud[2*i+1]+.5)*rect.height,
+      seed: Math.random(), delay: Math.random()*.23,
+    };
+  });
+  opening.append(layer);
+  let frame = 0;
+  const start = performance.now();
+  const draw = (now: number) => {
+    const time = (now-start)/710;
+    ctx.clearRect(0,0,layer.width,layer.height);
+    if (time >= 1) return;
+    ctx.fillStyle = "#ff2438";
+    parts.forEach(({x,y,seed,delay},i) => {
+      if (i === count) ctx.fillStyle = "#e6d6c9";
+      const t = clamp((time-delay)*1.35);
+      if (!t || t >= 1) return;
+      ctx.globalAlpha = Math.sin(t*Math.PI)*.85;
+      ctx.fillRect(x + t*(Math.sin(17*seed)*42 + 64*t), y - t*t*(38+160*seed), 1+seed, 1+seed);
+    });
+    frame = requestAnimationFrame(draw);
+  };
+  frame = requestAnimationFrame(draw);
+  return () => { cancelAnimationFrame(frame); layer.remove(); };
 }

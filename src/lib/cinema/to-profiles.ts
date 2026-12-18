@@ -1,8 +1,9 @@
 "use client";
 
+import { scatterTitle } from "@/components/intro/title-cloud";
 import { CINE, gsap } from "@/lib/gsap";
 import { boxOf, centre, morph, pictureBox, pictureCopy, ramp, type Box } from "./morph";
-import { EASE, Shot, holdLoops, isLite, setScene, whenQuiet } from "./shot";
+import { EASE, Shot, holdLoops, isLite, setScene } from "./shot";
 
 /** Fired on the profile screen once its cards stand still and can be chosen. */
 export const SETTLED = "profiles-settled";
@@ -49,16 +50,16 @@ export function profilesArrive(shot: Shot, root: HTMLElement, { at = 0, from, sh
     )
     .play(others, [{ opacity: 0 }, { opacity: 1 }], { at: at + 40, for: 320, stagger: 75, ease: "linear" })
     // pictures slide up into their frames and settle from a slight zoom
-    .play(others.map((li) => li.querySelector(".pf-art-in")).filter((n): n is Element => !!n), [{ transform: "translateY(64%) scale(1.3)" }, { transform: "translateY(0%) scale(1)" }], { at: at + 90, for: 950, stagger: 75, ease: EASE.land })
-    .play(all(".pg-foot"), [{ opacity: 0 }, { opacity: 1 }], { at: at + 700, for: 500, ease: EASE.soft });
+    .play(others.map((li) => li.querySelector(".pf-art-in")).filter((n): n is Element => !!n), [{ transform: "translateY(64%) scale(1.3)" }, { transform: "translateY(0%) scale(1)" }], { at: at + 90, for: 810, stagger: 72, ease: EASE.land })
+    .play(all(".pg-foot"), [{ opacity: 0 }, { opacity: 1 }], { at: at + 590, for: 450, ease: EASE.soft });
 
   items.forEach((li, i) => {
     const t = at + (li === shared ? 420 : 300 + i * 75);
     shot
       .play(li.querySelectorAll(".pf-sub, .pf-name, .pf-desc, .pf-go"), [{ transform: "translateY(20px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { at: t, for: 560, stagger: 45, ease: EASE.land })
       // one light passes over the whole row, card after card
-      .play(li.querySelector(".pf-sweep"), [{ transform: "translateX(-75%)" }, { transform: "translateX(75%)" }], { at: at + 620 + i * 110, for: 760, ease: EASE.soft })
-      .play(li.querySelector(".pf-border-hot"), [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { at: at + 560 + i * 110, for: 820, ease: "linear" });
+      .play(li.querySelector(".pf-sweep"), [{ transform: "translateX(-75%)" }, { transform: "translateX(75%)" }], { at: at + 420 + i * 65, for: 540, ease: EASE.soft })
+      .play(li.querySelector(".pf-border-hot"), [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { at: at + 370 + i * 64, for: 610, ease: "linear" });
   });
 }
 
@@ -82,8 +83,8 @@ const FLIGHT = 860;
  *     0  activation: the button is drawn in and released, its play mark shoots forward, a crimson light wells up
  *        under the portrait and runs out along the floor; the camera starts to push in, each layer at its own speed
  *   170  the portrait leaves the scene and travels towards the SABARI card: the cut-out figure is re-framed while
- *        its photograph (garden and all) forms around it; the name goes up through its mask
- *   400  WHO'S EXPLORING? turns up; the other cards come out of the depth from behind the portrait
+ *        its photograph (garden and all) forms around it; the name disperses into dust
+ *   280  WHO'S EXPLORING? turns up; the other cards come out of the depth from behind the portrait
  *  1030  the portrait is the card
  */
 export function depthPortal({ opening, gate, button, swap, done }: PortalOptions): Shot {
@@ -99,8 +100,9 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
   });
 
   const lite = isLite();
+  shot.onEnd(scatterTitle(opening, lite));
   const actor = $<HTMLImageElement>(".so-portrait-mask img");
-  const card = gate.querySelector<HTMLImageElement>('.pf-card [data-testid="profile-photo"] img')?.closest<HTMLElement>(".pf-card") ?? null;
+  const card = gate.querySelector<HTMLImageElement>('.pf-card[data-artwork="sabari"] [data-testid="profile-photo"] img')?.closest<HTMLElement>(".pf-card") ?? null;
   const item = card?.closest<HTMLElement>(".pf-item") ?? null;
   const photo = card?.querySelector<HTMLImageElement>("img") ?? null;
   const shared = actor?.naturalWidth && photo?.naturalWidth && card && item ? { actor, card, item, photo } : null;
@@ -112,25 +114,23 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
   const tri = button.querySelector(".so-play-tri-in");
   shot
     .play(button, [{ transform: `scale(${gsap.getProperty(button, "scale")})` }, { transform: "scale(0.93, 0.84)", offset: 0.3, easing: EASE.land }, { transform: "scale(1.05, 1.07)", offset: 0.7 }, { transform: "scale(1.02)" }], { for: 380, ease: EASE.soft })
+    .play(button.querySelector(".so-play-tri"), [{ filter: "brightness(1)" }, { filter: "brightness(1.3) drop-shadow(0 0 4px #ffcabc)", offset: 0.5 }, { filter: "brightness(1)" }], { for: 310 })
     .play(tri, [{ transform: "translateX(0) scale(1)" }, { transform: "translateX(-3px) scale(0.8)", offset: 0.24, easing: EASE.land }, { transform: "translateX(16px) scale(1.9)", opacity: 1, offset: 0.7 }, { transform: "translateX(34px) scale(2.2)", opacity: 0 }], { for: 460, ease: EASE.soft })
     .play(button.querySelector(".so-play-ring"), [{ opacity: 1 }, { opacity: 0.35, offset: 0.25 }, { opacity: 1 }], { for: 360, ease: "linear" })
     .play($(".so-play-wrap"), [{ opacity: 1 }, { opacity: 0 }], { at: 300, for: 240, ease: EASE.soft });
 
-  // light: it wells up where the button is and runs out along the floor (soft, low, gone in half a second)
-  const well = shot.layer("cine-well");
+  // A glint sweeps the floor under the button.
   const floor = shot.layer("cine-floor");
-  for (const el of [well, floor]) Object.assign(el.style, { left: `${bc.x}px`, top: `${bc.y}px` });
+  Object.assign(floor.style, { left: `${bc.x}px`, top: `${bc.y}px` });
   shot
-    .play(well, [{ transform: "translate(-50%, -50%) scale(0.55, 0.4)", opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "translate(-50%, -62%) scale(1.25, 1.1)", opacity: 0 }], { at: 40, for: 620, ease: EASE.land })
-    .play(floor, [{ transform: "translate(-50%, -50%) scaleX(0.08)", opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { transform: "translate(-50%, -50%) scaleX(1)", opacity: 0 }], { at: 60, for: 640, ease: EASE.land });
+    .play(floor, [{ transform: "translate(-50%, -50%) scaleX(0.08)", opacity: 0 }, { opacity: 0.32, offset: 0.25 }, { transform: "translate(-50%, -50%) scaleX(1)", opacity: 0 }], { at: 60, for: 640, ease: EASE.land });
 
   /* ---- the camera pushes in: near things move most ---- */
   shot
     .play($(".so-near"), [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { at: 40, for: 900, ease: EASE.leave })
     .play($(".so-far"), [{ transform: "scale(1)" }, { transform: "scale(1.14)" }], { for: 1000, ease: EASE.soft })
-    // the name leaves upwards through its own mask, from the middle outwards
-    .play($$(".so-ch"), [{ transform: "perspective(620px) translateY(0%) rotateX(0deg)" }, { transform: "perspective(620px) translateY(-140%) rotateX(62deg)" }], { at: 150, for: 420, stagger: 13, ease: EASE.leave })
-    .play($$(".so-rc"), [{ transform: "translateY(0%)" }, { transform: "translateY(-130%)" }], { at: 110, for: 320, stagger: 4, ease: EASE.leave })
+    .play($$(".so-ch"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-12%)" }], { at: 80, for: 275, stagger: 8, ease: EASE.soft })
+    .play($$(".so-rc"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-30%)" }], { at: 85, for: 260, stagger: 3, ease: EASE.soft })
     .play($$(".so-role-sep, .so-label"), [{ opacity: 1 }, { opacity: 0 }], { at: 100, for: 260, ease: EASE.soft });
 
   /* ---- the portrait becomes the SABARI card ---- */
@@ -211,7 +211,7 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
     // the stage itself dissolves; the next one is already there, equally dark
     .play(opening, [{ opacity: 1 }, { opacity: 0 }], { at: 380, for: 420, ease: EASE.soft });
 
-  profilesArrive(shot, gate, { at: shared ? 400 : 340, from, shared: shared?.item });
+  profilesArrive(shot, gate, { at: shared ? 280 : 250, from, shared: shared?.item });
 
   void shot.rolling().then((alive) => {
     if (!alive) return;
@@ -219,7 +219,7 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
     swap();
   });
   // the last light has crossed the row: release everything (what is shown is already the real thing)
-  shot.beat(1980, () => whenQuiet(() => shot.cancel()));
+  shot.beat(1490, () => shot.cancel());
   return shot;
 }
 
@@ -272,6 +272,6 @@ export function rehearse(gate: HTMLElement) {
       }),
     );
   }
-  for (const name of ["cine-well", "cine-floor", "cine-follow"]) shot.play(shot.layer(name), [{ transform: "scale(0.5)", opacity: 0.5 }, { transform: "scale(1)", opacity: 1 }], { for: 900 });
+  for (const name of ["cine-floor", "cine-follow"]) shot.play(shot.layer(name), [{ transform: "scale(0.5)", opacity: 0.5 }, { transform: "scale(1)", opacity: 1 }], { for: 900 });
   shot.beat(1000, () => shot.cancel());
 }

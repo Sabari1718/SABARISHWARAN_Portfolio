@@ -1,6 +1,7 @@
 "use client";
 
-import { CINE } from "@/lib/gsap";
+import { Flip } from "gsap/Flip";
+import { CINE, gsap } from "@/lib/gsap";
 import { setArrival } from "./arrival";
 import { boxOf, centre, doubleOf, mix, morph, pictureBox, pictureCopy, ramp, restingBox, type Box, type MorphLayer } from "./morph";
 import { EASE, Shot, holdLoops, isLite, setScene, whenQuiet } from "./shot";
@@ -18,6 +19,8 @@ import { EASE, Shot, holdLoops, isLite, setScene, whenQuiet } from "./shot";
  *                                        and its surface bending like a lens; the screen opens like an eye
  * The style belongs to the profile's artwork, the target to its start section, so both can be changed in the admin.
  */
+
+gsap.registerPlugin(Flip);
 
 export interface World {
   root: HTMLElement;
@@ -149,6 +152,32 @@ export function enterWorld(shot: Shot, { root, card, style, start }: World): num
   const side = Math.sign(centre(to).x - centre(from).x) || 1;
 
   /* ---- what surrounds it, by profile (behind the card's window) ---- */
+  // Staggered pin lights follow the moving frame. The orbit and digital
+  // fragments are compositor animations scoped to this particular shot.
+  if (projects || creative || style === "recruiter") {
+    const a = centre(from), b = centre(to);
+    const count = lite ? 10 : 26;
+    for (let i = 0; i < count; i++) {
+      const point = shot.layer("cine-spark");
+      const color = creative ? "#b699ff" : projects ? "#67c5ff" : "#d9e2ed";
+      const phi = i * 2.4;
+      const radius = (0.48 + (i % 5) * 0.045) * Math.min(to.w, to.h, 460);
+      Object.assign(point.style, {
+        position: "absolute", width: projects ? "3px" : "2px", height: projects ? "3px" : creative ? "2px" : "18px",
+        borderRadius: projects ? "0" : "8px", background: color, boxShadow: "0 0 6px " + color,
+      });
+      const path = Array.from({length: 12}, (_,j) => {
+        const t = j/11;
+        const k = CINE.move(t);
+        const angle = phi + (creative ? 3.5*t : 0);
+        const r = radius * (0.2 + k);
+        const x = mix(a.x,b.x,k) + Math.cos(angle)*r;
+        const y = mix(a.y,b.y,k) + Math.sin(angle)*r*(creative ? .46 : 1);
+        return {transform: `translate3d(${x}px,${y}px,0)`,opacity: Math.sin(Math.PI*t)*.67};
+      });
+      shot.play(point,path,{at:(i%6)*18,for:duration-110,ease:"linear"});
+    }
+  }
   if (!lite && !projects && !creative) sheets(shot, from, to, duration);
   if (projects)
     targets.slice(1).forEach(({ el, box }, i) => {
@@ -266,11 +295,13 @@ function portraitMorph(shot: Shot, { root, card, from, radius, photo, hero, hero
   shot.onEnd(() => setArrival(null));
   const side = Math.sign(centre(to).x - centre(from).x);
 
-  // warm light follows the picture across
+  // FLIP the shared backlight from the card to the hero. The two photographs
+  // have different crops, so their own windows retain the aspect-aware morph.
   const light = shot.layer("cine-follow");
-  const a = centre(from);
-  const z = centre(to);
-  shot.play(light, [{ transform: `translate(${a.x}px, ${a.y}px) scale(0.5)`, opacity: 0 }, { opacity: 0.9, offset: 0.35 }, { transform: `translate(${z.x}px, ${z.y}px) scale(1.15)`, opacity: 0 }], { for: duration + 120 });
+  Flip.fit(light, card.querySelector(".pf-art") ?? card, { scale: true });
+  Flip.fit(light, hero, { scale: true, duration: duration / 1000, ease: CINE.move });
+  shot.onEnd(() => gsap.killTweensOf(light));
+  shot.play(light, [{ opacity: 0 }, { opacity: 0.68, offset: 0.35 }, { opacity: 0 }], { for: duration });
 
   // two windows on one path: the hero portrait with its own soft edges, and above it the card, dissolving into it
   const journey = {
@@ -298,12 +329,16 @@ function portraitMorph(shot: Shot, { root, card, from, radius, photo, hero, hero
   });
   morph(shot, {
     ...journey,
-    radius: [radius, radius],
+    radius: [radius, 0],
     alpha: (t) => 1 - ramp(t, 0.22, 0.72),
     layers: () => {
       const grade = overlay("cine-card-grade", (t) => 1 - ramp(t, 0.05, 0.5));
       grade.el.style.setProperty("--pf-tint", getComputedStyle(card).getPropertyValue("--pf-tint"));
-      return [{ el: pictureCopy(photo), w: end.w, h: end.h, at: picture }, grade, labelLayer(card, from), rimLayer(to, (t) => 1 - ramp(t, 0.05, 0.5))];
+      return [{ el: pictureCopy(photo), w: start.w, h: start.h, at: t => {
+        const frame = picture(t);
+        const w = frame.h * start.w / start.h;
+        return { ...frame, x: frame.x + (frame.w - w)/2, w };
+      } }, grade, labelLayer(card, from), rimLayer(to, (t) => 1 - ramp(t, 0.05, 0.5))];
     },
   });
   // Home comes up behind the moving picture

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type PointerEvent, type RefObject } from "react";
+import { spring } from "framer-motion";
 import { gsap, useGSAP } from "@/lib/gsap";
 
 interface PlayButtonProps {
@@ -59,12 +60,13 @@ export function PlayButton({ label, onPlay, onFocus, interactive, motion, busy, 
     { scope: frameRef, dependencies: [interactive], revertOnUpdate: true },
   );
 
-  const spring = (scale: number, press = false) => {
+  const respond = (scale: number, press = false) => {
     const btn = buttonRef.current;
     if (!btn || !motion) return;
+    const bounce = spring({ keyframes: [0,1], stiffness: 335, damping: 22 });
     gsap.to(
       btn,
-      press ? { scale, y: 2, duration: 0.14, ease: "power2.out", overwrite: "auto" } : { scale, y: 0, duration: 0.75, ease: "elastic.out(1, 0.5)", overwrite: "auto" },
+      press ? { scale, y: 2, duration: 0.14, ease: "power2.out", overwrite: "auto" } : { scale, y: 0, duration: 0.58, ease: (t: number) => t === 1 ? 1 : bounce.next(t * 580).value, overwrite: "auto" },
     );
   };
 
@@ -72,7 +74,7 @@ export function PlayButton({ label, onPlay, onFocus, interactive, motion, busy, 
     if (busy || !interactive || e.pointerType !== "mouse") return;
     hot.current = true;
     e.currentTarget.dataset.hot = "";
-    spring(1.06);
+    respond(1.06);
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (busy || !interactive || e.pointerType !== "mouse") return;
@@ -99,16 +101,16 @@ export function PlayButton({ label, onPlay, onFocus, interactive, motion, busy, 
     pull.current?.ry(0);
     e.currentTarget.style.setProperty("--nx", "0");
     e.currentTarget.style.setProperty("--ny", "0");
-    if (!busy) spring(1);
+    if (!busy) respond(1);
   };
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (busy) return;
     e.currentTarget.dataset.pressed = "";
-    spring(0.94, true);
+    respond(0.94, true);
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
     delete e.currentTarget.dataset.pressed;
-    if (!busy) spring(hot.current ? 1.06 : 1);
+    if (!busy) respond(hot.current ? 1.06 : 1);
   };
 
   return (

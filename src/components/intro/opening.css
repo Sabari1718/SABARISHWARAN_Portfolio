@@ -1,81 +1,126 @@
 #series-opening [data-testid="opening-stage"] {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   isolation: isolate;
 }
 #series-opening .so-ambient {
-  background:
-    radial-gradient(ellipse at 51% 62%, #46101988, transparent 64%),
-    radial-gradient(ellipse at 72% 0%, #4c202644, transparent 54%),
-    #04030588;
+  background: linear-gradient(162deg,#000e,#070707e8 50%,#030303f7);
 }
 #series-opening .so-far::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse, transparent 36%, #000b 100%),
-    conic-gradient(from 200deg at 74% -36%, transparent, #ffd2ac0b 7deg, transparent 10deg, #ff969612 13deg, transparent 24deg);
+  background: radial-gradient(ellipse 59% 61%, transparent 32%, #000e 91%, #000);
 }
+#series-opening .so-glow { opacity: .22; }
+#series-opening .so-portrait-glow {
+  inset: 22% -4% 2%;
+  background: radial-gradient(ellipse closest-side,#72081299,#35050c66 63%,transparent);
+  filter: blur(24px);
+}
+#series-opening .so-particle { opacity: .2; box-shadow: 0 0 3px #720812; }
+#series-opening .so-particle:nth-child(3n) { background: #c0b2a9; width: 1px; height: 1px; }
 #series-opening .so-mist,
 #series-opening .so-veil,
+#series-opening .so-edge,
+#series-opening .so-haze,
 #series-opening .so-cloud,
-#series-opening .so-exposure {
+#series-opening .so-exposure,
+#profile-gate .pg-mist {
   pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-#series-opening .so-mist {
-  inset: 20% -20% auto;
-  width: 140%;
-  height: 80%;
-  opacity: 0.54;
-  mask-image: radial-gradient(ellipse 58% 36%, black, transparent);
-  animation: mist-drift 23s ease-in-out infinite alternate;
+#series-opening .so-mist, #profile-gate .pg-mist {
+  inset: 24% -12% auto;
+  width: 124%;
+  height: 78%;
+  opacity: .24;
+  mask-image: radial-gradient(ellipse 46% 43%, black 15%, transparent);
+  animation: mist-drift 32s ease-in-out infinite alternate;
 }
 @keyframes mist-drift {
-  from { transform: translate3d(-9%, 4%, 0) scale(1.05); }
-  to { transform: translate3d(8%, -6%, 0) scale(1.22); }
+  from { transform: translate3d(-8%, 4%, 0) scale(1.05); }
+  to { transform: translate3d(7%, -6%, 0) scale(1.17); }
 }
-#series-opening .so-cloud { z-index: 1; }
+#series-opening .so-cloud, #series-opening .so-exposure { z-index: 1; }
+#series-opening .so-exposure canvas { width: 100%; height: 100%; }
 #series-opening .so-name-layer { z-index: 2; }
 #series-opening .so-actor { z-index: 3; pointer-events: none; }
-#series-opening .so-exposure canvas { width: 100%; height: 100%; }
-#series-opening .so-exposure .so-software { mask-image: linear-gradient(black 62%, transparent 97%); }
+#series-opening .so-edge {
+  filter: blur(2px);
+  mask-image: linear-gradient(black 60%,transparent 89%);
+}
+#series-opening .so-portrait-mask > * { filter: none; }
 #series-opening .so-veil {
   z-index: 4;
   opacity: 0;
-  mask-image: radial-gradient(ellipse 54% 55% at 50% 55%, black 18%, transparent);
+  mask-image: radial-gradient(ellipse 58% 48% at 50% 56%, black 20%, transparent);
 }
-#series-opening[data-playing] .so-veil {
-  animation: portal-smoke 770ms ease-in both;
+#series-opening .so-haze {
+  z-index: 4;
+  opacity: .21;
+  width: 162%;
+  inset-inline-start: -31%;
+  mask-image: radial-gradient(ellipse 46% 24% at 50% 79%, black, transparent);
+  animation: mist-drift 18s ease-in-out infinite alternate-reverse;
 }
+#series-opening[data-playing] .so-veil { animation: portal-smoke 750ms ease-in both; }
 @keyframes portal-smoke {
-  0% { opacity: 0.08; transform: translateY(-19%) scale(1.35); }
-  55% { opacity: 0.85; transform: translateY(2%) scale(1.6); }
-  100% { opacity: 0; transform: translateY(-10%) scale(2.1); }
+  0% { opacity: 0; transform: translateY(35%) scale(1); }
+  56% { opacity: .54; transform: translateY(2%) scale(1.6); }
+  100% { opacity: 0; transform: translateY(-25%) scale(2.1); }
 }
-#series-opening .so-credits {
-  z-index: 5;
-  top: var(--credits, 72%);
-  text-shadow: 0 2px 8px #000, 0 1px 3px #000;
+#series-opening .so-credits { z-index: 5; top: var(--credits); }
+#series-opening .so-roles {
+  flex-direction: row;
+  color: white;
+  font-weight: 600;
+  font-size: clamp(.5rem, min(2.42vw, 1.65svh), .89rem);
+  line-height: 1.45;
+  letter-spacing: clamp(.045em, .34vw, .26em);
+  gap: clamp(.34rem, 1.4vw, 1.15rem);
 }
-#series-opening .so-label { animation: none; }
+#series-opening .so-role { padding: 0; }
+#series-opening .so-role-sep { display: block; width: .37em; height: .37em; background: #e50914; }
+#series-opening .so-label { animation: none; margin-bottom: min(1.3svh, 13px); }
 html[data-opening="intro"] #series-opening .so-label { visibility: hidden; }
-#series-opening .so-portrait-mask > * {
-  filter: drop-shadow(-2px -1px 4px #d6002044) drop-shadow(0 0 20px #e509242e);
+#series-opening .so-skip {
+  position: absolute;
+  z-index: 12;
+  bottom: max(env(safe-area-inset-bottom), .6rem);
+  right: max(env(safe-area-inset-right), .65rem);
+  min-height: 44px;
+  padding-inline: .7rem;
+  font-size: .7rem;
+  letter-spacing: .06em;
+  color: #bcb7b8;
 }
+#series-opening .so-skip:is(:focus-visible,:hover) { color: white; outline: 1px solid #ffffff50; border-radius: 6px; }
+#series-opening .so-skip[hidden], html[data-opening="show"] .so-skip { display: none; }
+#series-opening .so-play-surface {
+  background: linear-gradient(161deg,#530911dd,#200409e8 53%,#0b0204f0);
+  backdrop-filter: blur(12px) saturate(125%);
+}
+#series-opening .so-play-ring { animation-duration: 10s; }
+#series-opening .so-play-aura { opacity: .4; }
+#profile-gate { background-color: #030303; }
+#profile-gate .pg-mist { opacity: .15; }
+#profile-gate .pg-beam { opacity: .09; }
+#profile-gate .pf-card { box-shadow: 0 16px 36px -20px #000; }
+#profile-gate .pg-tint { mix-blend-mode: screen; }
+#cinema-stage .cine-follow { margin: 0; top: 0; left: 0; opacity: 0; background: radial-gradient(ellipse, #72081255, transparent 69%); }
 @media (max-height: 480px) {
-  #series-opening .so-roles { flex-direction: row; gap: 10px; letter-spacing: 0.15em; font-size: 0.58rem; }
-  #series-opening .so-title { font-size: min(calc(12.6vw * var(--so-fit, 1)), 17svh); }
+  #series-opening .so-title { font-size: min(calc(12.6vw * var(--so-fit, 1)), 16svh); }
+  #series-opening .so-play { min-height: 44px; padding-block: .3rem; }
+  #series-opening .so-roles { font-size: .56rem; letter-spacing: .1em; }
+  #series-opening .so-label { font-size: .55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #series-opening .so-mist { animation: none; }
+  #series-opening .so-mist, #series-opening .so-haze, #profile-gate .pg-mist { animation: none; }
 }
-
-/* Leave the animated matte and depth planes intact on software renderers. */
+html[data-reduce-motion] :is(.so-mist,.so-haze,.pg-mist) { animation: none; }
 #series-opening [data-software] .grain::after { animation: none; }
 #series-opening [data-software] .so-glow > div > div,
-#series-opening [data-software] .so-portrait-glow,
-#series-opening [data-software] .so-portrait-mask > * { filter: none; }
+#series-opening [data-software] .so-portrait-glow { filter: none; }
