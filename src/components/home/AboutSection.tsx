@@ -11,14 +11,20 @@ import { cn } from "@/lib/utils";
 
 /* Everything below comes from the published content (admin → About, Work Experience, Education, Profile Images → About). */
 
-type Episode = { key: string; period: string; title: string; place: string; note: string; kind: "education" | "work"; current?: boolean };
+type Episode = { key: string; start: number; period: string; title: string; place: string; note: string; kind: "education" | "work"; current?: boolean };
 
-/** "The story so far": education then roles, oldest first. */
+// CMS dates are YYYY-MM or YYYY. Keep undated entries at the end.
+function startMonth(value: string) {
+  const match = /^(\d{4})(?:-(0?[1-9]|1[0-2]))?$/.exec(value.trim());
+  return match ? Number(match[1]) * 12 + Number(match[2] ?? 1) : Number.MAX_SAFE_INTEGER;
+}
+
 function episodesOf({ education, experience }: Pick<SiteContent, "education" | "experience">): Episode[] {
   return [
-    ...[...education].reverse().map<Episode>((e) => ({ key: e.id, period: e.period, title: e.degree, place: e.institution, note: e.score, kind: "education" })),
-    ...[...experience].reverse().map<Episode>((r) => ({
+    ...education.map<Episode>((e) => ({ key: e.id, start: startMonth(e.startDate), period: e.period, title: e.degree, place: e.institution, note: e.score, kind: "education" })),
+    ...experience.map<Episode>((r) => ({
       key: r.id,
+      start: startMonth(r.startDate),
       period: r.period,
       title: r.title,
       place: [r.company, r.type].filter(Boolean).join(" · "),
@@ -26,7 +32,7 @@ function episodesOf({ education, experience }: Pick<SiteContent, "education" | "
       kind: "work",
       current: r.current,
     })),
-  ];
+  ].sort((a, b) => a.start - b.start);
 }
 
 /** Film-frame corner marks around the portrait. */

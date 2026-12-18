@@ -319,23 +319,7 @@ export function MainNavigation() {
         data-testid="site-header"
         className="fixed top-0 right-0 left-0 z-50"
       >
-        {/* dark glass: light over the hero, deeper once scrolling starts (two layers cross-fade, opacity only) */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-0 bg-gradient-to-b from-black/60 to-black/25 backdrop-blur-md backdrop-saturate-125 transition-opacity duration-500",
-            solid ? "opacity-0" : "opacity-100",
-          )}
-        />
-        <div
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-0 bg-ink/[0.82] shadow-[0_12px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-500",
-            solid ? "opacity-100" : "opacity-0",
-          )}
-        />
-        {/* the red hairline under the bar */}
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
+        <div aria-hidden="true" className="nav-glass pointer-events-none absolute inset-0" />
 
         <nav ref={navRef} aria-label="Primary" className="gutter relative flex h-16 items-center gap-3 lg:h-[4.25rem] lg:gap-6">
           <Logo className="shrink-0" />
@@ -391,7 +375,7 @@ export function MainNavigation() {
           aria-hidden="true"
           data-testid="scroll-progress"
           style={{ scaleX: progress }}
-          className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-wine via-accent to-accent-2"
+          className="absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-wine via-accent/80 to-accent-2 shadow-[0_1px_6px_rgba(229,9,20,0.35)]"
         />
       </header>
 
