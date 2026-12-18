@@ -1,0 +1,81 @@
+#series-opening [data-testid="opening-stage"] {
+  padding-bottom: env(safe-area-inset-bottom);
+  isolation: isolate;
+}
+#series-opening .so-ambient {
+  background:
+    radial-gradient(ellipse at 51% 62%, #46101988, transparent 64%),
+    radial-gradient(ellipse at 72% 0%, #4c202644, transparent 54%),
+    #04030588;
+}
+#series-opening .so-far::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse, transparent 36%, #000b 100%),
+    conic-gradient(from 200deg at 74% -36%, transparent, #ffd2ac0b 7deg, transparent 10deg, #ff969612 13deg, transparent 24deg);
+}
+#series-opening .so-mist,
+#series-opening .so-veil,
+#series-opening .so-cloud,
+#series-opening .so-exposure {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#series-opening .so-mist {
+  inset: 20% -20% auto;
+  width: 140%;
+  height: 80%;
+  opacity: 0.54;
+  mask-image: radial-gradient(ellipse 58% 36%, black, transparent);
+  animation: mist-drift 23s ease-in-out infinite alternate;
+}
+@keyframes mist-drift {
+  from { transform: translate3d(-9%, 4%, 0) scale(1.05); }
+  to { transform: translate3d(8%, -6%, 0) scale(1.22); }
+}
+#series-opening .so-cloud { z-index: 1; }
+#series-opening .so-name-layer { z-index: 2; }
+#series-opening .so-actor { z-index: 3; pointer-events: none; }
+#series-opening .so-exposure canvas { width: 100%; height: 100%; }
+#series-opening .so-exposure .so-software { mask-image: linear-gradient(black 62%, transparent 97%); }
+#series-opening .so-veil {
+  z-index: 4;
+  opacity: 0;
+  mask-image: radial-gradient(ellipse 54% 55% at 50% 55%, black 18%, transparent);
+}
+#series-opening[data-playing] .so-veil {
+  animation: portal-smoke 770ms ease-in both;
+}
+@keyframes portal-smoke {
+  0% { opacity: 0.08; transform: translateY(-19%) scale(1.35); }
+  55% { opacity: 0.85; transform: translateY(2%) scale(1.6); }
+  100% { opacity: 0; transform: translateY(-10%) scale(2.1); }
+}
+#series-opening .so-credits {
+  z-index: 5;
+  top: var(--credits, 72%);
+  text-shadow: 0 2px 8px #000, 0 1px 3px #000;
+}
+#series-opening .so-label { animation: none; }
+html[data-opening="intro"] #series-opening .so-label { visibility: hidden; }
+#series-opening .so-portrait-mask > * {
+  filter: drop-shadow(-2px -1px 4px #d6002044) drop-shadow(0 0 20px #e509242e);
+}
+@media (max-height: 480px) {
+  #series-opening .so-roles { flex-direction: row; gap: 10px; letter-spacing: 0.15em; font-size: 0.58rem; }
+  #series-opening .so-title { font-size: min(calc(12.6vw * var(--so-fit, 1)), 17svh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #series-opening .so-mist { animation: none; }
+}
+
+/* Leave the animated matte and depth planes intact on software renderers. */
+#series-opening [data-software] .grain::after { animation: none; }
+#series-opening [data-software] .so-glow > div > div,
+#series-opening [data-software] .so-portrait-glow,
+#series-opening [data-software] .so-portrait-mask > * { filter: none; }

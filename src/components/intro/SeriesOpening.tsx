@@ -3,6 +3,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { NameGlyph, layoutName } from "@/components/ui/NameGlyph";
 import { usePathname } from "next/navigation";
+import "./opening.css";
+import { atmosphere } from "./atmosphere";
+import { titleCloud } from "./title-cloud";
 import { PlayButton } from "./PlayButton";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { useContent } from "@/lib/content/context";
@@ -32,52 +35,16 @@ const particles = Array.from({ length: 16 }, (_, i) => {
   } as CSSProperties;
 });
 
-/**
- * The master timeline (seconds; the admin's "animation speed" scales all of it). It starts once the page is
- * interactive; the stage lighting and the series label come in before that, by CSS, from the very first paint.
- */
-const AT = {
-  letters: 0.1, // 0.1–1.0  the letters rise into place one by one
-  rise: 1.25, // 1.0–1.25 hold · 1.25–2.2 the name rises and shrinks while the portrait comes up from below
-  roles: 1.85, // 1.85–2.4  developer titles
-  play: 2.15, // 2.15–2.9  PLAY
-};
-/** Each letter's own move, the gap between one letter and the next, and the length of the joint rise. */
-const LETTER_S = 0.62;
-const LETTER_GAP_S = 0.034;
-const RISE_S = 1.08;
+// Seconds on the single GSAP clock; CMS speed applies to the entire shot.
+const AT = { rise: 2.82, roles: 5.35, play: 5.62 };
+const RISE_S = 1.16;
 /** On a slow connection the rise waits for the photograph, at most this long. */
 const IMAGE_WAIT_S = 2.5;
 /** The letters are measured, so the split waits for the web font (at most this long). */
-const FONT_WAIT_MS = 1500;
-/** Decoding the photograph before the sequence starts (the stage light and the label are already on screen). */
-const DECODE_WAIT_MS = 450;
-/** The cut-out has transparent space above the hair: this share of it may sit behind the roles line. */
-const HEADROOM = 0.06;
-
-/**
- * THE FIRST SCREEN: a title card that plays by itself on one screen (no scrolling, no clicking), one GSAP
- * master timeline:
- *
- *   first paint  near-black with navy and crimson light, film grain, "S ORIGINAL SERIES" (CSS)
- *   0.1 s  SABARISHWARAN S, letter by letter: each letter turns up out of a mask from below in
- *          perspective, lit as it arrives, while the spacing draws together around the exact centre
- *   0.9 s  a red light passes across the letters; a short hold
- *   1.25 s the name rises and shrinks to the top while the portrait comes up from below, uncovered from the
- *          bottom by a soft mask, its backlight opening behind it: one movement; the camera settles back
- *   1.85 s the developer titles, letter by letter out of a mask
- *   2.15 s PLAY
- *
- *   Desktop mouse: the name, portrait and light drift apart a little (parallax).
- *
- *   PLAY: the Cinematic Depth Portal (src/lib/cinema/to-profiles.ts): the camera pushes in and the portrait flies
- *   out of this scene into the SABARI card of the profile screen, which is already laid out underneath.
- *   The profile screen is its own history entry (/#profiles): Back returns here.
- *
- * Every position is measured, so the name starts exactly centred and nothing overlaps at any screen size.
- * Keyboard: Tab reaches PLAY and plays the rest of the sequence at once. Reduced motion / Back: the final frame,
- * without movement.
- */
+const FONT_WAIT_MS = 900;
+/** Decoding the photograph before the sequence starts (the stage light is already on screen). */
+const DECODE_WAIT_MS = 160;
+/** The original photo and SVG lettering remain the final, full-resolution frame. */
 export function SeriesOpening() {
   const { intro, images, profile } = useContent();
   // "Name on screen" left empty now means the full name (src/lib/content/assemble.ts). Snapshots published before
@@ -99,10 +66,9 @@ export function SeriesOpening() {
   const nameLayerRef = useRef<HTMLDivElement>(null); // parallax
   const groupRef = useRef<HTMLDivElement>(null); // rise: y
   const titleRef = useRef<HTMLHeadingElement>(null); // rise: scale
-  const dropRef = useRef<HTMLSpanElement>(null); // the letters' mask (clip-path)
   const nameRef = useRef<HTMLSpanElement>(null);
-  const labelRef = useRef<HTMLParagraphElement>(null); // entrance: CSS
-  const rolesRef = useRef<HTMLDivElement>(null); // rise: y (follows the scaled title)
+  const labelRef = useRef<HTMLParagraphElement>(null);
+  const rolesRef = useRef<HTMLDivElement>(null);
   const portraitInRef = useRef<HTMLDivElement>(null); // entrance
   const portraitParRef = useRef<HTMLDivElement>(null); // parallax
   const portraitGlowRef = useRef<HTMLDivElement>(null);
@@ -119,15 +85,14 @@ export function SeriesOpening() {
   const [playing, setPlaying] = useState(false);
 
   /* ---------- measured geometry (px) and the rise (0 = name alone in the centre, 1 = settled at the top) ---------- */
-  const geom = useRef({ shift: 0, scale: 1, h: 0, glowShift: 0 });
+  const geom = useRef({ shift: 0, scale: 1, glowShift: 0 });
   const rise = useRef({ t: 0 });
 
   const applyRise = useCallback(() => {
     const t = rise.current.t;
-    const { shift, scale, h, glowShift } = geom.current;
+    const { shift, scale, glowShift } = geom.current;
     if (groupRef.current) gsap.set(groupRef.current, { y: t * shift });
     if (titleRef.current) gsap.set(titleRef.current, { scale: 1 - t * (1 - scale), transformOrigin: "50% 0%" });
-    if (rolesRef.current) gsap.set(rolesRef.current, { y: -t * h * (1 - scale) });
     if (stageGlowRef.current) gsap.set(stageGlowRef.current, { y: t * glowShift, scale: 0.9 + t * 0.35 });
   }, []);
 
@@ -144,27 +109,25 @@ export function SeriesOpening() {
       const H = stage.clientHeight;
       if (!H) return; // hidden (display: none)
       const h = title.offsetHeight;
-      // the name stays large (about 15% of the screen height)
-      const s = Math.min(1, Math.max(0.5, (H * 0.155) / h));
-      const labelBlock = label.offsetHeight + (parseFloat(getComputedStyle(label).marginBottom) || 0);
-      const rolesBlock = (parseFloat(getComputedStyle(roles).marginTop) || 0) + roles.offsetHeight;
-      const top = Math.max(H * 0.04, 16);
-      const titleBlock = labelBlock + h * s + rolesBlock;
-      const gap = Math.max(H * 0.008, 4);
-      const avail = H - top - titleBlock - gap;
-      // a square photograph from under the roles to the bottom of the screen (wider than a phone is fine:
-      // its sides are transparent)
-      const size = Math.max(0, Math.min(avail / (1 - HEADROOM), W * (W < 640 ? 1.16 : 1.3), 1500));
-      const offset = Math.max(0, (avail - size * (1 - HEADROOM)) / 2); // tall phones: centre the whole card
-      const nameTop = top + offset + labelBlock;
-      const pt = top + offset + titleBlock + gap - size * HEADROOM;
-      const margin = Math.max(H * 0.03, W < 1024 ? 34 : 14);
-      const playTop = Math.min(pt + size * 0.8, H - margin - wrap.offsetHeight);
+      // Let the crown just cross the lower edge of the wordmark. Keep the
+      // credit line in front of the shirt, independent of the name's rise.
+      const s = Math.min(1, H * 0.175 / h);
+      const creditHeight = roles.offsetHeight;
+      const safeBottom = parseFloat(getComputedStyle(stage).paddingBottom);
+      const margin = Math.max(H * 0.055, safeBottom + 12);
+      const gap = Math.min(H * 0.032, 26);
+      const limit = Math.min(H * 0.83, H - margin - wrap.offsetHeight) - creditHeight - gap;
+      const size = Math.min(H * 0.94, W * 1.2, 1500, limit / 0.72);
+      const pt = Math.max(H * 0.09, Math.min((H - size) * 0.57, limit - size * 0.67));
+      const creditTop = Math.min(limit, pt + size * 0.72);
+      const playTop = creditTop + creditHeight + gap;
+      const nameTop = Math.max(label.offsetHeight + 22, pt + size * 0.105 - h * s * 0.58);
+      stage.style.setProperty("--credits", `${creditTop}px`);
       stage.style.setProperty("--pt", `${pt}px`);
       stage.style.setProperty("--ps", `${size}px`);
       stage.style.setProperty("--play-top", `${playTop}px`);
       // offsetTop ignores transforms, so this is the distance from the centred position at any moment
-      geom.current = { shift: nameTop - group.offsetTop, scale: s, h, glowShift: pt + size * 0.3 - H * 0.54 };
+      geom.current = { shift: nameTop - group.offsetTop, scale: s, glowShift: pt + size * 0.3 - H * 0.54 };
       applyRise();
     };
     measure();
@@ -187,6 +150,7 @@ export function SeriesOpening() {
     let cancelled = false;
     let ctx: gsap.Context | null = null;
     let detach = () => {};
+    let dispose = () => {};
 
     const build = () => {
       if (cancelled || !section || !name) return;
@@ -194,10 +158,6 @@ export function SeriesOpening() {
       type Moves = Record<"px" | "py" | "pr" | "nx" | "ny" | "gx" | "gy", (v: number) => void>;
       let moves = null as Moves | null; // assigned inside the context callback below
       ctx = gsap.context(() => {
-
-        // Animate the same vector contours throughout the rise.
-        const letters = Array.from(name.querySelectorAll<HTMLElement>(".so-ch"));
-
         if (fine && !reduce) {
           const to = (el: Element | null, prop: string, duration: number) => (el ? gsap.quickTo(el, prop, { duration, ease: "power3" }) : () => {});
           if (portraitParRef.current) gsap.set(portraitParRef.current, { transformPerspective: 1100 });
@@ -213,11 +173,39 @@ export function SeriesOpening() {
         }
 
         const img = portraitInRef.current?.querySelector<HTMLImageElement>("img");
-        const portraitMask = portraitInRef.current?.querySelector(".so-portrait-mask") ?? null;
+        const stage = stageRef.current!;
+        const dust = stage.querySelector<HTMLCanvasElement>(".so-cloud")!;
+        let smoke = animate && img ? atmosphere(stage, img) : undefined;
+        let cloud = animate ? titleCloud(dust, name, !!smoke?.software) : undefined;
+        const clock = { time: 0 };
+        // Drive only this paused timeline from elapsed visible time. GSAP's
+        // global lag smoothing can otherwise stretch the shot on slow GPUs.
+        let frame = 0;
+        let last = 0;
+        const tick = (now: number) => {
+          if (cancelled || skipping.current || document.hidden || waiting.current) return;
+          const delta = last ? (now - last) / 1000 : 0;
+          last = now;
+          tl.time(tl.time() + delta * speed, false);
+          if (tl.progress() < 1 && !waiting.current) frame = requestAnimationFrame(tick);
+        };
+        const visibility = () => {
+          cancelAnimationFrame(frame);
+          last = 0;
+          if (!document.hidden) frame = requestAnimationFrame(tick);
+        };
+        dispose = () => {
+          cancelAnimationFrame(frame);
+          document.removeEventListener("visibilitychange", visibility);
+          cloud?.dispose();
+          smoke?.dispose();
+          smoke = undefined;
+          cloud = undefined;
+        };
         const seps = rolesRef.current?.querySelectorAll(".so-role-sep") ?? [];
         // the titles: every letter in its own mask
         const roles = SplitText.create(rolesRef.current?.querySelectorAll(".so-role") ?? [], { type: "words,chars", mask: "chars", tag: "span", charsClass: "so-rc", aria: "none" });
-        const mid = (letters.length - 1) / 2;
+
         const tri = playWrapRef.current?.querySelector(".so-play-tri-in");
         const playLabel = playWrapRef.current?.querySelector(".so-play-label");
         riseState.t = 0;
@@ -226,6 +214,7 @@ export function SeriesOpening() {
         const tl = gsap.timeline({
           paused: true,
           onComplete: () => {
+            dispose();
             document.documentElement.setAttribute(GATE_WARM_ATTR, "");
             const gate = document.getElementById("profile-gate");
             if (gate && !rehearsed.current) {
@@ -241,10 +230,9 @@ export function SeriesOpening() {
         // never rise into an empty frame: on a slow connection wait (briefly) for the photograph
         const waitForPortrait = () => {
           if (skipping.current || !img || (img.complete && img.naturalWidth > 0)) return;
-          tl.pause();
           const resume = () => {
             cancel();
-            if (!skipping.current) tl.play();
+            if (!skipping.current) visibility();
           };
           const cancel = () => {
             img.removeEventListener("load", resume);
@@ -258,38 +246,26 @@ export function SeriesOpening() {
           waiting.current = cancel;
         };
 
-        // 0.1–1.0 the letters turn up out of the mask one by one; their spacing draws together around the centre.
-        // The mask's lower edge is the baseline until the last letter is in, then it drops away (nothing is cut)
-        tl.fromTo(dropRef.current, { clipPath: "inset(-0.5em -3em -0.02em -3em)" }, { clipPath: "inset(-0.5em -3em -1.4em -3em)", duration: 0.35, ease: "power2.out", clearProps: "clipPath" }, AT.letters + 0.62)
-          .fromTo(
-            letters,
-            { yPercent: 112, z: -140, rotationX: -78, filter: "brightness(2.6)", transformPerspective: 620, transformOrigin: "50% 100% -0.2em" },
-            { yPercent: 0, z: 0, rotationX: 0, filter: "brightness(1)", duration: LETTER_S, ease: CINE.land, stagger: LETTER_GAP_S },
-            AT.letters,
-          )
-          .fromTo(letters, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "none", stagger: LETTER_GAP_S }, AT.letters)
-          .fromTo(
-            letters,
-            { x: (i: number) => `${((i - mid) * 0.075).toFixed(3)}em` },
-            // settled: no transform left, so every letter's fill sits above every letter's depth/glow again
-            { x: 0, duration: 1.08, ease: "power3.out", clearProps: "transform,filter" },
-            AT.letters + 0.04,
-          )
+        tl.to(clock, {
+          time: 5.4, duration: 5.4, ease: "none",
+          onUpdate: () => {
+            cloud?.draw(clock.time);
+            smoke?.draw(clock.time);
+          },
+        }, 0)
+          .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: 0.32 }, 2.64)
+          .fromTo(name, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.in" }, 2.55)
+          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.65 }, 4.94)
           .call(waitForPortrait, undefined, AT.rise - 0.01)
-          // 1.25–2.3 one movement: the name rises and shrinks, the portrait comes up, the camera settles back
           .to(riseState, { t: 1, duration: RISE_S, ease: CINE.move, onUpdate: applyRise }, AT.rise)
-          .fromTo(stageRef.current, { scale: 1.05 }, { scale: 1, duration: AT.rise + RISE_S - 0.1, ease: "power2.inOut", transformOrigin: "50% 45%" }, 0.1)
-          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "none" }, AT.rise)
-          .fromTo(
-            portraitInRef.current,
-            { yPercent: 54, scale: 1.12, rotationX: 14, transformPerspective: 1300, transformOrigin: "50% 100%" },
-            { yPercent: 0, scale: 1, rotationX: 0, duration: RISE_S + 0.08, ease: CINE.move },
-            AT.rise,
-          )
-          // uncovered from the bottom up by a soft edge that runs a little ahead of the movement
-          .fromTo(portraitMask, { "--so-reveal": "-30%" }, { "--so-reveal": "130%", duration: RISE_S * 0.8, ease: "power1.out" }, AT.rise)
-          .fromTo(portraitGlowRef.current, { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, duration: 1.15, ease: "power3.out" }, AT.rise + 0.4)
-          // 1.85–2.4 the developer titles
+          .fromTo(stage, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" }, 0)
+          .fromTo(".so-veil", { opacity: 0, yPercent: 26, scale: 0.82 },
+            { opacity: 1, yPercent: 0, scale: 1, duration: 0.88, ease: "power1.out" }, 2.54)
+          .to(".so-veil", { opacity: 0.08, yPercent: -19, scale: 1.35, duration: 1.96, ease: "power1.inOut" }, 3.42)
+          // Hand off the fully exposed texture to the original DOM photo for parallax and PLAY.
+          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.28 }, 5.03)
+          .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: 0.22 }, 5.14)
+          .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, 4.94)
           .fromTo(roles.chars, { yPercent: 115, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: CINE.land, stagger: 0.011 }, AT.roles)
           .fromTo(seps, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(2.4)" }, AT.roles + 0.2)
           // 2.15–2.9 PLAY: comes forward, its label draws together and the play mark turns in
@@ -298,7 +274,7 @@ export function SeriesOpening() {
           .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.85, ease: "back.out(1.5)" }, AT.play);
         if (playLabel) tl.fromTo(playLabel, { autoAlpha: 0, letterSpacing: "0.6em" }, { autoAlpha: 1, letterSpacing: "0.26em", duration: 0.65, ease: "power3.out", clearProps: "letterSpacing,opacity,visibility" }, AT.play + 0.06);
         if (tri) tl.fromTo(tri, { autoAlpha: 0, scale: 0.3, rotation: -90, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)" }, AT.play + 0.12);
-        // the letters' starting states are in place: the name may show (it is hidden before the split)
+        // CSS hides the lettering until its initial GSAP state is installed.
         gsap.set(name, { visibility: "visible" });
         timeline.current = tl;
 
@@ -310,11 +286,8 @@ export function SeriesOpening() {
           return;
         }
         gsap.set(nameLayerRef.current, { opacity: 1 });
-        tl.timeScale(speed);
-        // begin in a quiet moment (the page has just become interactive): the first letters never stutter
-        const begin = () => !cancelled && !skipping.current && tl.play();
-        if ("requestIdleCallback" in window) window.requestIdleCallback(begin, { timeout: 350 });
-        else begin();
+        document.addEventListener("visibilitychange", visibility);
+        visibility();
       }, section);
 
       if (moves) {
@@ -348,10 +321,12 @@ export function SeriesOpening() {
       cancelled = true;
       document.documentElement.removeAttribute(GATE_WARM_ATTR);
       detach();
+      dispose();
+      section?.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil").forEach(layer => { layer.width = layer.height = 1; });
       waiting.current?.();
       timeline.current = null;
       ctx?.revert();
-      
+
       riseState.t = 0;
       unlockScroll();
       releaseShell();
@@ -495,6 +470,7 @@ export function SeriesOpening() {
               />
             </div>
           </div>
+          <canvas aria-hidden="true" className="so-mist" />
           <div className="so-near absolute inset-0">
             {particles.map((style, i) => (
               <span key={i} className="ember so-particle" style={style} />
@@ -504,8 +480,10 @@ export function SeriesOpening() {
           <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/80 to-transparent" />
         </div>
 
+        <canvas className="so-cloud" aria-hidden="true" />
         {/* ---- the photograph: a square under the settled name, down to the bottom of the screen (measured) ---- */}
-        <div className="absolute left-1/2 -translate-x-1/2" style={{ top: "var(--pt, 24svh)", width: "var(--ps, 76svh)", height: "var(--ps, 76svh)" }}>
+        <div className="so-actor absolute left-1/2 -translate-x-1/2" style={{ top: "var(--pt, 24svh)", width: "var(--ps, 76svh)", height: "var(--ps, 76svh)" }}>
+          <div className="so-exposure" aria-hidden="true" />
           <div ref={portraitInRef} data-testid="opening-portrait" className="so-portrait-in relative size-full">
             <div ref={portraitParRef} className="relative size-full">
               <div className="so-portrait-zoom relative size-full">
@@ -521,7 +499,7 @@ export function SeriesOpening() {
           </div>
         </div>
 
-        {/* ---- the name: exactly centred at first; label above and roles below hang off it ---- */}
+        {/* The name rises behind the figure. */}
         <div ref={nameLayerRef} className="so-name-layer pointer-events-none absolute inset-0 flex items-center justify-center px-4">
           <div>
             <div ref={groupRef} style={fit < 1 ? ({ "--so-fit": fit.toFixed(4) } as CSSProperties) : undefined} className="relative">
@@ -536,8 +514,7 @@ export function SeriesOpening() {
 
               <h2 ref={titleRef} id="opening-title" className="so-title relative text-center whitespace-nowrap">
                 <span className="sr-only">{NAME}</span>
-                {/* the mask the letters fall through; each span contains a single glyph */}
-                <span ref={dropRef} aria-hidden="true" className="so-drop">
+                <span aria-hidden="true" className="so-drop">
                   <span ref={nameRef} className="so-name">
                     {layoutName(NAME).map((letter, index) => (
                       <span key={index} className="so-ch align-middle" style={{ width: letter.width * 0.0094 + "em", height: "0.94em" }}>
@@ -547,22 +524,23 @@ export function SeriesOpening() {
                   </span>
                 </span>
               </h2>
-
-              <div ref={rolesRef} className="absolute top-full left-0 right-0 mt-[1.8svh] flex justify-center">
-                <p
-                  aria-hidden="true"
-                  className="so-roles flex flex-col items-center gap-1.5 text-[clamp(0.62rem,0.95vw,0.86rem)] font-extrabold tracking-[0.42em] whitespace-nowrap text-white uppercase sm:flex-row sm:gap-4"
-                >
-                  {ROLES.map((role, i) => (
-                    <Fragment key={`${i}-${role}`}>
-                      {i > 0 ? <span className="so-role-sep" /> : null}
-                      <span className="so-role pl-[0.42em]">{role}</span>
-                    </Fragment>
-                  ))}
-                </p>
-              </div>
             </div>
           </div>
+        </div>
+
+        <canvas className="so-veil" aria-hidden="true" />
+        <div ref={rolesRef} className="so-credits absolute inset-x-0 flex justify-center">
+          <p
+            aria-hidden="true"
+            className="so-roles flex flex-col items-center gap-1.5 text-[clamp(0.62rem,0.95vw,0.86rem)] font-extrabold tracking-[0.42em] whitespace-nowrap text-white uppercase sm:flex-row sm:gap-4"
+          >
+            {ROLES.map((role, i) => (
+              <Fragment key={`${i}-${role}`}>
+                {i > 0 ? <span className="so-role-sep" /> : null}
+                <span className="so-role pl-[0.42em]">{role}</span>
+              </Fragment>
+            ))}
+          </p>
         </div>
 
         {/* ---- PLAY: over the lower part of the photograph (measured) ---- */}
