@@ -18,7 +18,7 @@ interface MobileTabBarProps {
 }
 
 /**
- * Bottom tab bar for phones (Home, Projects, Skills, About, Contact): solid black glass, a red bar
+ * Bottom tab bar for phones (Home, Projects, Skills, About, Contact): inset black glass, a red bar
  * slides to the active section. 56px targets, safe-area aware.
  */
 export function MobileTabBar({ items: all, active, focus = null, onNavigate }: MobileTabBarProps) {
@@ -29,7 +29,6 @@ export function MobileTabBar({ items: all, active, focus = null, onNavigate }: M
       aria-label="Quick sections"
       data-testid="mobile-tabbar"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-ink/90 backdrop-blur-xl md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {

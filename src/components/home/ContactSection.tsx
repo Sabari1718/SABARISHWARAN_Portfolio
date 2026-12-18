@@ -95,7 +95,7 @@ export async function ContactSection() {
         {cards ? (
           <Reveal
             delay={0.1}
-            className="mx-auto mt-14 grid max-w-5xl gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-(--contact-cols)"
+            className="contact-channels mx-auto mt-14 grid max-w-5xl gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-(--contact-cols)"
             style={{ "--contact-cols": columns } as CSSProperties}
           >
             {profile.email ? (

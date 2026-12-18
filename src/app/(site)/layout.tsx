@@ -1,3 +1,5 @@
+import "./mobile.css";
+import { TouchFeedback } from "@/components/layout/TouchFeedback";
 import type { Metadata } from "next";
 import { MainNavigation } from "@/components/layout/MainNavigation";
 import { Footer } from "@/components/layout/Footer";
@@ -107,6 +109,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
           >
             Skip to content
           </a>
+          <TouchFeedback />
           <MainNavigation />
           <main id="main">{children}</main>
           <Footer />

@@ -270,7 +270,7 @@ export function MainNavigation() {
         .flatMap((root) => [...(root?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])])
         .filter((el) => el.getClientRects().length > 0);
     const first = drawerRef.current?.querySelector<HTMLElement>("a[href]");
-    const t = window.setTimeout(() => first?.focus(), 50);
+    const t = window.setTimeout(() => first?.focus({ preventScroll: true }), 50);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return closeMenu();
@@ -283,7 +283,7 @@ export function MainNavigation() {
       list[next].focus();
     };
     window.addEventListener("keydown", onKey);
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia("(min-width: 1025px), (min-width: 1024px) and (pointer: fine)");
     const onChange = () => mq.matches && setOpen(false);
     mq.addEventListener("change", onChange);
     return () => {
@@ -405,11 +405,10 @@ export function MainNavigation() {
             data-testid="mobile-drawer"
             data-lenis-prevent
             className="fixed inset-y-0 right-0 z-40 flex w-full flex-col overflow-y-auto bg-ink/95 shadow-[-30px_0_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:w-[26rem] sm:border-l sm:border-white/[0.07] lg:hidden"
-            style={{ paddingTop: "calc(env(safe-area-inset-top) + 5rem)", paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)" }}
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
             exit={reduce ? { opacity: 0 } : { x: "100%" }}
-            transition={reduce ? { duration: 0.2 } : { duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+            transition={reduce ? { duration: 0.2 } : { duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* a red edge of light along the panel's leading side */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/70 to-transparent" />
@@ -418,14 +417,14 @@ export function MainNavigation() {
               className="gutter relative flex flex-col"
               initial="hidden"
               animate="show"
-              variants={{ show: { transition: { staggerChildren: 0.05, delayChildren: 0.06 } } }}
+              variants={{ show: { transition: { staggerChildren: reduce ? 0 : 0.04, delayChildren: reduce ? 0 : 0.1 } } }}
             >
               {navItems.map((item, i) => {
                 const isActive = current === item.id;
                 return (
                   <motion.li
                     key={item.key}
-                    variants={{ hidden: { opacity: 0, x: 28 }, show: { opacity: 1, x: 0 } }}
+                    variants={{ hidden: { opacity: 0, y: reduce ? 0 : 14 }, show: { opacity: 1, y: 0 } }}
                     transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <Link
@@ -434,7 +433,7 @@ export function MainNavigation() {
                       {...(/^https?:/i.test(item.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                       aria-current={isActive ? "true" : undefined}
                       className={cn(
-                        "font-sans font-semibold flex min-h-14 items-center gap-4 border-b border-white/[0.06] text-[2.1rem] leading-none tracking-[0.06em] transition-colors",
+                        "drawer-row font-display relative flex items-center",
                         isActive ? "text-white" : "text-muted hover:text-white",
                       )}
                     >
@@ -449,7 +448,7 @@ export function MainNavigation() {
             </motion.ul>
 
             <motion.div
-              className="gutter relative mt-auto flex flex-col gap-3 pt-10"
+              className="drawer-actions gutter relative flex flex-col gap-2"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.4 }}

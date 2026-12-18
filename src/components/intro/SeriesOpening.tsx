@@ -154,11 +154,11 @@ export function SeriesOpening() {
       const avail = H - top - titleBlock - gap;
       // a square photograph from under the roles to the bottom of the screen (wider than a phone is fine:
       // its sides are transparent)
-      const size = Math.max(0, Math.min(avail / (1 - HEADROOM), W * 1.3, 1500));
+      const size = Math.max(0, Math.min(avail / (1 - HEADROOM), W * (W < 640 ? 1.16 : 1.3), 1500));
       const offset = Math.max(0, (avail - size * (1 - HEADROOM)) / 2); // tall phones: centre the whole card
       const nameTop = top + offset + labelBlock;
       const pt = top + offset + titleBlock + gap - size * HEADROOM;
-      const margin = Math.max(H * 0.03, 14);
+      const margin = Math.max(H * 0.03, W < 1024 ? 34 : 14);
       const playTop = Math.min(pt + size * 0.8, H - margin - wrap.offsetHeight);
       stage.style.setProperty("--pt", `${pt}px`);
       stage.style.setProperty("--ps", `${size}px`);
