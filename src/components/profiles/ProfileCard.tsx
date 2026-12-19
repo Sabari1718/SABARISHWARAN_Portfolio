@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { spring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { useContent } from "@/lib/content/context";
@@ -91,7 +92,12 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
   const scaleTo = (scale: number, press = false) => {
     const card = cardRef.current;
     if (!card || (!interactive && !press)) return;
-    gsap.to(card, press ? { scale, duration: 0.12, ease: "power2.out", overwrite: "auto" } : { scale, duration: 0.8, ease: "elastic.out(1, 0.6)", overwrite: "auto" });
+    const lift = spring({ keyframes: [0, 1], stiffness: 285, damping: 24 });
+    gsap.to(card, {
+      scale, duration: press ? .105 : .58,
+      ease: press ? "power2.out" : (t: number) => t === 1 ? 1 : lift.next(t * 580).value,
+      overwrite: "auto",
+    });
   };
 
   const settle = (el: HTMLElement) => {
@@ -104,28 +110,30 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
     m?.ay(0);
     for (const v of ["--sx", "--sy"]) el.style.setProperty(v, "0px");
     for (const v of ["--nx", "--ny"]) el.style.setProperty(v, "0");
-    scaleTo(1);
+    hot.current = false;
+    scaleTo(1, !interactive);
   };
 
   const onPointerEnter = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.currentTarget.closest("[data-moving]")) return;
     onHover(profile.id);
     if (locked || !interactive || e.pointerType !== "mouse") return;
     hot.current = true;
-    scaleTo(1.035);
+    scaleTo(1.032);
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     const m = movers.current;
-    if (locked || !m || e.pointerType !== "mouse") return;
+    if (locked || cardRef.current?.closest("[data-moving]") || !m || e.pointerType !== "mouse") return;
     const el = e.currentTarget;
     const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
+    const px = gsap.utils.clamp(0, 1, (e.clientX - r.left) / r.width);
+    const py = gsap.utils.clamp(0, 1, (e.clientY - r.top) / r.height);
     const nx = px - 0.5;
     const ny = py - 0.5;
-    m.rx(-ny * 15);
-    m.ry(nx * 19);
+    m.rx(-ny * 7);
+    m.ry(nx * 8);
     m.x(nx * 14);
-    m.y(ny * 10 - 14); // lifted while hovered
+    m.y(ny * 9 - 10); // lifted while hovered
     m.ax(-nx * 20);
     m.ay(-ny * 15);
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
@@ -144,7 +152,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
     if (!locked && animated) scaleTo(0.97, true);
   };
   const onPointerUp = () => {
-    if (!locked && animated) scaleTo(hot.current ? 1.035 : 1, !interactive);
+    if (!locked && animated) scaleTo(hot.current ? 1.032 : 1, !interactive);
   };
 
   return (

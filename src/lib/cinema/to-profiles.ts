@@ -2,64 +2,82 @@
 
 import { scatterTitle } from "@/components/intro/title-cloud";
 import { CINE, gsap } from "@/lib/gsap";
-import { boxOf, centre, morph, pictureBox, pictureCopy, ramp, type Box } from "./morph";
-import { EASE, Shot, holdLoops, isLite, setScene } from "./shot";
+import { boxOf, centre, morph, pictureBox, pictureCopy, portraitPath, ramp } from "./morph";
+import { EASE, Shot, holdLoops, isLite, nudgeCursor, setScene } from "./shot";
 
-/** Fired on the profile screen once its cards stand still and can be chosen. */
 export const SETTLED = "profiles-settled";
+type Entrance = { at: number; from?: { x: number; y: number }; shared?: HTMLElement | null };
 
-/** The profile screen's own arrival. `from`: the point the cards come out of (the portrait in flight), if any. */
-export function profilesArrive(shot: Shot, root: HTMLElement, { at = 0, from, shared }: { at?: number; from?: { x: number; y: number }; shared?: HTMLElement | null } = {}) {
+/** The same masked entrance serves PLAY, direct visits and Change profile. */
+export function profilesArrive(shot: Shot, root: HTMLElement, { at, from, shared }: Entrance) {
   const all = (s: string) => root.querySelectorAll<HTMLElement>(s);
   const items = [...all(".pf-item")];
-  const others = items.filter((li) => li !== shared);
-  const boxes = new Map(items.map((li) => [li, boxOf(li)]));
-  const middle = (items.length - 1) / 2;
+  const others = items.filter(li => li !== shared);
   const wide = window.innerWidth >= 1024;
-  root.dataset.entered = ""; // the CSS starting states hand over to the keyframes below
+  root.dataset.entered = "";
   holdLoops(root, "enter");
-  const settled = () => {
-    if (root.dataset.moving !== "enter") return;
-    holdLoops(root, null);
+  shot.onEnd(() => {
+    if (root.dataset.moving === "enter") holdLoops(root, null);
+    if (document.documentElement.dataset.gate !== "open") {
+      delete root.dataset.entered;
+      setScene(null);
+      return;
+    }
     setScene("profiles");
-    root.dispatchEvent(new Event(SETTLED));
-  };
-  shot.beat(at + 900, settled).onEnd(settled);
+    // A queued click cannot interrupt cleanup of the previous shot.
+    queueMicrotask(() => {
+      if (document.documentElement.dataset.gate === "open") root.dispatchEvent(new Event(SETTLED));
+    });
+  });
 
+  if (!from) {
+    // Change profile can be invoked above any page. Keep it visible until
+    // the first masked characters have reached the screen.
+    shot.play(root, [{ opacity: 0 }, { opacity: 1 }], { for: 295, ease: EASE.soft });
+  }
+  const chars = all(".pg-char");
   shot
-    .play(all(".pg-char"), [{ transform: "perspective(600px) translateY(118%) rotateX(-70deg)" }, { transform: "perspective(600px) translateY(0%) rotateX(0deg)" }], { at, for: 760, stagger: 24, ease: EASE.land })
-    .play(all(".pg-bar"), [{ opacity: 0 }, { opacity: 1 }], { at, for: 500, ease: EASE.soft })
-    .play(all(".pg-rule"), [{ transform: "scaleX(0)", opacity: 0 }, { transform: "scaleX(1)", opacity: 1 }], { at: at + 220, for: 800 })
-    .play(all(".pg-sub"), [{ transform: "translateY(18px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { at: at + 300, for: 620, ease: EASE.land })
-    // the cards: from behind the portrait (after PLAY) or from a fan around the middle, out of the depth, into the row
-    .play(
-      others,
-      (_, li) => {
-        const b = boxes.get(li as HTMLElement) as Box;
-        const i = items.indexOf(li as HTMLElement);
-        const c = centre(b);
-        const dx = from ? (from.x - c.x) * (wide ? 1.15 : 0.4) : wide ? (i - middle) * 60 : 0;
-        const dy = from ? (from.y - c.y) * 0.35 : wide ? 150 : 60;
-        const turn = wide ? (from ? 34 : (i - middle) * -16) : 0;
-        return [
-          { transform: `perspective(1300px) translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, ${from ? -900 : -320}px) rotateX(${from ? 8 : 24}deg) rotateY(${turn}deg)` },
-          { transform: "perspective(1300px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)" },
-        ];
-      },
-      { at: at + 40, for: 900, stagger: 75, ease: EASE.spring },
-    )
-    .play(others, [{ opacity: 0 }, { opacity: 1 }], { at: at + 40, for: 320, stagger: 75, ease: "linear" })
-    // pictures slide up into their frames and settle from a slight zoom
-    .play(others.map((li) => li.querySelector(".pf-art-in")).filter((n): n is Element => !!n), [{ transform: "translateY(64%) scale(1.3)" }, { transform: "translateY(0%) scale(1)" }], { at: at + 90, for: 810, stagger: 72, ease: EASE.land })
-    .play(all(".pg-foot"), [{ opacity: 0 }, { opacity: 1 }], { at: at + 590, for: 450, ease: EASE.soft });
+    .play(chars, [
+      { transform: "perspective(600px) translate3d(0,112%,-80px) rotateX(-50deg)", opacity: .1 },
+      { transform: "perspective(600px) translate3d(0,0,0) rotateX(0deg)", opacity: 1 },
+    ], { at, for: 355, stagger: 195 / Math.max(1, chars.length-1), ease: EASE.land })
+    .play(all(".pg-bar"), [{ opacity: 0 }, { opacity: 1 }], { at, for: 425 })
+    .play(all(".pg-rule"), [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { at: at+140, for: 490 })
+    .play(all(".pg-sub"), [
+      { transform: "perspective(850px) translate3d(0,16px,-90px)", opacity: 0 },
+      { transform: "perspective(850px) translate3d(0,0,0)", opacity: 1 },
+    ], { at: at+185, for: 420, ease: EASE.land })
+    .play(all(".pg-foot"), [{ opacity: 0 }, { opacity: 1 }], { at: at+470, for: 360 });
+
+  others.forEach((li, i) => {
+    const c = centre(boxOf(li));
+    const dx = ((from?.x ?? innerWidth / 2) - c.x) * (wide ? .65 : .22);
+    const dy = ((from?.y ?? innerHeight / 2) - c.y) * .23 + 30;
+    const begin = at + 150 + i*55;
+    const turn = wide ? Math.sign(dx) * -19 : 0;
+    shot.play(li, [
+      { opacity: 0, transform: `perspective(1200px) translate3d(${dx}px,${dy}px,-580px) rotateY(${turn}deg) rotateX(10deg)` },
+      { opacity: 1, offset: .55 },
+      { opacity: 1, transform: "perspective(1200px) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)" },
+    ], { at: begin, for: 490, ease: EASE.spring })
+      .play(li.querySelector(".pf-art-in"), [
+        { transform: "scale(1.18)", clipPath: "inset(0 0 74% 0)" },
+        { transform: "scale(1)", clipPath: "inset(0 0 0% 0)" },
+      ], { at: begin, for: 430, ease: EASE.land });
+  });
 
   items.forEach((li, i) => {
-    const t = at + (li === shared ? 420 : 300 + i * 75);
+    const t = at + (li === shared ? 385 : 270 + i*44);
     shot
-      .play(li.querySelectorAll(".pf-sub, .pf-name, .pf-desc, .pf-go"), [{ transform: "translateY(20px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { at: t, for: 560, stagger: 45, ease: EASE.land })
-      // one light passes over the whole row, card after card
-      .play(li.querySelector(".pf-sweep"), [{ transform: "translateX(-75%)" }, { transform: "translateX(75%)" }], { at: at + 420 + i * 65, for: 540, ease: EASE.soft })
-      .play(li.querySelector(".pf-border-hot"), [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { at: at + 370 + i * 64, for: 610, ease: "linear" });
+      .play(li.querySelectorAll(".pf-sub, .pf-name, .pf-desc, .pf-go"), [
+        { transform: "translateY(14px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 },
+      ], { at: t, for: 310, stagger: 28, ease: EASE.land })
+      .play(li.querySelector(".pf-sweep"), [
+        { transform: "translateX(-75%)" }, { transform: "translateX(75%)" },
+      ], { at: t, for: 365, ease: EASE.soft })
+      .play(li.querySelector(".pf-border-hot"), [
+        { opacity: 0 }, { opacity: .65, offset: .45 }, { opacity: 0 },
+      ], { at: t, for: 390 });
   });
 }
 
@@ -67,211 +85,126 @@ interface PortalOptions {
   opening: HTMLElement;
   gate: HTMLElement;
   button: HTMLElement;
-  /** swaps the scenes underneath (React, history): called once the movement is running */
   swap: () => void;
-  /** everything has settled */
   done: () => void;
 }
 
-/** When the portrait leaves its place, and how long it travels (ms after the click). */
-const TAKE_OFF = 170;
-const FLIGHT = 860;
-
-/**
- * PLAY → WHO'S EXPLORING?: the Cinematic Depth Portal.
- *
- *     0  activation: the button is drawn in and released, its play mark shoots forward, a crimson light wells up
- *        under the portrait and runs out along the floor; the camera starts to push in, each layer at its own speed
- *   170  the portrait leaves the scene and travels towards the SABARI card: the cut-out figure is re-framed while
- *        its photograph (garden and all) forms around it; the name disperses into dust
- *   280  WHO'S EXPLORING? turns up; the other cards come out of the depth from behind the portrait
- *  1030  the portrait is the card
- */
-export function depthPortal({ opening, gate, button, swap, done }: PortalOptions): Shot {
+export function depthPortal({ opening, gate, button, swap, done }: PortalOptions) {
   const shot = new Shot();
-  const $ = <T extends Element = HTMLElement>(s: string) => opening.querySelector<T>(s);
-  const $$ = (s: string) => opening.querySelectorAll<HTMLElement>(s);
+  const one = (s: string) => opening.querySelector<HTMLElement>(s);
   setScene("activate");
-  opening.inert = true; // the pointer and the keyboard already belong to the next scene
-  // also when the visitor is faster than the shot: the old scene goes before its movement is released
+  opening.inert = true;
   shot.onEnd(() => {
-    done();
     opening.inert = false;
+    done();
   });
-
+  gate.scrollTop = 0;
+  shot.beat(470, nudgeCursor);
+  // Both screens stay mounted. Carry the smoke across while the incoming
+  // screen is inert, then commit the React gate state during the settle.
+  const mist = opening.querySelector<HTMLCanvasElement>(".so-mist");
+  const backdrop = gate.querySelector<HTMLCanvasElement>(".pg-mist");
+  if (mist && mist.width === 512 && backdrop) {
+    backdrop.width = backdrop.height = 512;
+    backdrop.getContext("2d")?.drawImage(mist, 0, 0);
+  }
+  const actor = opening.querySelector<HTMLImageElement>(".so-portrait-mask img");
+  const card = gate.querySelector<HTMLElement>('.pf-card[data-artwork="sabari"]');
+  const item = card?.closest<HTMLElement>(".pf-item");
+  const art = card?.querySelector<HTMLElement>(".pf-art");
+  const photo = art?.querySelector<HTMLImageElement>("img");
+  const from = actor ? centre(boxOf(actor)) : centre(boxOf(button));
   const lite = isLite();
-  shot.onEnd(scatterTitle(opening, lite));
-  const actor = $<HTMLImageElement>(".so-portrait-mask img");
-  const card = gate.querySelector<HTMLImageElement>('.pf-card[data-artwork="sabari"] [data-testid="profile-photo"] img')?.closest<HTMLElement>(".pf-card") ?? null;
-  const item = card?.closest<HTMLElement>(".pf-item") ?? null;
-  const photo = card?.querySelector<HTMLImageElement>("img") ?? null;
-  const shared = actor?.naturalWidth && photo?.naturalWidth && card && item ? { actor, card, item, photo } : null;
-  const b = boxOf(button);
-  const bc = centre(b);
 
-  /* ---- activation ---- */
+  // The spring on pointer-up releases ownership when the button is pressed.
   gsap.killTweensOf(button);
-  const tri = button.querySelector(".so-play-tri-in");
-  shot
-    .play(button, [{ transform: `scale(${gsap.getProperty(button, "scale")})` }, { transform: "scale(0.93, 0.84)", offset: 0.3, easing: EASE.land }, { transform: "scale(1.05, 1.07)", offset: 0.7 }, { transform: "scale(1.02)" }], { for: 380, ease: EASE.soft })
-    .play(button.querySelector(".so-play-tri"), [{ filter: "brightness(1)" }, { filter: "brightness(1.3) drop-shadow(0 0 4px #ffcabc)", offset: 0.5 }, { filter: "brightness(1)" }], { for: 310 })
-    .play(tri, [{ transform: "translateX(0) scale(1)" }, { transform: "translateX(-3px) scale(0.8)", offset: 0.24, easing: EASE.land }, { transform: "translateX(16px) scale(1.9)", opacity: 1, offset: 0.7 }, { transform: "translateX(34px) scale(2.2)", opacity: 0 }], { for: 460, ease: EASE.soft })
-    .play(button.querySelector(".so-play-ring"), [{ opacity: 1 }, { opacity: 0.35, offset: 0.25 }, { opacity: 1 }], { for: 360, ease: "linear" })
-    .play($(".so-play-wrap"), [{ opacity: 1 }, { opacity: 0 }], { at: 300, for: 240, ease: EASE.soft });
+  shot.play(button, [
+    { transform: getComputedStyle(button).transform },
+    { transform: "scale(.95,.89)", offset: .55 }, { transform: "scale(1.015)" },
+  ], { for: 150, ease: EASE.soft })
+    .play(one(".so-play-tri-in"), [
+      { transform: "translateX(0)" }, { transform: "translateX(4px)", filter: "brightness(1.35)" },
+    ], { for: 150 })
+    .play(one(".so-play-glass"), [{ opacity: .5 }, { opacity: 1, offset: .45 }, { opacity: .4 }], { for: 165 })
+    .play(one(".so-play-ring"), [{ opacity: .55 }, { opacity: 1, offset: .5 }, { opacity: .35 }], { for: 170 })
+    .play(one(".so-play-wrap"), [{ opacity: 1, scale: "1" }, { opacity: 0, scale: "1.08" }], { at: 170, for: 305 })
+    .play(one(".so-far"), [{ scale: "1" }, { scale: "1.085" }], { at: 100, for: 710 })
+    .play(one(".so-mist"), [{ scale: "1" }, { scale: "1.27" }], { at: 115, for: 605 })
+    .play(one(".so-near"), [{ scale: "1", opacity: 1 }, { scale: "2.1", opacity: 0 }], { at: 110, for: 660 })
+    .play(one(".so-name-layer"), [{ scale: "1" }, { scale: "1.06" }], { at: 130, for: 390 })
+    .play(opening.querySelectorAll(".so-ch"), [
+      { opacity: 1 }, { opacity: 0, transform: "translateY(-10%)" },
+    ], { at: 200, for: 240, stagger: 6, ease: EASE.soft })
+    .play(opening.querySelectorAll(".so-credits,.so-label"), [
+      { clipPath: "inset(0 0% 0 0%)", opacity: 1 }, { clipPath: "inset(0 50% 0 50%)", opacity: 0 },
+    ], { at: 190, for: 315 })
+    .play(opening.querySelectorAll(".so-edge,.so-haze"), [{}, { opacity: 0 }], { at: 210, for: 190 });
 
-  // A glint sweeps the floor under the button.
   const floor = shot.layer("cine-floor");
+  const bc = centre(boxOf(button));
   Object.assign(floor.style, { left: `${bc.x}px`, top: `${bc.y}px` });
-  shot
-    .play(floor, [{ transform: "translate(-50%, -50%) scaleX(0.08)", opacity: 0 }, { opacity: 0.32, offset: 0.25 }, { transform: "translate(-50%, -50%) scaleX(1)", opacity: 0 }], { at: 60, for: 640, ease: EASE.land });
+  shot.play(floor, [
+    { transform: "translate(-50%,-50%) scaleX(.08)", opacity: 0 },
+    { opacity: .38, offset: .23 },
+    { transform: "translate(-50%,-50%) scaleX(.72)", opacity: 0 },
+  ], { for: 465, ease: EASE.soft });
+  const dust = scatterTitle(opening, lite);
+  if (dust) shot.track(200, 450, dust.draw).onEnd(dust.dispose);
 
-  /* ---- the camera pushes in: near things move most ---- */
-  shot
-    .play($(".so-near"), [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { at: 40, for: 900, ease: EASE.leave })
-    .play($(".so-far"), [{ transform: "scale(1)" }, { transform: "scale(1.14)" }], { for: 1000, ease: EASE.soft })
-    .play($$(".so-ch"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-12%)" }], { at: 80, for: 275, stagger: 8, ease: EASE.soft })
-    .play($$(".so-rc"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-30%)" }], { at: 85, for: 260, stagger: 3, ease: EASE.soft })
-    .play($$(".so-role-sep, .so-label"), [{ opacity: 1 }, { opacity: 0 }], { at: 100, for: 260, ease: EASE.soft });
+  let shared: HTMLElement | null = null;
+  if (actor?.naturalWidth && card && item && art && photo?.naturalWidth && art.offsetWidth) {
+    shared = item;
+    const frame = art.offsetWidth >= card.offsetWidth ? card : art;
+    const start = pictureBox(actor, boxOf(actor));
+    const end = pictureBox(photo, boxOf(photo));
+    const to = boxOf(frame);
+    const path = portraitPath(start, end);
+    const radius = parseFloat(getComputedStyle(frame).borderTopLeftRadius);
+    // On phones just the thumbnail is shared. The rest of the row builds
+    // around it, while desktop gets an edge-to-edge photographic card.
+    if (frame === art) shot.play(item, [
+      { opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "translateY(0)" },
+    ], { at: 785, for: 265 });
+    shot.play(frame === art ? art : item, [{ opacity: 0 }, { opacity: 1 }], { at: 970, for: 88 });
 
-  /* ---- the portrait becomes the SABARI card ---- */
-  let from = actor ? centre(boxOf(actor)) : bc;
-  if (shared) {
-    const start = pictureBox(shared.actor, boxOf(shared.actor));
-    const art = shared.card.querySelector<HTMLElement>(".pf-art") as HTMLElement;
-    // the window: the whole card where the picture fills it, the thumbnail on phones
-    const frameEl = art.offsetWidth >= shared.card.offsetWidth ? shared.card : art;
-    const to = boxOf(frameEl);
-    const end = pictureBox(shared.photo, boxOf(shared.photo));
-    const radius = parseFloat(getComputedStyle(frameEl).borderTopLeftRadius) || 0;
-    const side = Math.sign(centre(to).x - centre(start).x);
-    const showActor = shot.hide(shared.actor); // its double takes over in the same frame
-    from = centre(start);
-    // the real card waits unseen until its double has arrived on top of it
-    // (on phones only its thumbnail waits: the row around it comes in with the other rows)
-    if (frameEl === art) shot.play(shared.item, [{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "translateY(0)" }], { at: 560, for: 520, ease: EASE.land });
-    shot.play(frameEl === art ? art : shared.item, [{ opacity: 0 }, { opacity: 0, offset: 0.999 }, { opacity: 1 }], { for: TAKE_OFF + FLIGHT - 10, ease: "linear" });
-
-    // the picture's path: both photographs show the same man at the same size, so one path carries both
-    const picture = (t: number): Box => {
-      const h = start.h + (end.h - start.h) * t;
-      const w = end.w * (h / end.h);
-      const c = { x: start.x + start.w / 2 + (end.x + end.w / 2 - start.x - start.w / 2) * t, y: start.y + start.h / 2 + (end.y + end.h / 2 - start.y - start.h / 2) * t };
-      return { x: c.x - w / 2, y: c.y - h / 2, w, h };
-    };
-    const total = TAKE_OFF + FLIGHT;
-    const lean = TAKE_OFF / total;
-    morph(shot, {
-      from: start,
-      to,
-      duration: total,
-      // a breath before take-off: the progress stays at 0 while the camera already leans in (path)
-      ease: (p) => (p < lean ? 0 : CINE.move((p - lean) / (1 - lean))),
-      radius: [0, radius],
-      path: (t, time) => ({ s: 1 + 0.055 * Math.sin(Math.PI * time), y: -18 * Math.sin(Math.PI * t), ry: side * 13 * Math.sin(Math.PI * t) }),
-      layers: () => {
-        const behind = pictureCopy(shared.photo);
-        const figure = pictureCopy(shared.actor);
-        figure.className = "cine-figure";
-        const grade = document.createElement("span");
-        grade.className = "cine-card-grade";
-        grade.style.setProperty("--pf-tint", getComputedStyle(shared.card).getPropertyValue("--pf-tint"));
-        const size = { w: start.w, h: start.h };
-        const ratio = end.w / end.h;
-        const trail = (lag: number, strength: number) => {
-          const el = pictureCopy(shared.photo);
-          return { el, w: size.h * ratio, h: size.h, at: picture, lag, alpha: (t: number) => strength * Math.sin(Math.PI * ramp(t, 0.2, 0.9)) };
-        };
-        return [
-          { el: behind, w: size.h * ratio, h: size.h, at: picture, alpha: (t) => ramp(t, 0.12, 0.55) },
-          // directional blur: two faint echoes of the picture while it is fastest
-          ...(lite ? [] : [trail(12, 0.3), trail(24, 0.16)]),
-          {
-            el: figure,
-            ...size,
-            at: (t) => {
-              const p = picture(t);
-              const w = p.h * (start.w / start.h);
-              return { ...p, x: p.x + (p.w - w) / 2, w };
-            },
-            alpha: (t) => 1 - ramp(t, 0.6, 0.92),
-          },
-          { el: grade, w: to.w, h: to.h, at: (_, f) => f, alpha: (t) => ramp(t, 0.55, 1) },
-        ];
+    const figure = pictureCopy(actor);
+    figure.className = "cine-figure";
+    const grade = document.createElement("span");
+    grade.className = "cine-card-grade";
+    grade.style.setProperty("--pf-tint", getComputedStyle(card).getPropertyValue("--pf-tint"));
+    // The push is part of the same window as the flight. Its first frame
+    // matches the exact current mouse parallax, its last the CMS card crop.
+    const win = morph(shot, {
+      from: start, to, duration: 1050, radius: [0, radius],
+      ease: p => CINE.move(ramp(p*1050, 350, 1050)),
+      path: (t, time) => {
+        const push = CINE.move(ramp(time*1050, 100, 405)) * (1-t);
+        return { s: 1 + .092 * push, y: start.h * .016 * push - 18 * Math.sin(Math.PI*t),
+          ry: Math.sign(centre(to).x-from.x) * 6 * Math.sin(Math.PI*t) };
       },
-    })
-      // the real card is underneath now, identical: the double melts into it
-      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: total, fill: "forwards" });
-    shot.onEnd(showActor);
+      layers: () => [
+        { el: pictureCopy(photo), w: end.w, h: end.h, at: path.incoming, alpha: t => ramp(t,.15,.66) },
+        // Delayed exposures only on the moving outer edge, away from the face.
+        ...(lite ? [] : [12, 24].map(lag => {
+          const edge = pictureCopy(photo);
+          edge.style.maskImage = "linear-gradient(90deg, black, transparent 32%, transparent 68%, black)";
+          return { el: edge, w: end.w, h: end.h, at: path.incoming, lag,
+            alpha: (t: number) => .28 * Math.sin(Math.PI * ramp(t, .22, .85)) };
+        })),
+        { el: figure, w: start.w, h: start.h, at: path.outgoing, alpha: t => 1-ramp(t,.55,.9) },
+        { el: grade, w: to.w, h: to.h, at: (_, f) => f, alpha: t => ramp(t,.55,1) },
+      ],
+    });
+
+    shot.hide(actor);
+    shot.play(win, [{ opacity: 1 }, { opacity: 0 }], { at: 1050, for: 115, ease: "linear" });
   } else {
-    // no picture to carry over: the portrait falls back into the depth
-    shot.play($(".so-portrait-zoom"), [{ transform: "perspective(1200px) translateZ(0) rotateX(0deg)", opacity: 1 }, { transform: "perspective(1200px) translateZ(-520px) rotateX(8deg)", opacity: 0 }], { at: 120, for: 640, ease: EASE.leave });
+    shot.play(one(".so-portrait-zoom"), [{ scale: "1" }, { scale: "1.08" }, { scale: ".8", opacity: 0 }], { at: 100, for: 775 });
   }
-  shot
-    .play($(".so-portrait-glow"), [{ opacity: 1 }, { opacity: 0 }], { at: 220, for: 520, ease: EASE.soft })
-    // the stage itself dissolves; the next one is already there, equally dark
-    .play(opening, [{ opacity: 1 }, { opacity: 0 }], { at: 380, for: 420, ease: EASE.soft });
-
-  profilesArrive(shot, gate, { at: shared ? 280 : 250, from, shared: shared?.item });
-
-  void shot.rolling().then((alive) => {
-    if (!alive) return;
-    setScene("portal");
-    swap();
-  });
-  // the last light has crossed the row: release everything (what is shown is already the real thing)
-  shot.beat(1490, () => shot.cancel());
-  return shot;
-}
-
-/**
- * On a first visit the graphics driver compiles a program for every kind of layer it meets (masks, blends, rounded
- * clips): a few hundred ms, in the middle of the first transition. So once the opening has played, the same layers are
- * drawn once in advance, on top but at 0.5% opacity: nothing to see, and PLAY finds everything ready.
- * PLAY itself ends it at any moment (one shot at a time).
- */
-export function rehearse(gate: HTMLElement) {
-  const html = document.documentElement;
-  const shot = new Shot();
-  html.dataset.rehearsal = "profiles";
-  profilesArrive(shot, gate);
-  shot.onEnd(() => {
-    delete html.dataset.rehearsal;
-    delete gate.dataset.entered;
-    gate.querySelectorAll("svg").forEach((svg) => svg.pauseAnimations());
-    setScene(null);
-  });
-  const card = gate.querySelector<HTMLElement>(".pf-card");
-  const pictures = [".so-portrait-mask img", '.pf-card [data-testid="profile-photo"] img', '[data-testid="hero-portrait"] img']
-    .map((s) => document.querySelector<HTMLImageElement>(s))
-    .filter((img): img is HTMLImageElement => Boolean(img?.naturalWidth));
-  if (card) {
-    const from = boxOf(card);
-    const to: Box = { x: 0, y: 0, w: window.innerWidth * 0.54, h: window.innerHeight };
-    pictures.forEach((img, i) =>
-      morph(shot, {
-        from,
-        to,
-        duration: 900,
-        ease: CINE.move,
-        radius: i === 2 ? [0, 0] : [16, 16],
-        className: i === 2 ? "hero-portrait-mask" : "",
-        path: (t) => ({ ry: 12 * Math.sin(Math.PI * t) }),
-        alpha: i === 2 ? undefined : (t) => 1 - t / 2,
-        layers: () => {
-          const copy = pictureCopy(img);
-          if (i === 0) copy.className = "cine-figure";
-          return [
-            { el: copy, w: to.w, h: to.w, at: (_, f) => ({ ...f, h: f.w }) },
-            ...["cine-card-grade", "hero-portrait-vignette", "hero-portrait-rim", "cine-rim"].map((name) => {
-              const el = document.createElement("span");
-              el.className = name;
-              return { el, w: to.w, h: to.h, at: (_: number, f: Box) => f, alpha: (t: number) => 1 - t / 2 };
-            }),
-          ];
-        },
-      }),
-    );
-  }
-  for (const name of ["cine-floor", "cine-follow"]) shot.play(shot.layer(name), [{ transform: "scale(0.5)", opacity: 0.5 }, { transform: "scale(1)", opacity: 1 }], { for: 900 });
-  shot.beat(1000, () => shot.cancel());
+  profilesArrive(shot, gate, { at: 600, from, shared });
+  shot.play(opening, [{ opacity: 1 }, { opacity: 0 }], { at: 410, for: 435, ease: EASE.soft })
+    .beat(110, () => setScene("portal"))
+    .beat(600, () => setScene("enter"))
+    .beat(1160, swap)
+    .beat(1460, () => shot.cancel());
 }

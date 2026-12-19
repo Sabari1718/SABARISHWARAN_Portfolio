@@ -103,44 +103,51 @@ export function titleCloud(canvas: HTMLCanvasElement, name: HTMLElement, softwar
   };
 }
 
-// Release the same contour samples on PLAY. SplitText already supplies
-// measured character boxes for the two much smaller lines of type.
+// Cache the existing glyph samples once the name is settled. No pixel reads
+// or extra render loop on the click that starts the camera move.
+let prepared: { name: HTMLElement; cloud: Float32Array } | undefined;
+export function prepareScatter(name: HTMLElement) {
+  prepared = { name, cloud: sample(name, 3400, false) };
+  return () => { if (prepared?.name === name) prepared = undefined; };
+}
+
 export function scatterTitle(opening: HTMLElement, lite: boolean) {
   const name = opening.querySelector<HTMLElement>(".so-name")!;
   const rect = name.getBoundingClientRect();
-  const count = lite ? 1200 : 3400;
-  const cloud = sample(name, count, false);
-  const chars = Array.from(opening.querySelectorAll(".so-rc"), el => el.getBoundingClientRect());
+  const cloud = prepared?.name === name ? prepared.cloud : sample(name, lite ? 1400 : 3400, false);
   const layer = document.createElement("canvas");
-  layer.width = innerWidth;
-  layer.height = Math.ceil(innerHeight * .56);
-  layer.style.cssText = "position:absolute;top:0;left:0;z-index:6;pointer-events:none";
-  const ctx = layer.getContext("2d")!;
-  const parts = Array.from({length:count + chars.length * 12}, (_, i) => {
-    const box = chars[Math.floor((i - count) / 12)];
+  const ratio = Math.min(devicePixelRatio, lite ? 1 : 1.4, 1920 / innerWidth);
+  layer.width = innerWidth * ratio;
+  layer.height = innerHeight * .58 * ratio;
+  layer.style.cssText = "position:absolute;inset:0;width:100%;height:58%;z-index:6;pointer-events:none";
+  const ctx = layer.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(ratio, ratio);
+  opening.append(layer);
+  const count = lite ? 1300 : 3200;
+  const dust = Array.from({ length: count }, (_, i) => {
+    const k = 2 * Math.floor(i / count * cloud.length / 2);
+    const u = cloud[k], v = cloud[k+1];
+    const depth = Math.random();
     return {
-      x: box ? box.x + box.width*Math.random() : rect.x + (cloud[2*i]+.5)*rect.width,
-      y: box ? box.y + box.height*Math.random() : rect.y + (cloud[2*i+1]+.5)*rect.height,
-      seed: Math.random(), delay: Math.random()*.23,
+      x: rect.x + (.5 + u) * rect.width, y: rect.y + (.5 + v) * rect.height,
+      vx: (u + Math.random() - .5) * Math.min(rect.width * .6, 430),
+      vy: v * rect.height + (Math.random() - .65) * 135,
+      delay: .25 * (1 - Math.abs(u) * 2) + depth * .14, depth,
     };
   });
-  opening.append(layer);
-  let frame = 0;
-  const start = performance.now();
-  const draw = (now: number) => {
-    const time = (now-start)/710;
-    ctx.clearRect(0,0,layer.width,layer.height);
-    if (time >= 1) return;
-    ctx.fillStyle = "#ff2438";
-    parts.forEach(({x,y,seed,delay},i) => {
-      if (i === count) ctx.fillStyle = "#e6d6c9";
-      const t = clamp((time-delay)*1.35);
-      if (!t || t >= 1) return;
-      ctx.globalAlpha = Math.sin(t*Math.PI)*.85;
-      ctx.fillRect(x + t*(Math.sin(17*seed)*42 + 64*t), y - t*t*(38+160*seed), 1+seed, 1+seed);
-    });
-    frame = requestAnimationFrame(draw);
+  return {
+    draw(progress: number) {
+      ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.fillStyle = "#ff2438";
+      for (const { x, y, vx, vy, delay, depth } of dust) {
+        const t = clamp((progress-delay)/(1-delay));
+        if (!t || t >= 1) continue;
+        const r = .6 + depth * (1 + 2*t*t);
+        ctx.globalAlpha = Math.min(1, 6*t) * (1-t) ** 1.6;
+        ctx.fillRect(x + vx*t*t + t*12*Math.sin(depth*42+t*4), y + vy*t*t - t*10, r, r);
+      }
+    },
+    dispose() { layer.remove(); layer.width = layer.height = 1; },
   };
-  frame = requestAnimationFrame(draw);
-  return () => { cancelAnimationFrame(frame); layer.remove(); };
 }

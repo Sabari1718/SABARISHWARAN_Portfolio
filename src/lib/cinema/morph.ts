@@ -53,10 +53,25 @@ export function pictureBox(img: HTMLImageElement, box: Box): Box {
   return { x: box.x + (box.w - w) * (Number.isFinite(px) ? px : 0.5), y: box.y + (box.h - h) * (Number.isFinite(py) ? py : 0.5), w, h };
 }
 
+/** Keep both crops on a single eye line. The optional ratio compensates
+ * for a tighter headshot in the hero slot. Only uniform image scales change.
+ * Both endpoints always match the measured object-position and object-fit. */
+export function portraitPath(start: Box, end: Box, closeUp = 1) {
+  const position = (source: Box, magnification: number) => (t: number) => {
+    const h = mix(start.h, end.h * closeUp, t) / magnification;
+    const w = h * source.w / source.h;
+    const x = mix(centre(start).x, centre(end).x, t);
+    const eye = mix(start.y + start.h * .31, end.y + end.h * .33, t);
+    return { x: x - w / 2, y: eye - h * (.31 + .02 * t), w, h };
+  };
+  return { outgoing: position(start, 1), incoming: position(end, closeUp) };
+}
+
 /** A copy of a picture that is already loaded (painted in the same frame: no flash). */
 export function pictureCopy(img: HTMLImageElement) {
   const copy = document.createElement("img");
   copy.decoding = "sync";
+  copy.draggable = false;
   copy.src = img.currentSrc || img.src;
   copy.alt = "";
   copy.style.filter = getComputedStyle(img).filter;
@@ -126,11 +141,6 @@ export function morph(shot: Shot, { from, to, delay = 0, duration, ease, radius 
   const win = shot.layer(`cine-window ${className}`);
   win.style.width = px(W);
   win.style.height = px(H);
-  // the corner is drawn for the end that shows one; the window's scale is undone in it
-  const end = radius[1] > 0 ? to : from;
-  const r = Math.max(radius[0], radius[1]);
-  if (r) win.style.borderRadius = `${px((r * W) / end.w)} / ${px((r * H) / end.h)}`;
-
   const steps = Array.from({ length: STEPS + 1 }, (_, i) => {
     const t = ease(i / STEPS);
     const b = mixBox(from, to, t);
@@ -147,6 +157,8 @@ export function morph(shot: Shot, { from, to, delay = 0, duration, ease, radius 
     win,
     steps.map(({ o, t, f, ry, rz }) => ({
       offset: o,
+      // Inverse scale on each axis keeps corners circular as the window changes shape.
+      borderRadius: `${px(mix(...radius, t) * W / f.w)} / ${px(mix(...radius, t) * H / f.h)}`,
       transform: `translate(${px(f.x + f.w / 2)}, ${px(f.y + f.h / 2)}) perspective(1400px) rotateY(${ry.toFixed(3)}deg) rotateZ(${rz.toFixed(3)}deg) translate(${px(-f.w / 2)}, ${px(-f.h / 2)}) scale(${(f.w / W).toFixed(5)}, ${(f.h / H).toFixed(5)})`,
       ...(alpha ? { opacity: alpha(t) } : {}),
     })),

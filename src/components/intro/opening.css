@@ -124,3 +124,14 @@ html[data-reduce-motion] :is(.so-mist,.so-haze,.pg-mist) { animation: none; }
 #series-opening [data-software] .grain::after { animation: none; }
 #series-opening [data-software] .so-glow > div > div,
 #series-opening [data-software] .so-portrait-glow { filter: none; }
+
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) #profile-gate:not([data-moving]) .pf-card:hover {
+    box-shadow: var(--sx) calc(29px + var(--sy)) 48px -25px #000e,
+      calc(var(--sx) * -.4) calc(var(--sy) * -.4) 38px -22px var(--pf-glow);
+  }
+}
+html[data-arrival="flying"] #home .hero-portrait-mask { visibility: hidden; }
+#profile-gate[data-moving="enter"] .pf-dim { transition: none; }
+#profile-gate[data-moving="leave"] { overflow: hidden; }
+#profile-gate[data-moving="leave"] .pf-card { transition: none; }

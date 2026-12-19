@@ -19,11 +19,12 @@ const letterVariants: Variants = {
   show: { opacity: 1, y: "0em", rotateX: 0, transformPerspective: 600, transition: { duration: 0.75, ease, opacity: { duration: 0.3 } } },
 };
 
-export function HeroName({ ready, reduce, name = profile.name, lead = 0 }: { ready: boolean; reduce: boolean; name?: string; lead?: number }) {
+export function HeroName({ ready, reduce, name = profile.name, lead = 0, shared = false }: { ready: boolean; reduce: boolean; name?: string; lead?: number; shared?: boolean }) {
   const state = ready || reduce ? "show" : "hidden";
   const letters = layoutName(name);
-  const NAME_LETTERS_DONE = lettersDone(name) + lead;
-  const lettersVariants: Variants = { hidden: {}, show: { transition: { staggerChildren: STAGGER, delayChildren: lead } } };
+  const NAME_LETTERS_DONE = shared ? .82 : lettersDone(name) + lead;
+  const entrance = shared ? { ...letterVariants, show: { ...letterVariants.show, transition: { duration: .38, ease } } } : letterVariants;
+  const lettersVariants: Variants = { hidden: {}, show: { transition: { staggerChildren: shared ? .017 : STAGGER, delayChildren: lead } } };
 
   return (
     <div>
@@ -35,7 +36,7 @@ export function HeroName({ ready, reduce, name = profile.name, lead = 0 }: { rea
       >
         <motion.span aria-hidden="true" variants={lettersVariants} initial={reduce ? false : "hidden"} animate={state} className="flex h-[1em] items-center">
           {letters.map((letter, index) => (
-            <motion.span key={index} variants={letterVariants} className="block origin-bottom" style={{ width: letter.width * 0.008 + "em", height: "0.8em" }}>
+            <motion.span key={index} variants={entrance} className="block origin-bottom" style={{ width: letter.width * 0.008 + "em", height: "0.8em" }}>
               <NameGlyph letter={letter} ribbon />
             </motion.span>
           ))}
@@ -49,7 +50,7 @@ export function HeroName({ ready, reduce, name = profile.name, lead = 0 }: { rea
         className="mt-3 block h-1 w-[clamp(3.5rem,8vw,5.5rem)] origin-left rounded-full bg-name-accent shadow-[0_0_18px_var(--name-accent-glow)] sm:mt-4"
         initial={reduce ? false : { scaleX: 0 }}
         animate={{ scaleX: state === "show" ? 1 : 0 }}
-        transition={{ duration: 0.8, ease, delay: reduce ? 0 : NAME_LETTERS_DONE - 0.2 }}
+        transition={{ duration: shared ? .35 : 0.8, ease, delay: reduce ? 0 : NAME_LETTERS_DONE - 0.2 }}
       />
     </div>
   );

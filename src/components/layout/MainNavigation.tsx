@@ -203,7 +203,13 @@ export function MainNavigation() {
   const sectionIds = useMemo(() => navItems.filter((i) => isSectionLink(i)).map((i) => i.id), [navItems]);
   const showResume = nav.showResumeButton && resume.visible && Boolean(resume.url);
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  // A rewritten production path can differ from the browser URL. Start
+  // the active-marker animation only after the opening has hydrated.
+  const isHome = useSyncExternalStore(
+    () => () => {},
+    () => pathname === "/",
+    () => false,
+  );
   const modKey = useModKey();
   const gateOpen = useGateOpen();
   const openingVisible = useOpeningVisible();

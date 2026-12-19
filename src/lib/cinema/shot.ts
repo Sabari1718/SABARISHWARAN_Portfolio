@@ -1,24 +1,13 @@
 "use client";
 
-/*
- * The cinematic transition controller.
- *
- * A "shot" is one continuous camera move between two scenes (opening → profiles, profile → world). Both scenes stay
- * mounted while it runs; what travels between them lives on a persistent stage above everything (#cinema-stage).
- *
- * Why not simply a GSAP timeline on the elements: opening the next scene means React updates, style and layout for
- * the whole page. On the main thread that work lands in the middle of the movement and the picture freezes. So:
- *   - every movement is choreographed up front and handed to the compositor (Web Animations, transform / opacity
- *     only): it keeps running while the main thread is busy
- *   - the curves are the GSAP ones of the rest of the site (CINE); GSAP itself animates what happens inside a scene
- *     (the opening, hover), so no property ever has two owners
- *   - the beats (swap scenes, land, clean up) run on the same clock as the movement, not on a timer: however busy
- *     the page is, the double is never taken away before it has arrived
- *   - the heavy work starts after the movement is under way (`rolling`) and the tidying up waits for a quiet moment
- */
+import { gsap } from "@/lib/gsap";
+
+// One document clock drives GSAP cues and the compositor tracks. Resolving
+// a route or a decode can move the start of a new phase, never an individual
+// layer within it. A slow React commit cannot desynchronise the portrait.
 
 /** Named stages of the experience, on html[data-scene] (styling hooks and tests). */
-export type Scene = "activate" | "portal" | "profiles" | "select" | "morph" | "reveal";
+export type Scene = "activate" | "portal" | "enter" | "profiles" | "select" | "morph" | "reveal";
 export function setScene(scene: Scene | null) {
   if (scene) document.documentElement.dataset.scene = scene;
   else delete document.documentElement.dataset.scene;
@@ -42,6 +31,7 @@ interface PlayOptions {
   ease?: string;
   /** ms between one element and the next */
   stagger?: number;
+  fill?: FillMode;
 }
 
 type Target = Element | null | undefined | ArrayLike<Element>;
@@ -54,6 +44,7 @@ function stageLayer() {
     el = document.createElement("div");
     el.id = "cinema-stage";
     el.setAttribute("aria-hidden", "true");
+    el.inert = true;
     document.body.append(el);
   }
   return el;
@@ -67,34 +58,69 @@ function takeOver(next: Shot) {
 }
 
 export class Shot {
-  private anims: Animation[] = [];
+  private anims: { anim: Animation; at: number; end: number; offset: number }[] = [];
   private undo: (() => void)[] = [];
   private over = false;
+  private master = gsap.timeline({ paused: true });
+  private previous = Number(document.timeline.currentTime);
+  private elapsed = 0;
+  private offset = 0;
+  private frame = 0;
+
+  private tick = (now: number) => {
+    if (this.over) return;
+    try {
+      const before = this.elapsed;
+      // Keep at least a few intermediate positions on a stalled frame.
+      // Compute the same sample for masks, images, atmosphere and DOM cues.
+      this.elapsed += Math.max(0, Math.min(90, now - this.previous));
+      this.previous = now;
+      for (const { anim, at, end, offset } of this.anims) {
+        if (this.elapsed >= at && before < end) anim.currentTime = this.elapsed - offset;
+      }
+      this.master.time(this.elapsed / 1000, false);
+    } catch (error) {
+      this.cancel();
+      console.error("Transition interrupted", error);
+    }
+    if (!this.over) this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /** Start the destination phase when the real layout is measurable. */
+  nextPhase() {
+    this.offset = this.elapsed;
+  }
 
   constructor() {
     takeOver(this);
+    this.frame = requestAnimationFrame(this.tick);
   }
 
   get ended() {
     return this.over;
   }
 
-  /** Keyframes on the compositor. They hold their first frame while waiting and their last one until the shot ends. */
-  play(target: Target, frames: Keyframe[] | ((i: number, el: Element) => Keyframe[]), { at = 0, for: duration, ease = EASE.move, stagger = 0 }: PlayOptions) {
+  /** Keep the browser keyframes paused. A single GSAP clock samples every layer. */
+  play(target: Target, frames: Keyframe[] | ((i: number, el: Element) => Keyframe[]), { at = 0, for: duration, ease = EASE.move, stagger = 0, fill = "both" }: PlayOptions) {
     listOf(target).forEach((el, i) => {
-      this.anims.push(el.animate(typeof frames === "function" ? frames(i, el) : frames, { duration, delay: at + i * stagger, easing: ease, fill: "both" }));
+      const anim = el.animate(typeof frames === "function" ? frames(i, el) : frames, { duration, delay: at + i * stagger, easing: ease, fill });
+      anim.pause();
+      anim.currentTime = 0;
+      const begins = this.offset + at + i * stagger;
+      this.anims.push({ anim, at: begins, end: begins + duration, offset: this.offset });
     });
     return this;
   }
 
-  /** Something to do `ms` after the call, measured on the animation clock. */
   beat(ms: number, fn: () => void) {
-    const beat = new Animation(new KeyframeEffect(null, null, { duration: ms }));
-    beat.onfinish = () => {
-      if (!this.over) fn();
-    };
-    beat.play();
-    this.anims.push(beat);
+    this.master.call(() => { if (!this.over) fn(); }, [], (this.offset + ms) / 1000);
+    return this;
+  }
+
+  /** Sample procedural effects on the same clock as the moving windows. */
+  track(at: number, duration: number, paint: (progress: number) => void) {
+    const state = { t: 0 };
+    this.master.to(state, { t: 1, ease: "none", duration: duration / 1000, onUpdate: () => paint(state.t) }, (this.offset + at) / 1000);
     return this;
   }
 
@@ -123,20 +149,18 @@ export class Shot {
     return this;
   }
 
-  /** Resolves once everything started so far is running on the compositor: from here on heavy work is harmless. */
-  async rolling() {
-    await Promise.race([Promise.all(this.anims.map((a) => a.ready.catch(() => {}))), new Promise((r) => window.setTimeout(r, 120))]);
-    await new Promise((r) => requestAnimationFrame(r));
-    return !this.over;
-  }
-
   /** Ends the shot: animations released, doubles removed, everything shown as it really is. */
   cancel() {
     if (this.over) return;
     this.over = true;
-    this.undo.forEach((f) => f());
-    this.anims.forEach((a) => a.cancel());
+    cancelAnimationFrame(this.frame);
+    this.master.kill();
     if (current === this) current = null;
+    this.anims.forEach(({ anim }) => anim.cancel());
+    for (const release of this.undo) {
+      try { release(); } catch (error) { console.error("Transition cleanup", error); }
+    }
+    this.anims.length = this.undo.length = 0;
   }
 }
 

@@ -7,9 +7,9 @@ import { ProfileCard } from "./ProfileCard";
 import { BrandLogo } from "@/components/ui/Logo";
 import { useContent } from "@/lib/content/context";
 import type { ViewerProfileContent as ViewerProfile } from "@/lib/content/types";
-import { Shot, holdLoops, nudgeCursor, setScene, whenQuiet } from "@/lib/cinema/shot";
+import { Shot, cancelShot, holdLoops, nudgeCursor, setScene } from "@/lib/cinema/shot";
 import { SETTLED, profilesArrive } from "@/lib/cinema/to-profiles";
-import { chooseProfile, enterWorld, rehearseWorlds, settleWorld } from "@/lib/cinema/to-world";
+import { chooseProfile, enterWorld, prepareDestination, settleWorld } from "@/lib/cinema/to-world";
 import { paintMist } from "@/lib/cinema/mist";
 import { gsap } from "@/lib/gsap";
 import { useOpeningHandoff, useOpeningVisible } from "@/lib/intro";
@@ -57,7 +57,7 @@ export function ProfileSelection() {
   const tintsRef = useRef<HTMLDivElement>(null);
   const pending = useRef<ViewerProfile | null>(null);
   const shotRef = useRef<Shot | null>(null); // the running transition
-  const openedByPlay = useRef(false);
+  const queued = useRef<AbortController | null>(null);
   const words = gate.heading.split(/\s+/).filter(Boolean);
 
   // the opening dissolves over this screen after PLAY: the entrance starts underneath it, not after it
@@ -75,68 +75,63 @@ export function ProfileSelection() {
     if (!open || reduce) return;
     const canvas = rootRef.current?.querySelector<HTMLCanvasElement>(".pg-mist");
     if (!canvas) return;
-    const previous = document.querySelector<HTMLCanvasElement>("#series-opening .so-mist");
-    if (openingVisible && previous?.width === 512) {
-      canvas.width = canvas.height = 512;
-      canvas.getContext("2d")?.drawImage(previous,0,0);
-    } else if (canvas.width !== 512) paintMist(canvas);
-  }, [open, openingVisible, reduce]);
+    if (canvas.width !== 512) paintMist(canvas);
+  }, [open, reduce]);
 
-  // While open: lock page scroll and make the site behind it inert.
+  const covered = open || phase === "revealing";
+  // During both phases lock page scroll and make the site behind it inert.
   useEffect(() => {
-    if (!open) return;
+    if (!covered) return;
     lockScroll();
     inertShell();
     return () => {
       unlockScroll();
       releaseShell();
     };
-  }, [open]);
+  }, [covered]);
 
   /* ---------- entrance ---------- */
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     if (!open) {
+      queued.current?.abort();
+      queued.current = null;
       // closed, or standing ready behind the opening: at rest, with the artwork still
       if (phaseRef.current === "idle" && !root.dataset.moving) {
+        if (document.documentElement.dataset.scene === "profiles") setScene(null);
         delete root.dataset.entered;
         root.querySelectorAll("svg").forEach((svg) => svg.pauseAnimations());
       }
       return;
     }
     if (!ready) return;
-    if ("entered" in root.dataset) {
-      openedByPlay.current = true; // after PLAY the entrance is already running
-      return;
-    }
+    if ("entered" in root.dataset) return;
     if (reduce) {
+      setScene("profiles");
       root.dataset.entered = "";
       holdLoops(root, null);
       return;
     }
     const shot = new Shot();
-    profilesArrive(shot, root, { at: 60 });
-    shot.beat(1700, () => whenQuiet(() => shot.cancel()));
+    try {
+      setScene("enter");
+      profilesArrive(shot, root, { at: 0 });
+      shot.beat(865, () => shot.cancel());
+    } catch (error) {
+      console.error("Profile entrance interrupted", error);
+      shot.cancel();
+      root.dataset.entered = "";
+      holdLoops(root, null);
+    }
   }, [open, ready, reduce]);
 
-  // while the visitor looks at the cards, the next transition gets ready (once per page view, unseen)
-  const rehearsed = useRef(false);
+  // Warm only the pictures a visitor can reach. There is no second hidden
+  // transition competing with a click for the persistent overlay.
   useEffect(() => {
-    if (!open || openingVisible || reduce || rehearsed.current) return;
-    const t = window.setTimeout(
-      () =>
-        whenQuiet(() => {
-          const root = rootRef.current;
-          if (!root || root.dataset.moving || phaseRef.current !== "idle" || document.documentElement.getAttribute("data-gate") !== "open") return;
-          rehearsed.current = true;
-          rehearseWorlds(root);
-        }),
-      openedByPlay.current ? 150 : 1900,
-    );
-    openedByPlay.current = false;
-    return () => window.clearTimeout(t);
-  }, [open, openingVisible, reduce]);
+    if (!ready) return;
+    for (const p of viewerProfiles) prepareDestination(p.start);
+  }, [ready, viewerProfiles]);
 
   // the portfolio keeps the width it will have with its scrollbar while this screen covers it (globals.css)
   useEffect(() => {
@@ -150,14 +145,17 @@ export function ProfileSelection() {
   // Once visible, put keyboard focus on the last-viewed profile (or the first).
   useEffect(() => {
     if (!ready) return;
-    const t = window.setTimeout(() => {
-      const root = rootRef.current;
+    const root = rootRef.current;
+    const focusCard = () => {
+      if (phaseRef.current !== "idle" || !root || root.contains(document.activeElement)) return;
       const target =
         root?.querySelector<HTMLButtonElement>(`[data-profile="${lastShown ?? viewerProfiles[0]?.id}"]`) ??
         root?.querySelector<HTMLButtonElement>("[data-profile]");
       target?.focus({ preventScroll: true });
-    }, 60);
-    return () => window.clearTimeout(t);
+    };
+    if (root?.dataset.moving === "enter") root.addEventListener(SETTLED, focusCard, { once: true });
+    else focusCard();
+    return () => root?.removeEventListener(SETTLED, focusCard);
   }, [ready, lastShown, viewerProfiles]);
 
   /* ---------- hover: the screen takes on the hovered profile's colour ---------- */
@@ -189,6 +187,7 @@ export function ProfileSelection() {
       const shot = shotRef.current;
       const done = () => {
         shotRef.current = null;
+        setScene(null);
         closeGate();
         toPhase("idle");
         setChosen(null);
@@ -202,14 +201,25 @@ export function ProfileSelection() {
         done();
         return;
       }
-      const landed = enterWorld(shot, { root, card, style: p.artwork, start: p.start });
-      settleWorld(shot, landed + 420, done);
+      try {
+        shot.nextPhase();
+        const landed = enterWorld(shot, { root, card, style: p.artwork, start: p.start });
+        settleWorld(shot, landed + 195, done);
+      } catch (error) {
+        console.error("Destination transition interrupted", error);
+        shot.cancel();
+        done();
+        setScene(null);
+      }
       requestAnimationFrame(nudgeCursor); // the card has left from under the pointer
     },
     [reduce, reset, toPhase],
   );
 
-  useEffect(() => () => shotRef.current?.cancel(), []);
+  useEffect(() => () => {
+    queued.current?.abort();
+    shotRef.current?.cancel();
+  }, []);
 
   // Chosen from another page ("Change profile" on a project page): reveal once the home page is mounted.
   useEffect(() => {
@@ -225,10 +235,17 @@ export function ProfileSelection() {
     const root = rootRef.current;
     // a quick visitor: the cards are still flying into place; the choice is taken the moment they stand
     if (root?.dataset.moving === "enter") {
-      root.addEventListener(SETTLED, () => select(p, el), { once: true });
+      if (queued.current) return;
+      const controller = new AbortController();
+      queued.current = controller;
+      root.addEventListener(SETTLED, () => {
+        queued.current = null;
+        select(p, el);
+      }, { once: true, signal: controller.signal });
       return;
     }
-    hover(p.id, 0.4); // a trace of the chosen profile's light (touch screens too); the screen itself stays dark
+    prepareDestination(p.start);
+    hover(p.id, 0.85); // a trace of the chosen profile's light (touch screens too); the screen itself stays dark
     toPhase("choosing");
     const go = () => {
       setViewer(p.id);
@@ -249,17 +266,28 @@ export function ProfileSelection() {
       go();
       return;
     }
-    const shot = chooseProfile(root, el);
+    let shot: Shot;
+    try {
+      shot = chooseProfile(root, el);
+    } catch (error) {
+      console.error("Profile selection interrupted", error);
+      cancelShot();
+      go();
+      return;
+    }
     shotRef.current = shot;
     // a transition stopped before the page was reached (Back): the screen is usable again
     shot.onEnd(() => {
       if (phaseRef.current !== "choosing") return;
+      pending.current = null;
+      shotRef.current = null;
+      setChosen(null);
       toPhase("idle");
       holdLoops(root, null);
       setScene("profiles");
     });
     // the press is on the compositor: React, history and scrolling can work underneath it
-    shot.beat(150, go);
+    shot.beat(180, go);
   };
 
   const dismiss = () => {
@@ -306,7 +334,7 @@ export function ProfileSelection() {
       aria-describedby="gate-desc"
       data-testid="profile-gate"
       data-phase={phase}
-      inert={!open}
+      inert={!open || phase !== "idle"}
       data-lenis-prevent
       onKeyDown={onKeyDown}
     >

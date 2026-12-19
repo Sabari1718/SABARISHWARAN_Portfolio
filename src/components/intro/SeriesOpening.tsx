@@ -5,17 +5,17 @@ import { NameGlyph, layoutName } from "@/components/ui/NameGlyph";
 import { usePathname } from "next/navigation";
 import "./opening.css";
 import { atmosphere } from "./atmosphere";
-import { titleCloud } from "./title-cloud";
+import { prepareScatter, titleCloud } from "./title-cloud";
 import { PlayButton } from "./PlayButton";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { useContent } from "@/lib/content/context";
 import { cancelShot, nudgeCursor, whenQuiet } from "@/lib/cinema/shot";
-import { depthPortal, rehearse } from "@/lib/cinema/to-profiles";
+import { depthPortal } from "@/lib/cinema/to-profiles";
 import { CINE, gsap, SplitText } from "@/lib/gsap";
 import { GATE_WARM_ATTR, HANDOFF_ATTR, PROFILES_HASH, STAGE_KEY, hideOpening, showOpening, tagOpeningEntry, useOpeningVisible } from "@/lib/intro";
 import { inertShell, lockScroll, releaseShell, unlockScroll } from "@/lib/smooth-scroll";
 import { useFinePointer, usePrefersReducedMotion } from "@/lib/use-reduced-motion";
-import { hideGate, openGate } from "@/lib/viewer";
+import { hideGate, openGate, pushProfilesEntry } from "@/lib/viewer";
 
 const PORTRAIT_SIZES = "(min-width: 768px) 70vh, 100vw";
 /** The name's CSS size (.so-title) fits 13 letters; longer names ("SABARISHWARAN S") are scaled down by --so-fit to stay on one line. */
@@ -80,7 +80,6 @@ export function SeriesOpening() {
   const waiting = useRef<(() => void) | null>(null); // cancels a pending wait for the photograph
   const skipping = useRef(false); // the sequence is being fast-forwarded: never wait for anything
   const playingRef = useRef(false);
-  const rehearsed = useRef(false); // once per page view
   const skipRef = useRef<HTMLButtonElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -154,6 +153,13 @@ export function SeriesOpening() {
     let ctx: gsap.Context | null = null;
     let detach = () => {};
     let dispose = () => {};
+    let releaseSamples = () => {};
+    const prepareGate = () => {
+      document.documentElement.setAttribute(GATE_WARM_ATTR, "");
+      whenQuiet(() => {
+        if (!cancelled && !playingRef.current && name && !reduce) releaseSamples = prepareScatter(name);
+      });
+    };
 
     const build = () => {
       if (cancelled || !section || !name) return;
@@ -226,16 +232,7 @@ export function SeriesOpening() {
           onComplete: () => {
             if (skipRef.current) skipRef.current.hidden = true;
             dispose();
-            document.documentElement.setAttribute(GATE_WARM_ATTR, "");
-            const gate = document.getElementById("profile-gate");
-            if (gate && !rehearsed.current) {
-              // two quiet moments later: the profile screen has been laid out by then
-              whenQuiet(() => whenQuiet(() => {
-                if (cancelled || playingRef.current || rehearsed.current) return;
-                rehearsed.current = true;
-                rehearse(gate);
-              }));
-            }
+            prepareGate();
           },
         });
         // never rise into an empty frame: on a slow connection wait (briefly) for the photograph
@@ -296,7 +293,7 @@ export function SeriesOpening() {
         timeline.current = tl;
 
         if (!animate) {
-          document.documentElement.setAttribute(GATE_WARM_ATTR, "");
+          prepareGate();
           tl.progress(1, true);
           riseState.t = 1;
           applyRise();
@@ -338,6 +335,7 @@ export function SeriesOpening() {
     return () => {
       cancelled = true;
       document.documentElement.removeAttribute(GATE_WARM_ATTR);
+      releaseSamples();
       detach();
       dispose();
       section?.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil, .so-edge, .so-haze").forEach(layer => { layer.width = layer.height = 1; });
@@ -433,17 +431,25 @@ export function SeriesOpening() {
       return;
     }
     finishSequence(0); // a keyboard press before the entrance ended: everything in place first
-    depthPortal({
-      opening,
-      gate,
-      button,
-      swap: () => {
-        html.setAttribute(HANDOFF_ATTR, "");
-        openGate();
-        requestAnimationFrame(nudgeCursor); // the pointer is over the next scene from now on
-      },
-      done: finish,
-    });
+    try {
+      pushProfilesEntry();
+      depthPortal({
+        opening,
+        gate,
+        button,
+        swap: () => {
+          html.setAttribute(HANDOFF_ATTR, "");
+          openGate();
+          requestAnimationFrame(nudgeCursor); // the pointer is over the next scene from now on
+        },
+        done: finish,
+      });
+    } catch (error) {
+      console.error("Opening transition interrupted", error);
+      cancelShot();
+      if (html.getAttribute("data-gate") !== "open") openGate();
+      finish();
+    }
   };
 
   return (

@@ -81,8 +81,8 @@ export function HeroSection() {
   const [shared, setShared] = useState(false);
   if (arrival === "flying" && !shared) setShared(true);
   if (!ready && shared) setShared(false);
-  const lead = reduce ? 0 : shared ? 0.42 : 0.12;
-  const NAME_LETTERS_DONE = lettersDone(hero.name) + lead;
+  const lead = reduce ? 0 : shared ? 0.31 : 0.12;
+  const NAME_LETTERS_DONE = shared ? .9 : lettersDone(hero.name) + lead;
 
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -94,26 +94,26 @@ export function HeroSection() {
 
   const after = (i: number): Variants => ({
     hidden: { opacity: 0, y: 24 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.85, ease, delay: reduce ? 0 : NAME_LETTERS_DONE - 0.45 + i * 0.09 } },
+    show: { opacity: 1, y: 0, transition: { duration: shared ? .38 : 0.85, ease, delay: reduce ? 0 : NAME_LETTERS_DONE - 0.45 + i * 0.09 } },
   });
 
   // FLUTTER DEVELOPER ─ FULL-STACK DEVELOPER: one after the other, the red line draws in between
   const roles: Variants = {
     hidden: {},
-    show: { transition: { staggerChildren: reduce ? 0 : 0.16, delayChildren: reduce ? 0 : NAME_LETTERS_DONE - 0.5 } },
+    show: { transition: { staggerChildren: reduce ? 0 : shared ? .065 : 0.16, delayChildren: reduce ? 0 : NAME_LETTERS_DONE - 0.5 } },
   };
   const role: Variants = {
     hidden: { opacity: 0, y: 16 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.8, ease } },
+    show: { opacity: 1, y: 0, transition: { duration: shared ? .4 : 0.8, ease } },
   };
   const sep: Variants = {
     hidden: { opacity: 0, scale: 0 },
-    show: { opacity: 1, scale: 1, transition: { duration: 0.7, ease } },
+    show: { opacity: 1, scale: 1, transition: { duration: shared ? .34 : 0.7, ease } },
   };
 
   // BUILDING DIGITAL EXPERIENCES.: each word rises out of its own mask
-  const headline: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.09, delayChildren: reduce ? 0 : NAME_LETTERS_DONE - 0.4 } } };
-  const word: Variants = { hidden: { y: "112%", rotate: 4 }, show: { y: "0%", rotate: 0, transition: { duration: 0.85, ease } } };
+  const headline: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : shared ? .04 : 0.09, delayChildren: reduce ? 0 : NAME_LETTERS_DONE - 0.4 } } };
+  const word: Variants = { hidden: { y: "112%", rotate: 4 }, show: { y: "0%", rotate: 0, transition: { duration: shared ? .38 : 0.85, ease } } };
   const maskedWords = (text: string) =>
     text.split(/(\s+)/).map((part, i) =>
       part === "" ? null : /^\s+$/.test(part) ? (
@@ -128,11 +128,11 @@ export function HeroSection() {
     );
 
   // the actions and social icons spring in one after another
-  const actions: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.08, delayChildren: reduce ? 0 : NAME_LETTERS_DONE - 0.1 } } };
-  const socials: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.07 } } };
+  const actions: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : shared ? .035 : 0.08, delayChildren: reduce ? 0 : shared ? .68 : NAME_LETTERS_DONE - 0.1 } } };
+  const socials: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : shared ? .026 : 0.07 } } };
   const action: Variants = {
     hidden: { opacity: 0, y: 26, scale: 0.9 },
-    show: { opacity: 1, y: 0, scale: 1, transition: reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 19, opacity: { duration: 0.25 } } },
+    show: { opacity: 1, y: 0, scale: 1, transition: reduce ? { duration: 0 } : { type: "spring", stiffness: shared ? 440 : 260, damping: shared ? 32 : 19, opacity: { duration: 0.25 } } },
   };
 
   // The main button is PLAY: it replays the opening. Content published before that still stores the old default
@@ -197,7 +197,7 @@ export function HeroSection() {
               ))}
             </motion.p>
           ) : null}
-          <HeroName ready={ready} reduce={reduce} name={hero.name} lead={lead} />
+          <HeroName ready={ready} reduce={reduce} name={hero.name} lead={lead} shared={shared} />
 
           <motion.p
             variants={roles}
@@ -290,7 +290,7 @@ export function HeroSection() {
         className="absolute bottom-7 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[0.62rem] font-bold tracking-[0.3em] text-subtle uppercase lg:flex"
         initial={{ opacity: 0 }}
         animate={{ opacity: state === "show" ? 1 : 0 }}
-        transition={{ delay: reduce ? 0 : NAME_LETTERS_DONE + 0.4, duration: 0.8 }}
+        transition={{ delay: reduce ? 0 : shared ? .8 : NAME_LETTERS_DONE + 0.4, duration: shared ? .33 : 0.8 }}
       >
         {settings.scrollCueText}
         <span className="relative h-9 w-px overflow-hidden bg-white/10">

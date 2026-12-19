@@ -22,15 +22,20 @@ export function useGateOpen() {
 /** Whether this page pushed the current "#profiles" history entry (then closing the screen = going Back). */
 let pushedProfilesEntry = false;
 
+/** Keep Back available during the camera move, without waking the page
+ * beneath it before the already-mounted profile screen is in place. */
+export function pushProfilesEntry() {
+  if (window.location.hash === PROFILES_HASH) return;
+  window.history.pushState({ [STAGE_KEY]: "profiles" }, "", `${window.location.pathname}${window.location.search}${PROFILES_HASH}`);
+  pushedProfilesEntry = true;
+}
+
 /**
  * Shows the profile screen (PLAY, "Change profile"). By default it becomes its own history entry
  * (…#profiles), so the browser's Back button closes it again.
  */
 export function openGate({ push = true }: { push?: boolean } = {}) {
-  if (push && window.location.hash !== PROFILES_HASH) {
-    window.history.pushState({ [STAGE_KEY]: "profiles" }, "", `${window.location.pathname}${window.location.search}${PROFILES_HASH}`);
-    pushedProfilesEntry = true;
-  }
+  if (push) pushProfilesEntry();
   document.documentElement.setAttribute("data-gate", "open");
   window.dispatchEvent(new Event(GATE_EVENT));
 }
