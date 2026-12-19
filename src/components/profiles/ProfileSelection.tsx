@@ -287,7 +287,7 @@ export function ProfileSelection() {
       setScene("profiles");
     });
     // the press is on the compositor: React, history and scrolling can work underneath it
-    shot.beat(180, go);
+    shot.beat(360, go);
   };
 
   const dismiss = () => {

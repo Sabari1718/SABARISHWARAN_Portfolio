@@ -30,11 +30,16 @@ void main() {
   float edge = clamp((n - .5) * 1.45,-.23,.23);
   float dist = length((uv - vec2(.5,.28)) * vec2(1.16,1.));
   float reveal = smoothstep(-.09,.13,(time-4.02)*1.09 - dist + edge);
-  vec4 source = texture2D(portrait,uv);
-  float rim = max(0., texture2D(portrait,uv+vec2(.005,.003)).a-source.a);
+  vec2 focus = vec2(.5,.32);
+  vec2 sampleUV = focus + (uv-focus) * (1. + .045*(1.-smoothstep(3.,4.92,time)));
+  vec4 source = texture2D(portrait,sampleUV);
+  float rim = max(0., texture2D(portrait,sampleUV+vec2(.005,.003)).a-source.a);
   float floorMask = 1.-smoothstep(.62,.97,uv.y);
-  float alpha = (source.a + .42*rim) * reveal * floorMask;
+  float outline = smoothstep(3.58,3.95,time);
+  float alpha = (source.a + .42*rim) * max(outline,reveal) * floorMask;
   vec3 tint = mix(source.rgb,vec3(.59,.032,.051),rim);
+  float sweep = 1.-smoothstep(.0,.17,abs(uv.y+.18*uv.x-(time-3.85)*.97));
+  tint = mix(vec3(.026,.009,.013),tint,reveal) + vec3(.095,.043,.025)*sweep*outline;
   // A curl passes across the lower shoulders, clearing the face first.
   float wave = smoothstep(3.4,4.1,time) * (1.-smoothstep(4.18,5.03,time));
   float smoke = wave * smoothstep(.28,.76,n) * .56

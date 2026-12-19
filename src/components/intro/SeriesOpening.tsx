@@ -39,11 +39,11 @@ const particles = Array.from({ length: 16 }, (_, i) => {
 const CLOUD_RATE = 1.14;
 const NAME_START = 2.08 / CLOUD_RATE; // end of the PORTFOLIO hold
 const AT = {
-  rise: NAME_START + 2.6,
-  portrait: NAME_START + 2.8,
-  roles: NAME_START + 4.31,
-  play: NAME_START + 4.8,
-  end: NAME_START + 5.3,
+  rise: NAME_START + 6.2,
+  portrait: NAME_START + 6.2,
+  roles: NAME_START + 8.17,
+  play: NAME_START + 8.8,
+  end: NAME_START + 9.5,
 };
 /** On a slow connection the rise waits for the photograph, at most this long. */
 const IMAGE_WAIT_S = 2.5;
@@ -266,24 +266,24 @@ export function SeriesOpening() {
         tl.fromTo(stage, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" }, 0)
           .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: .23, ease: "power1.inOut" }, NAME_START)
           .to(".so-far, .so-haze", { opacity: 0, duration: .25 }, NAME_START)
-          .set(name, { visibility: "visible" }, NAME_START + .4)
+          .set(name, { visibility: "visible" }, NAME_START + 1.9)
           .call(waitForPortrait, undefined, AT.rise)
-          .to(riseState, { t: 1, duration: 1.9, ease: CINE.move, onUpdate: applyRise }, AT.rise)
+          .to(riseState, { t: 1, duration: 2.6, ease: CINE.move, onUpdate: applyRise }, AT.rise)
           .to(".so-far", { opacity: 1, duration: 1.3, ease: "power1.inOut" }, AT.portrait)
           .to(".so-haze", { opacity: .21, duration: 1.45 }, AT.portrait)
-          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .55 }, AT.rise + 1.3)
+          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .55 }, AT.rise + 1.85)
           .fromTo(".so-veil", { opacity: 0, yPercent: 17, scale: .85 },
-            { opacity: .33, yPercent: 0, scale: 1, duration: .82, ease: "power1.out" }, AT.portrait)
-          .to(".so-veil", { opacity: 0, yPercent: -10, scale: 1.22, duration: 1.1, ease: "power1.inOut" }, AT.portrait + .82)
+            { opacity: .33, yPercent: 0, scale: 1, duration: 1.04, ease: "power1.out" }, AT.portrait)
+          .to(".so-veil", { opacity: 0, yPercent: -10, scale: 1.22, duration: 1.1, ease: "power1.inOut" }, AT.portrait + 1.04)
           // Hand off the fully exposed texture to the original DOM photo for parallax and PLAY.
-          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .28 }, AT.portrait + 1.62)
-          .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: .22 }, AT.portrait + 1.73)
-          .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .38 }, AT.portrait + 1.62)
+          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .28 }, AT.portrait + 2.18)
+          .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: .22 }, AT.portrait + 2.31)
+          .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .38 }, AT.portrait + 2.18)
           .fromTo(seps, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.32, ease: "back.out(2)" }, AT.roles + 0.14)
-          .fromTo(".so-edge", { opacity: 0 }, { opacity: 0.55, duration: 0.68 }, AT.portrait + 1.06)
+          .fromTo(".so-edge", { opacity: 0 }, { opacity: 0.55, duration: 0.68 }, AT.portrait + 1.35)
           .fromTo(playWrapRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, AT.play)
           .set(playWrapRef.current, { pointerEvents: "auto" }, AT.play + 0.1)
-          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.5, ease: "power3.out" }, AT.play);
+          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, AT.play);
         rolesRef.current?.querySelectorAll(".so-role").forEach((role, index) => {
           const chars = roles.chars.filter(char => role.contains(char));
           tl.fromTo(chars, { xPercent: index ? 110 : -110, opacity: 0 }, {
@@ -299,7 +299,7 @@ export function SeriesOpening() {
           time: AT.end, duration: AT.end, ease: "none",
           onUpdate: () => {
             if (clock.time <= NAME_START + .23) cloud?.draw(clock.time * CLOUD_RATE);
-            smoke?.draw(3 + (clock.time - AT.portrait) * 1.2);
+            smoke?.draw(3 + (clock.time - AT.portrait) * (2.4 / 2.6));
           },
         }, 0);
         timeline.current = tl;
@@ -534,6 +534,8 @@ export function SeriesOpening() {
         </div>
 
         <div className="so-point" aria-hidden="true">
+          <span className="so-impact" />
+          <span className="so-wave" />
           <span className="so-stop" />
           {Array.from({ length: 12 }, (_, i) => <span className="so-spark" key={i} />)}
         </div>

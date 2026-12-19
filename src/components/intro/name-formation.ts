@@ -17,37 +17,53 @@ export function formName(tl: gsap.core.Timeline, stage: HTMLElement, name: HTMLE
   const dot = stage.querySelector(".so-stop");
   const sparks = stage.querySelectorAll(".so-spark");
 
-  // The foot of the I lands just above the point. The baseline curves
-  // upwards near the middle of the word, so hinge at the ink, not the box.
-  tl.fromTo(dot, { scale: 0, opacity: 0 }, {
-    scale: 1, opacity: 1, duration: .21, ease: "back.out(1.6)",
-  }, at + .09)
-    .set(name, { xPercent: 100 * x / word.width, yPercent: 100 * y / word.height }, at + .4)
+  // Gravity, rebound and the smaller second contact all run on the title clock.
+  const wave = stage.querySelector(".so-wave");
+  const light = stage.querySelector(".so-impact");
+  tl.fromTo(dot, { y: "-54dvh", opacity: 1, scaleY: 1 }, {
+    y: 0, scaleY: 1.65, duration: 1.2, ease: "power1.in",
+  }, at)
+    .fromTo(dot, { filter: "blur(0px)" }, { filter: "blur(1.6px)", duration: .44 }, at + .76)
+    .set(dot, { filter: "none" }, at + 1.2)
+    .to(dot, { scaleY: .64, scaleX: 1.38, duration: .045 }, at + 1.2)
+    .to(dot, { y: "-5dvh", scaleY: 1, scaleX: 1, duration: .23, ease: "power1.out" }, at + 1.245)
+    .to(dot, { y: 0, duration: .225, ease: "power1.in" }, at + 1.475)
+    .to(dot, { scaleY: .8, scaleX: 1.15, duration: .065, repeat: 1, yoyo: true }, at + 1.7)
+    .fromTo(wave, { scale: .04, opacity: .65 }, {
+      scale: 1, opacity: 0, duration: .68, ease: "power2.out", immediateRender: false,
+    }, at + 1.2)
+    .to(light, { opacity: .92, duration: .07 }, at + 1.18)
+    .to(light, { opacity: .14, duration: .62 }, at + 1.25)
+    .to(light, { opacity: .58, duration: .13 }, at + 2.35)
+    .to(light, { opacity: 0, duration: .88 }, at + 2.48)
+    .to(stage, { y: 3, duration: .045 }, at + 1.2)
+    .to(stage, { y: -2, duration: .065 }, at + 1.245)
+    .to(stage, { y: 0, duration: .2, ease: "back.out(2)" }, at + 1.31)
+    // The rotation origin extends past the curved baseline to the dot itself.
+    .set(name, { xPercent: 100 * x / word.width, yPercent: 100 * y / word.height }, at + 1.9)
     .fromTo(stem, {
-      transformOrigin: "50% 89%", yPercent: -112, scaleY: .68, zIndex: 1, clipPath: "inset(0% 0% 100% 0%)",
+      transformOrigin: "50% 110%", yPercent: -125, rotationX: -62, transformPerspective: 700,
+      zIndex: 1, clipPath: "inset(0% 0% 100% 0%)",
     }, {
-      yPercent: 0, scaleY: 1, duration: .46, ease: "power2.in",
-    }, at + .4)
-    .to(stem, { clipPath: "inset(0% 0% 0% 0%)", duration: .35, ease: "power1.in" }, at + .4)
-    .to(stem, { scaleY: .91, scaleX: 1.12, duration: .055 }, at + .86)
-    .to(stem, { scaleY: 1, scaleX: 1, duration: .105, ease: "power2.out" }, at + .915)
-    .to(dot, { scale: 1.16, duration: .07 }, at + .86)
-    .to(dot, { scale: 1, duration: .15 }, at + .89)
-    .to(dot, { opacity: 0, scale: .15, duration: .25, ease: "power1.in" }, at + 1.52)
-    .to(stem, { rotation: -62, duration: .18, ease: CINE.move }, at + 1)
-    .to(stem, { rotation: 58, duration: .46, ease: "power2.inOut" }, at + 1.18)
-    .to(stem, { rotation: 0, duration: .36, ease: "power3.out" }, at + 1.64)
-    .to(name, { yPercent: 0, duration: .54, ease: CINE.move }, at + 1.66)
-    .to(name, { xPercent: 0, duration: .59, ease: CINE.move }, at + 1.61);
+      yPercent: 0, rotationX: 0, clipPath: "inset(0% 0% 0% 0%)", duration: .56, ease: "power1.in",
+    }, at + 1.9)
+    .to(stem, { scaleY: .91, duration: .08 }, at + 2.46)
+    .to(stem, { scaleY: 1, duration: .16, ease: "back.out(2)" }, at + 2.54)
+    .to(stem, { rotation: -66, duration: .55, ease: CINE.move }, at + 2.7)
+    .to(stem, { rotation: -56, duration: .65, ease: "sine.inOut" }, at + 3.25)
+    .to(stem, { rotation: 65, duration: .6, ease: "power2.inOut" }, at + 3.9)
+    .to(stem, { rotation: 0, duration: .64, ease: "back.out(1.1)" }, at + 4.86)
+    .to(dot, { opacity: 0, scale: .12, duration: .28 }, at + 4.65)
+    .to(name, { yPercent: 0, xPercent: 0, duration: .64, ease: CINE.move }, at + 4.86);
 
   sparks.forEach((spark, i) => {
-    const direction = i % 2 ? 1 : -1;
-    tl.fromTo(spark, { opacity: .72, scale: 1 }, {
-      x: direction * (1.4 + (i * 7 % 11) * .42) + "em",
-      y: -(.45 + (i * 5 % 13) * .28) + "em",
-      opacity: 0, scale: .25, duration: .32 + i % 4 * .065, ease: "power2.out",
+    const angle = i * 2.4;
+    const radius = 3 + i % 5;
+    tl.fromTo(spark, { opacity: .88, scale: 1 }, {
+      x: Math.cos(angle) * radius + "em", y: Math.sin(angle) * radius + "em",
+      opacity: 0, scale: .25, duration: .48 + i % 4 * .09, ease: "power2.out",
       immediateRender: false,
-    }, at + .86 + i % 3 * .015);
+    }, at + 1.2);
   });
 
   letters.forEach((letter, i) => {
@@ -56,17 +72,17 @@ export function formName(tl: gsap.core.Timeline, stage: HTMLElement, name: HTMLE
     const side = left ? -1 : 1;
     const count = left ? index : letters.length - index - 1;
     const depth = (Math.abs(i - index) - 1) / Math.max(1, count - 1);
-    const start = left ? 1.17 + depth * .32 : 1.57 + depth * .32;
+    const start = left ? 3.1 + depth * .5 : 4.35 + depth * .66;
     const box = letter.getBoundingClientRect();
     const offset = (anchor.left + anchor.width / 2 - box.left - box.width / 2) / box.width;
     tl.fromTo(letter, {
       transformOrigin: left ? "92% 90%" : "8% 90%",
-      xPercent: offset * 46, yPercent: -46, rotation: side * 69, rotationY: -side * 54,
+      xPercent: offset * 60, yPercent: -62, transformPerspective: 650, rotation: side * 69, rotationY: -side * 54,
       scaleY: .76, opacity: .28, clipPath: left ? "inset(0% 0% 0% 100%)" : "inset(0% 100% 0% 0%)",
     }, {
       xPercent: 0, yPercent: 0, rotation: 0, rotationY: 0, scaleY: 1, opacity: 1,
-      clipPath: "inset(0% 0% 0% 0%)", duration: .31, ease: "power2.out",
+      clipPath: "inset(0% 0% 0% 0%)", duration: .49, ease: "power2.out",
     }, at + start);
   });
-  tl.set([name, ...letters], { clearProps: "transform,transformOrigin,clipPath,zIndex,opacity" }, at + 2.2);
+  tl.set([name, ...letters], { clearProps: "transform,transformOrigin,clipPath,zIndex,opacity" }, at + 5.5);
 }

@@ -65,7 +65,7 @@ export function chooseProfile(root: HTMLElement, card: HTMLElement): Shot {
   const others = items.filter((li) => li !== item);
   const wide = window.innerWidth >= 640;
   const c = centre(boxOf(card));
-  const dx = (innerWidth / 2 - c.x) * .08;
+  const dx = (innerWidth / 2 - c.x) * .14;
   const dy = (innerHeight / 2 - c.y) * .055;
   const accent = getComputedStyle(card).getPropertyValue("--pf-glow");
   const glow = shot.layer("cine-key");
@@ -85,8 +85,8 @@ export function chooseProfile(root: HTMLElement, card: HTMLElement): Shot {
     .play(item, [
       { transform: "translate(0,0) scale(1)" },
       { transform: "translate(0,0) scale(.972)", offset: .32, easing: EASE.soft },
-      { transform: `translate(${dx}px,${dy}px) scale(1.04)` },
-    ], { for: 180, ease: EASE.soft })
+      { transform: `translate(${dx}px,${dy}px) scale(${wide ? 1.16 : 1.035})` },
+    ], { for: 360, ease: EASE.soft })
     .play(card.querySelector(".pf-border-hot"), [
       { opacity: .35, "--pf-angle": "0deg" }, { opacity: 1, offset: .4 },
       { opacity: 0, "--pf-angle": "300deg" },
@@ -99,11 +99,11 @@ export function chooseProfile(root: HTMLElement, card: HTMLElement): Shot {
       (_, li) => {
         const d = items.indexOf(li as HTMLElement) - at;
         return [
-          { transform: "perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)", clipPath: "inset(0% 0% round 16px)", opacity: 1 },
-          { transform: `perspective(1300px) translate3d(${wide ? d * 34 : 0}px, ${wide ? 0 : d * 10}px, -760px) rotateY(${wide ? Math.sign(d) * -20 : 0}deg)`, clipPath: "inset(12% 6% round 16px)", opacity: 0 },
+          { transform: "perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)", clipPath: "inset(0% 0% round 16px)", filter: "brightness(1) blur(0px)", opacity: 1 },
+          { transform: `perspective(1300px) translate3d(${wide ? d * 34 : 0}px, ${wide ? 0 : d * 10}px, -760px) rotateY(${wide ? Math.sign(d) * -20 : 0}deg)`, clipPath: "inset(12% 6% round 16px)", filter: wide ? "brightness(.22) blur(6px)" : "brightness(.22) blur(2px)", opacity: 0 },
         ];
       },
-      { at: 30, for: 445, stagger: 31, ease: EASE.soft },
+      { at: 45, for: 595, stagger: 31, ease: EASE.soft },
     )
     // the heading goes up through its mask
     .play(root.querySelectorAll(".pg-char"), [{ transform: "perspective(600px) translateY(0%) rotateX(0deg)" }, { transform: "perspective(600px) translateY(-122%) rotateX(60deg)" }], { at: 20, for: 360, stagger: 11, ease: EASE.leave })
@@ -146,13 +146,18 @@ export function enterWorld(shot: Shot, { root, card, style, start }: World): num
     const k = Math.max((window.innerHeight * 1.5) / from.h, 2);
     return { w: from.w * k, h: from.h * k, x: centreOfView.x - (from.w * k) / 2, y: centreOfView.y - (from.h * k) / 2 };
   })();
-  const duration = 820;
+  const duration = 980;
   const heading = section?.querySelector("h2");
   shot.play(heading, [
     { clipPath: "inset(0 100% 0 0)", translate: "0 12px" },
     { clipPath: "inset(0 0% 0 0)", translate: "0 0" },
   ], { at: 325, for: 510, ease: EASE.land });
 
+  if (style !== "projects") {
+    shot.play(targets.slice(1).map(t => t.el), [
+      { opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" },
+    ], { at: 510, for: 415, stagger: 65, ease: EASE.land });
+  }
   uncover(shot, root, style, to);
 
   /* ---- the card's artwork inside a travelling window, turning into the target's double ---- */
@@ -342,7 +347,7 @@ interface PortraitParts {
 
 /** SABARI: the photograph is re-framed from the card into the hero portrait, and Home forms around it. */
 function portraitMorph(shot: Shot, { root, card, from, radius, photo, hero, heroImg }: PortraitParts): number {
-  const duration = 920;
+  const duration = 1080;
   const to = restingBox(hero);
   const start = pictureBox(photo, boxOf(photo));
   const end = pictureBox(heroImg, to);
