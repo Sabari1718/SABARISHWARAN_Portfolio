@@ -11,6 +11,7 @@ import { PlayButton } from "./PlayButton";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { useContent } from "@/lib/content/context";
 import { cancelShot, nudgeCursor, whenQuiet } from "@/lib/cinema/shot";
+import { preloadFlight } from "@/lib/cinema/portal";
 import { depthPortal } from "@/lib/cinema/to-profiles";
 import { CINE, gsap, SplitText } from "@/lib/gsap";
 import { GATE_WARM_ATTR, HANDOFF_ATTR, PROFILES_HASH, STAGE_KEY, hideOpening, showOpening, tagOpeningEntry, useOpeningVisible } from "@/lib/intro";
@@ -169,6 +170,7 @@ export function SeriesOpening() {
       });
     };
 
+    if (!reduce) whenQuiet(() => { if (!cancelled) void preloadFlight().catch(() => {}); });
     const build = () => {
       if (cancelled || !section || !name) return;
       // desktop mouse: light, portrait and name drift apart a little (depth); setters created inside the context

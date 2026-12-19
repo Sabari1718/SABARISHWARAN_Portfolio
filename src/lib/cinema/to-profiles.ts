@@ -1,5 +1,6 @@
 "use client";
 
+import { flight } from "./portal";
 import { scatterTitle } from "@/components/intro/title-cloud";
 import { gsap } from "@/lib/gsap";
 import { boxOf, centre } from "./morph";
@@ -90,7 +91,7 @@ interface PortalOptions {
 }
 
 export function depthPortal({ opening, gate, button, swap, done }: PortalOptions) {
-  const shot = new Shot();
+  const shot = new Shot(true);
   const one = (s: string) => opening.querySelector<HTMLElement>(s);
   setScene("activate");
   opening.inert = true;
@@ -144,12 +145,29 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
     { opacity: .38, offset: .23 },
     { transform: "translate(-50%,-50%) scaleX(.72)", opacity: 0 },
   ], { for: 465, ease: EASE.soft });
+  const pulse = shot.layer("cine-ignition");
+  pulse.style.cssText = `position:absolute;left:${bc.x}px;top:${bc.y}px;width:80vmax;height:80vmax;background:radial-gradient(closest-side,#ffb8b8,#ff2438 6%,#e5091466 24%,#83101022 52%,transparent)`;
+  shot.play(pulse, [
+    { transform: "translate(-50%,-50%) scale(.025)", opacity: 0 },
+    { opacity: .86, offset: .24 },
+    { transform: "translate(-50%,-50%) scale(1)", opacity: 0 },
+  ], { for: 740, ease: EASE.soft });
   const dust = scatterTitle(opening, lite);
   if (dust) shot.track(255, 540, dust.draw).onEnd(dust.dispose);
 
-  // Keep both scenes mounted. Only exchange visibility under complete black.
+  // The shot owns both the renderer and the destination handoff.
   const shutter = shot.layer("cine-shutter");
-  shutter.style.cssText = "position:absolute;inset:0;background:black";
+  shutter.style.cssText = "position:absolute;inset:0;background:#080808";
+  let entered = false;
+  const enter = () => {
+    if (entered) return;
+    entered = true;
+    swap();
+  };
+  flight(shot, shutter, lite, () => {
+    enter();
+    shot.cancel();
+  });
   shot.play(one(".so-actor"), [
     { transformOrigin: "50% 28%", scale: "1" },
     { transformOrigin: "50% 28%", scale: lite ? "1.22" : "1.42" },
@@ -158,12 +176,12 @@ export function depthPortal({ opening, gate, button, swap, done }: PortalOptions
       { opacity: 1 }, { opacity: .45, offset: .5 }, { opacity: 0 },
     ], { at: 250, for: 600 })
     .play(shutter, [
-      { opacity: 0 }, { opacity: 1, offset: .44 }, { opacity: 1, offset: .52 }, { opacity: 0 },
-    ], { at: 495, for: 940, ease: "linear" })
-    .play(opening, [{ opacity: 1 }, { opacity: 0 }], { at: 925, for: 42, ease: "linear" });
-  profilesArrive(shot, gate, { at: 960, from });
+      { opacity: 0 }, { opacity: 1, offset: .094 }, { opacity: 1, offset: .89 }, { opacity: 0 },
+    ], { at: 320, for: 5480, ease: "linear" })
+    .play(opening, [{ opacity: 1 }, { opacity: 0 }], { at: 865, for: 42, ease: "linear" });
+  profilesArrive(shot, gate, { at: 5310, from });
   shot.beat(110, () => setScene("portal"))
-    .beat(960, () => setScene("enter"))
-    .beat(1390, swap)
-    .beat(2090, () => shot.cancel());
+    .beat(5310, () => setScene("enter"))
+    .beat(5700, enter)
+    .beat(6460, () => shot.cancel());
 }

@@ -64,6 +64,7 @@ export class Shot {
   private master = gsap.timeline({ paused: true });
   private previous = Number(document.timeline.currentTime);
   private elapsed = 0;
+  private lag = 0;
   private offset = 0;
   private frame = 0;
 
@@ -73,7 +74,12 @@ export class Shot {
       const before = this.elapsed;
       // Keep at least a few intermediate positions on a stalled frame.
       // Compute the same sample for masks, images, atmosphere and DOM cues.
-      this.elapsed += Math.max(0, Math.min(90, now - this.previous));
+      const delta = Math.max(0, now - this.previous);
+      // PLAY can lose time compiling WebGL. Recover it gradually without
+      // skipping the camera move or changing the timing of other shots.
+      const step = Math.min(90, delta + Math.min(this.lag, delta * .2));
+      if (this.recoverLag) this.lag = Math.max(0, Math.min(800, this.lag + delta - step));
+      this.elapsed += step;
       this.previous = now;
       for (const { anim, at, end, offset } of this.anims) {
         if (this.elapsed >= at && before < end) anim.currentTime = this.elapsed - offset;
@@ -91,7 +97,7 @@ export class Shot {
     this.offset = this.elapsed;
   }
 
-  constructor() {
+  constructor(private readonly recoverLag = false) {
     takeOver(this);
     this.frame = requestAnimationFrame(this.tick);
   }
