@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties 
 import { NameGlyph, layoutName } from "@/components/ui/NameGlyph";
 import { usePathname } from "next/navigation";
 import "./opening.css";
+import { formName } from "./name-formation";
 import { atmosphere } from "./atmosphere";
 import { prepareScatter, titleCloud } from "./title-cloud";
 import { PlayButton } from "./PlayButton";
@@ -35,8 +36,15 @@ const particles = Array.from({ length: 16 }, (_, i) => {
 });
 
 // Seconds on the single GSAP clock; CMS speed applies to the entire shot.
-const AT = { rise: 2.5, roles: 2.94, play: 5.2 };
-const RISE_S = 0.7;
+const CLOUD_RATE = 1.14;
+const NAME_START = 2.08 / CLOUD_RATE; // end of the PORTFOLIO hold
+const AT = {
+  rise: NAME_START + 2.6,
+  portrait: NAME_START + 2.8,
+  roles: NAME_START + 4.31,
+  play: NAME_START + 4.8,
+  end: NAME_START + 5.3,
+};
 /** On a slow connection the rise waits for the photograph, at most this long. */
 const IMAGE_WAIT_S = 2.5;
 /** The letters are measured, so the split waits for the web font (at most this long). */
@@ -254,31 +262,28 @@ export function SeriesOpening() {
           waiting.current = cancel;
         };
 
-        tl.to(clock, {
-          time: 5.4, duration: 5.4, ease: "none",
-          onUpdate: () => {
-            cloud?.draw(clock.time * 1.14);
-            smoke?.draw(clock.time);
-          },
-        }, 0)
-          .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: 0.26 }, 2.31)
-          .fromTo(name, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.in" }, 2.22)
-          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.46 }, 2.72)
-          .call(waitForPortrait, undefined, 3.02)
-          .to(riseState, { t: 1, duration: RISE_S, ease: CINE.move, onUpdate: applyRise }, AT.rise)
-          .fromTo(stage, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" }, 0)
-          .fromTo(".so-veil", { opacity: 0, yPercent: 17, scale: 0.85 },
-            { opacity: 0.33, yPercent: 0, scale: 1, duration: 0.92, ease: "power1.out" }, 3.04)
-          .to(".so-veil", { opacity: 0, yPercent: -10, scale: 1.22, duration: 1.16, ease: "power1.inOut" }, 3.96)
+        if (animate) formName(tl, stage, name, NAME_START);
+        tl.fromTo(stage, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" }, 0)
+          .fromTo(dust, { opacity: 1 }, { opacity: 0, duration: .23, ease: "power1.inOut" }, NAME_START)
+          .to(".so-far, .so-haze", { opacity: 0, duration: .25 }, NAME_START)
+          .set(name, { visibility: "visible" }, NAME_START + .4)
+          .call(waitForPortrait, undefined, AT.rise)
+          .to(riseState, { t: 1, duration: 1.9, ease: CINE.move, onUpdate: applyRise }, AT.rise)
+          .to(".so-far", { opacity: 1, duration: 1.3, ease: "power1.inOut" }, AT.portrait)
+          .to(".so-haze", { opacity: .21, duration: 1.45 }, AT.portrait)
+          .fromTo(labelRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .55 }, AT.rise + 1.3)
+          .fromTo(".so-veil", { opacity: 0, yPercent: 17, scale: .85 },
+            { opacity: .33, yPercent: 0, scale: 1, duration: .82, ease: "power1.out" }, AT.portrait)
+          .to(".so-veil", { opacity: 0, yPercent: -10, scale: 1.22, duration: 1.1, ease: "power1.inOut" }, AT.portrait + .82)
           // Hand off the fully exposed texture to the original DOM photo for parallax and PLAY.
-          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.28 }, 5.03)
-          .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: 0.22 }, 5.14)
-          .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, 4.94)
+          .fromTo(portraitInRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .28 }, AT.portrait + 1.62)
+          .fromTo(".so-exposure", { opacity: 1 }, { opacity: 0, duration: .22 }, AT.portrait + 1.73)
+          .fromTo(portraitGlowRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: .38 }, AT.portrait + 1.62)
           .fromTo(seps, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.32, ease: "back.out(2)" }, AT.roles + 0.14)
-          .fromTo(".so-edge", { opacity: 0 }, { opacity: 0.55, duration: 0.62 }, 4.45)
+          .fromTo(".so-edge", { opacity: 0 }, { opacity: 0.55, duration: 0.68 }, AT.portrait + 1.06)
           .fromTo(playWrapRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, AT.play)
           .set(playWrapRef.current, { pointerEvents: "auto" }, AT.play + 0.1)
-          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.7, ease: "back.out(1.5)" }, AT.play);
+          .fromTo(playWrapRef.current, { y: 30, scale: 0.8 }, { y: 0, scale: 1, duration: 0.5, ease: "power3.out" }, AT.play);
         rolesRef.current?.querySelectorAll(".so-role").forEach((role, index) => {
           const chars = roles.chars.filter(char => role.contains(char));
           tl.fromTo(chars, { xPercent: index ? 110 : -110, opacity: 0 }, {
@@ -286,10 +291,17 @@ export function SeriesOpening() {
             stagger: { each: 0.012, from: index ? "end" : "start" },
           }, AT.roles);
         });
-        if (playLabel) tl.fromTo(playLabel, { autoAlpha: 0, letterSpacing: "0.6em" }, { autoAlpha: 1, letterSpacing: "0.26em", duration: 0.65, ease: "power3.out", clearProps: "letterSpacing,opacity,visibility" }, AT.play + 0.06);
-        if (tri) tl.fromTo(tri, { autoAlpha: 0, scale: 0.3, rotation: -90, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)" }, AT.play + 0.12);
-        // CSS hides the lettering until its initial GSAP state is installed.
-        gsap.set(name, { visibility: "visible" });
+        if (playLabel) tl.fromTo(playLabel, { autoAlpha: 0, letterSpacing: "0.6em" }, { autoAlpha: 1, letterSpacing: "0.26em", duration: 0.44, ease: "power3.out", clearProps: "letterSpacing,opacity,visibility" }, AT.play + 0.06);
+        if (tri) tl.fromTo(tri, { autoAlpha: 0, scale: 0.3, rotation: -90, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.38, ease: "back.out(2)" }, AT.play + 0.12);
+        // Sample the moving title after its transform updates. The portrait
+        // renderer uses seconds 3–5.4 for the flight and noise matte.
+        tl.to(clock, {
+          time: AT.end, duration: AT.end, ease: "none",
+          onUpdate: () => {
+            if (clock.time <= NAME_START + .23) cloud?.draw(clock.time * CLOUD_RATE);
+            smoke?.draw(3 + (clock.time - AT.portrait) * 1.2);
+          },
+        }, 0);
         timeline.current = tl;
 
         if (!animate) {
@@ -308,7 +320,7 @@ export function SeriesOpening() {
       if (moves) {
         const m = moves;
         const onMove = (e: PointerEvent) => {
-          if (e.pointerType !== "mouse" || playingRef.current) return;
+          if (e.pointerType !== "mouse" || playingRef.current || timeline.current?.progress() !== 1) return;
           const nx = e.clientX / window.innerWidth - 0.5;
           const ny = e.clientY / window.innerHeight - 0.5;
           m.px(nx * -16);
@@ -521,6 +533,10 @@ export function SeriesOpening() {
           <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/80 to-transparent" />
         </div>
 
+        <div className="so-point" aria-hidden="true">
+          <span className="so-stop" />
+          {Array.from({ length: 12 }, (_, i) => <span className="so-spark" key={i} />)}
+        </div>
         <div className="so-exposure" aria-hidden="true" />
         <canvas className="so-cloud" aria-hidden="true" />
         {/* ---- the photograph: a square under the settled name, down to the bottom of the screen (measured) ---- */}
@@ -561,7 +577,7 @@ export function SeriesOpening() {
                 <span aria-hidden="true" className="so-drop">
                   <span ref={nameRef} className="so-name">
                     {layoutName(NAME).map((letter, index) => (
-                      <span key={index} className="so-ch align-middle" style={{ width: letter.width * 0.0094 + "em", height: "0.94em" }}>
+                      <span key={index} data-letter={letter.char} className="so-ch align-middle" style={{ width: letter.width * 0.0094 + "em", height: "0.94em" }}>
                         <NameGlyph letter={letter} />
                       </span>
                     ))}

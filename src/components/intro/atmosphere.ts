@@ -50,6 +50,7 @@ function software(canvas: HTMLCanvasElement, field: HTMLCanvasElement, image: HT
       }
       if (!data || time > 5.2) return;
       const pitch = Math.max(1, size * data.step * Math.sqrt(stride) / data.raster.width);
+      const baseline = (title.y + title.h) * height;
       for (let k = 0; k < ink.length; k++) {
         const i = k*stride;
         const x = data.positions[i*3], y = data.positions[i*3+1], z = data.positions[i*3+2];
@@ -59,10 +60,11 @@ function software(canvas: HTMLCanvasElement, field: HTMLCanvasElement, image: HT
         const drift = (t*(1-t)*.54 + out*out*.13)*size;
         const ox = (title.x + data.origins[i*2]*title.w)*width;
         const oy = (title.y + data.origins[i*2+1]*title.h)*height;
+        const py = oy + (top+y*size-oy)*t + Math.cos(z*61+4*t)*drift;
+        if (py <= baseline) continue;
         ctx.fillStyle = ink[k];
-        ctx.globalAlpha = t*(1-out)*clamp((.96-y)/.36);
-        ctx.fillRect(ox + (left+x*size-ox)*t + Math.sin(z*51+4*t)*drift,
-          oy + (top+y*size-oy)*t + Math.cos(z*61+4*t)*drift, pitch, pitch);
+        ctx.globalAlpha = t*(1-out)*clamp((.96-y)/.36)*clamp((py-baseline)/(.07*size));
+        ctx.fillRect(ox + (left+x*size-ox)*t + Math.sin(z*51+4*t)*drift, py, pitch, pitch);
       }
       ctx.globalAlpha = 1;
     },
@@ -120,12 +122,12 @@ export function atmosphere(stage: HTMLElement, image: HTMLImageElement, name: HT
   return {
     draw(time: number) {
       if (time >= 5.4 || !image.complete || !image.naturalWidth) return;
-      // Compile during the PORTFOLIO hold. If the lazy chunk takes longer,
+      // Compile during the name formation. If the lazy chunk takes longer,
       // let the title play through and fall back before the first particles.
       if (time < 1.4 || (time < 2.9 && !render)) return;
       if (!painter) prepare();
       if (time < 3 || !painter) return;
-      if (!frame || time < 3.25) {
+      if (!frame || time < 4.4) {
         const bounds = stage.getBoundingClientRect();
         const ratio = Math.min(devicePixelRatio, accelerated ? 1.5 : 1, (accelerated ? 1536 : 960) / Math.max(stage.clientWidth,stage.clientHeight));
         frame = {

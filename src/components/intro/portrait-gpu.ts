@@ -65,6 +65,9 @@ void main() {
   float depart = smoothstep(4.12+uv.y*.55,4.74+uv.y*.46,time);
   p += depart*depart * actor.zw * (.12*curl + (uv-.5)*.28);
   float visibility = smoothstep(.02,.7,t) * (1.-depart) * (1.-smoothstep(.6,.97,uv.y));
+  // Keep the rising word legible even when the portrait fills a narrow screen.
+  float baseline = title.y + title.w;
+  visibility *= smoothstep(baseline,baseline+.07*actor.w,p.y);
   vec3 rgb = mix(vec3(.76,.06,.08),pigment.rgb,smoothstep(.35,.95,t));
   color = vec4(rgb, visibility * pigment.a * (.58+.42*z));
   gl_Position = vec4(p * vec2(2.,-2.) + vec2(-1.,1.),0.,1.);
