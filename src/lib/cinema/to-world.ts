@@ -1,5 +1,6 @@
 "use client";
 
+import { ribbons } from "./ribbons";
 import { Flip } from "gsap/Flip";
 import { CINE, gsap } from "@/lib/gsap";
 import { setArrival } from "./arrival";
@@ -56,7 +57,7 @@ export function prepareDestination(start: string) {
 
 /** First half: the card answers the click, the other scene parts leave. Plays wherever the visitor is. */
 export function chooseProfile(root: HTMLElement, card: HTMLElement): Shot {
-  const shot = new Shot();
+  const shot = new Shot("realtime");
   setScene("select");
   holdLoops(root, "leave");
   const item = card.closest<HTMLElement>(".pf-item");
@@ -146,7 +147,7 @@ export function enterWorld(shot: Shot, { root, card, style, start }: World): num
     const k = Math.max((window.innerHeight * 1.5) / from.h, 2);
     return { w: from.w * k, h: from.h * k, x: centreOfView.x - (from.w * k) / 2, y: centreOfView.y - (from.h * k) / 2 };
   })();
-  const duration = 980;
+  const duration = 925;
   const heading = section?.querySelector("h2");
   shot.play(heading, [
     { clipPath: "inset(0 100% 0 0)", translate: "0 12px" },
@@ -243,7 +244,7 @@ export function enterWorld(shot: Shot, { root, card, style, start }: World): num
   if (projects)
     targets.slice(1).forEach(({ el, box }, i) => {
       // interface panels slide out from behind the card; each one resolves into its project
-      const delay = 38 + i * 38;
+      const delay = 29 + i * 29;
       const panelWin = morph(shot, {
         from: { ...from, x: from.x + 10 * (i + 1), y: from.y + 10 * (i + 1) },
         to: box,
@@ -298,7 +299,7 @@ export function enterWorld(shot: Shot, { root, card, style, start }: World): num
   }
   if (main) land(shot, main.el, duration, win);
   shot.beat(duration, () => setScene("reveal"));
-  return duration + (projects ? 38 * Math.max(0, targets.length - 1) : 0);
+  return duration + (projects ? 29 * Math.max(0, targets.length - 1) : 0);
 }
 
 /** The real element shows again underneath its identical double, which then melts away. */
@@ -347,7 +348,8 @@ interface PortraitParts {
 
 /** SABARI: the photograph is re-framed from the card into the hero portrait, and Home forms around it. */
 function portraitMorph(shot: Shot, { root, card, from, radius, photo, hero, heroImg }: PortraitParts): number {
-  const duration = 1080;
+  const duration = 1020;
+  ribbons(shot, 0, 940, true);
   const to = restingBox(hero);
   const start = pictureBox(photo, boxOf(photo));
   const end = pictureBox(heroImg, to);

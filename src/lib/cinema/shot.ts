@@ -7,7 +7,7 @@ import { gsap } from "@/lib/gsap";
 // layer within it. A slow React commit cannot desynchronise the portrait.
 
 /** Named stages of the experience, on html[data-scene] (styling hooks and tests). */
-export type Scene = "activate" | "portal" | "enter" | "profiles" | "select" | "morph" | "reveal";
+export type Scene = "activate" | "ribbons" | "enter" | "profiles" | "select" | "morph" | "reveal";
 export function setScene(scene: Scene | null) {
   if (scene) document.documentElement.dataset.scene = scene;
   else delete document.documentElement.dataset.scene;
@@ -62,9 +62,9 @@ export class Shot {
   private undo: (() => void)[] = [];
   private over = false;
   private master = gsap.timeline({ paused: true });
-  private previous = Number(document.timeline.currentTime);
+  // Not document.timeline: on a still page that is the time of the last drawn frame, which may be long past.
+  private previous = performance.now();
   private elapsed = 0;
-  private lag = 0;
   private offset = 0;
   private frame = 0;
 
@@ -72,14 +72,10 @@ export class Shot {
     if (this.over) return;
     try {
       const before = this.elapsed;
-      // Keep at least a few intermediate positions on a stalled frame.
-      // Compute the same sample for masks, images, atmosphere and DOM cues.
+      // For PLAY and profile selection, sample the current pose even when
+      // the compositor misses frames. Other shots retain their frame cap.
       const delta = Math.max(0, now - this.previous);
-      // PLAY can lose time compiling WebGL. Recover it gradually without
-      // skipping the camera move or changing the timing of other shots.
-      const step = Math.min(90, delta + Math.min(this.lag, delta * .2));
-      if (this.recoverLag) this.lag = Math.max(0, Math.min(800, this.lag + delta - step));
-      this.elapsed += step;
+      this.elapsed += this.timing === "realtime" ? delta : Math.min(90, delta);
       this.previous = now;
       for (const { anim, at, end, offset } of this.anims) {
         if (this.elapsed >= at && before < end) anim.currentTime = this.elapsed - offset;
@@ -97,7 +93,7 @@ export class Shot {
     this.offset = this.elapsed;
   }
 
-  constructor(private readonly recoverLag = false) {
+  constructor(private readonly timing: "realtime" | "capped" = "capped") {
     takeOver(this);
     this.frame = requestAnimationFrame(this.tick);
   }
