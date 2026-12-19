@@ -155,12 +155,15 @@ export function playToProfiles({ opening, gate, button, swap, done }: PortalOpti
   ], { at: 350, for: 500 });
 
   let shared: HTMLElement | null = null;
-  if (actor?.naturalWidth && card && item && art && photo?.naturalWidth && art.offsetWidth) {
+  if (actor?.naturalWidth && card && item && art && art.offsetWidth) {
     shared = item;
     const frame = art.offsetWidth >= card.offsetWidth ? card : art;
     const start = pictureBox(actor, boxOf(actor));
-    const end = pictureBox(photo, boxOf(photo));
     const to = boxOf(frame);
+    // On a fast skip, keep the decoded cutout moving until the actual card
+    // takes over. Never size the travelling portrait from an unloaded image.
+    const incoming = photo?.naturalWidth ? photo : actor;
+    const end = incoming === actor ? pictureBox(actor, to) : pictureBox(incoming, boxOf(incoming));
     const path = portraitPath(start, end);
     const radius = parseFloat(getComputedStyle(frame).borderTopLeftRadius);
     // On phones just the thumbnail is shared. The rest of the row builds
@@ -186,10 +189,10 @@ export function playToProfiles({ opening, gate, button, swap, done }: PortalOpti
           ry: Math.sign(centre(to).x-from.x) * 6 * Math.sin(Math.PI*t) };
       },
       layers: () => [
-        { el: pictureCopy(photo), w: end.w, h: end.h, at: path.incoming, alpha: t => ramp(t,.15,.66) },
+        { el: pictureCopy(incoming), w: end.w, h: end.h, at: path.incoming, alpha: t => ramp(t,.15,.66) },
         // Delayed exposures only on the moving outer edge, away from the face.
         ...(lite ? [] : [12, 24].map(lag => {
-          const edge = pictureCopy(photo);
+          const edge = pictureCopy(incoming);
           edge.style.maskImage = "linear-gradient(90deg, black, transparent 32%, transparent 68%, black)";
           return { el: edge, w: end.w, h: end.h, at: path.incoming, lag,
             alpha: (t: number) => .28 * Math.sin(Math.PI * ramp(t, .22, .85)) };
@@ -200,7 +203,7 @@ export function playToProfiles({ opening, gate, button, swap, done }: PortalOpti
     });
 
     shot.hide(actor);
-    shot.play(win, [{ opacity: 1 }, { opacity: 0 }], { at: 1880, for: 120, ease: "linear" });
+    shot.play(win, [{ opacity: 1 }, { opacity: 0 }], { at: 1830, for: 220, ease: "linear" });
   } else {
     shot.play(one(".so-portrait-zoom"), [{ scale: "1" }, { scale: "1.08" }, { scale: ".8", opacity: 0 }], { at: 150, for: 1150 });
   }
