@@ -1,17 +1,16 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { NameGlyph, layoutName } from "@/components/ui/NameGlyph";
 import "./opening.css";
-import { openingFilm } from "./opening-film";
-import { openingPoster } from "./opening-poster";
+import { addBloodIntro, CinematicBloodIntro } from "./CinematicBloodIntro";
 import { paintMist } from "@/lib/cinema/mist";
 import { titleCloud } from "./title-cloud";
 import { PlayButton } from "./PlayButton";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { useContent } from "@/lib/content/context";
+import type { MediaImage } from "@/lib/content/types";
 import { cancelShot, nudgeCursor } from "@/lib/cinema/shot";
 import { playToProfiles } from "@/lib/cinema/to-profiles";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -21,6 +20,13 @@ import { useFinePointer, usePrefersReducedMotion } from "@/lib/use-reduced-motio
 import { hideGate, openGate, pushProfilesEntry } from "@/lib/viewer";
 
 const PORTRAIT_SIZES = "(min-width: 768px) 70vh, 100vw";
+
+// Match the contained photo inside the square stage, including the optional
+// phone crop. Feather the actual photograph edges, not its letterboxing.
+function portraitMaskSize({ width, height }: MediaImage) {
+  if (!width || !height) return "100% 100%";
+  return width < height ? `${100 * width / height}% 100%` : `100% ${100 * height / width}%`;
+}
 
 /** Very faint drifting particles of light (deterministic, so server and client markup match). */
 const particles = Array.from({ length: 16 }, (_, i) => {
@@ -37,6 +43,9 @@ const particles = Array.from({ length: 16 }, (_, i) => {
 
 const CLOUD_RATE = 1.14;
 const HOLD_END = 2.08 / CLOUD_RATE;
+// Sample the same timeline at these poses if a slow frame would miss them:
+// falling drop, splash, I, left span, right span, full title and portrait.
+const REVEAL_POSES = [1.5, 2.14, 3.46, 5.28, 6.45, 8.16, 9.86].map(t => HOLD_END + t);
 
 export function SeriesOpening() {
   const { intro, images, profile } = useContent();
@@ -49,7 +58,6 @@ export function SeriesOpening() {
 
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const guideRef = useRef<HTMLSpanElement>(null);
   const playRef = useRef<HTMLButtonElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
@@ -63,39 +71,30 @@ export function SeriesOpening() {
 
   useGSAP(() => {
     const stage = stageRef.current;
-    const video = videoRef.current;
     const skip = skipRef.current;
     const word = guideRef.current;
-    if (!visible || !stage || !video || !skip || !word) return;
+    if (!visible || !stage || !skip || !word) return;
     lockScroll();
     inertShell();
     const root = document.documentElement;
     if (reduce) root.dataset.opening = "show";
     const animate = root.dataset.opening === "intro";
     const dust = stage.querySelector<HTMLCanvasElement>(".so-cloud")!;
-    const name = stage.querySelector<HTMLElement>(".so-name-layer")!;
     const camera = stage.querySelector<HTMLElement>(".so-camera")!;
     const photo = stage.querySelector<HTMLImageElement>(".so-portrait-mask img");
-    const poster = openingPoster(stage, () => {
-      skip.hidden = true;
-      root.setAttribute(GATE_WARM_ATTR, "");
-    });
-
+    const opening = gsap.timeline({ paused: true });
+    opening.fromTo(camera, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" });
+    const title = addBloodIntro(stage, opening, HOLD_END);
     let disposed = false;
-    let film: ReturnType<typeof openingFilm> | undefined;
     let cloud: ReturnType<typeof titleCloud>;
     let frame = 0;
     let last = 0;
+    let elapsed = 0;
+    let nextPose = 0;
     let running = false;
-    let started = false;
-    const opening = gsap.timeline({ paused: true });
-    const dissolve = gsap.timeline({ paused: true })
-      .to(dust, { opacity: 0, duration: 0.23, ease: "power1.inOut" }, 0)
-      .to(".so-far, .so-haze", { opacity: 0, duration: 0.25 }, 0)
-      .fromTo(name, { opacity: 0 }, { opacity: 1, duration: 0.23, ease: "power1.inOut" }, 0);
-    dissolve.timeScale(speed);
+    let artworkReady = false;
 
-    function stopCloud() {
+    function stop() {
       running = false;
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", visibility);
@@ -103,21 +102,45 @@ export function SeriesOpening() {
       cloud = undefined;
     }
 
-    // Keep the original opening's elapsed-visible-time clock and camera move.
+    const settle = () => {
+      stop();
+      opening.progress(1, true);
+      title.draw(opening.duration() - HOLD_END);
+      skip.hidden = true;
+      root.setAttribute(GATE_WARM_ATTR, "");
+    };
+
+    // Keep PORTFOLIO's original visible-time clock. The name starts at its
+    // existing handoff, then follows the same clock through the PLAY reveal.
     function tick(now: number) {
       if (!running || document.hidden) return;
       const delta = last ? (now - last) / 1000 : 0;
       last = now;
-      const time = opening.time() + delta * speed;
-      opening.time(time);
-      cloud?.draw(time * CLOUD_RATE);
-      if (time >= HOLD_END && !started) {
-        started = true;
+      elapsed += elapsed < HOLD_END ? delta * speed : Math.min(delta * speed, 1);
+      if (elapsed >= HOLD_END && !artworkReady) {
+        elapsed = HOLD_END;
+        opening.time(HOLD_END);
+        cloud?.draw(HOLD_END * CLOUD_RATE);
         running = false;
-        film?.start();
-      } else if (time < HOLD_END + 0.23) {
-        frame = requestAnimationFrame(tick);
-      } else stopCloud();
+        return;
+      }
+      // Keep elapsed time independent of the sampled pose. Catch up on the
+      // following frame instead of extending the animation on slower GPUs.
+      let time = elapsed;
+      const pose = REVEAL_POSES[nextPose];
+      if (pose !== undefined && elapsed >= pose) {
+        if (elapsed - pose > 0.06) time = pose;
+        nextPose++;
+      }
+      if (time >= opening.duration()) return settle();
+      opening.time(time);
+      if (time < HOLD_END + 0.23) cloud?.draw(time * CLOUD_RATE);
+      else if (cloud) {
+        cloud.dispose();
+        cloud = undefined;
+      }
+      if (time >= HOLD_END) title.draw(time - HOLD_END);
+      frame = requestAnimationFrame(tick);
     }
 
     function visibility() {
@@ -126,38 +149,22 @@ export function SeriesOpening() {
       if (running && !document.hidden) frame = requestAnimationFrame(tick);
     }
 
-    const startPoster = (instant: boolean) => {
-      stopCloud();
-      dissolve.pause().progress(1, true);
-      opening.pause().progress(1);
-      if (instant) poster.settle();
-      else poster.timeline.play();
-    };
-
-    const reveal = (still: boolean, instant = false) => {
-      // The same video surface stays on screen through the rise after normal playback.
-      name.dataset.source = still ? "still" : "film";
-      if (!instant && still && dissolve.progress() < 1) {
-        // Autoplay was refused or the file failed to load during PORTFOLIO.
-        dissolve.eventCallback("onComplete", () => startPoster(false)).play();
-      } else startPoster(instant);
-    };
-
-    finishSequence.current = () => {
-      if (skip.hidden) return;
-      film?.stop();
-      reveal(!video.ended, true);
-    };
+    finishSequence.current = () => { if (!skip.hidden) settle(); };
     skip.hidden = !animate;
-    if (animate) {
-      film = openingFilm(video, () => {
-        name.dataset.source = "film";
-        dissolve.play();
+    title.ready.then(() => {
+      if (disposed || skip.hidden) return;
+      artworkReady = true;
+      // Only resume a cloud waiting at the handoff. Reset the frame clock
+      // so network and decode time never count toward the title sequence.
+      if (cloud && !running) {
         running = true;
         visibility();
-      }, reveal);
-      paintMist(...stage.querySelectorAll<HTMLCanvasElement>(".so-mist,.so-veil,.so-haze"));
-      opening.fromTo(camera, { scale: 1.035 }, { scale: 1, duration: 5.38, ease: "power2.inOut" });
+      }
+    }).catch(error => {
+      if (!disposed) console.error("Opening title could not be decoded", error);
+    });
+    if (animate) {
+      paintMist(...stage.querySelectorAll<HTMLCanvasElement>(".so-mist,.so-veil,.so-haze,.so-vapour"));
       const atMost = (p: Promise<unknown>, ms: number) =>
         Promise.race([p.catch(() => {}), new Promise(resolve => window.setTimeout(resolve, ms))]);
       Promise.all([atMost(document.fonts.ready, 900), photo ? atMost(photo.decode(), 160) : null]).then(() => {
@@ -167,7 +174,7 @@ export function SeriesOpening() {
         document.addEventListener("visibilitychange", visibility);
         visibility();
       });
-    } else reveal(true, true);
+    } else settle();
 
     document.querySelectorAll<HTMLImageElement>("#profile-gate .pf-art img").forEach(image => {
       image.loading = "eager";
@@ -176,13 +183,11 @@ export function SeriesOpening() {
 
     return () => {
       disposed = true;
-      stopCloud();
-      film?.dispose();
-      delete name.dataset.source;
-      poster.dispose();
+      stop();
+      title.dispose();
       finishSequence.current = () => {};
       root.removeAttribute(GATE_WARM_ATTR);
-      stage.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil, .so-haze").forEach(layer => {
+      stage.querySelectorAll<HTMLCanvasElement>(".so-mist, .so-veil, .so-haze, .so-vapour").forEach(layer => {
         layer.width = layer.height = 1;
       });
       unlockScroll();
@@ -190,7 +195,7 @@ export function SeriesOpening() {
     };
   }, { scope: sectionRef, dependencies: [visible, reduce, speed], revertOnUpdate: true });
 
-  // Input capability can change on a tablet without restarting the film.
+  // Input capability can change on a tablet without restarting the opening.
   useGSAP(() => {
     if (!visible || !fine || reduce) return;
     const to = (selector: string, prop: string, duration: number) =>
@@ -372,22 +377,7 @@ export function SeriesOpening() {
           </div>
         </div>
 
-        <div className="so-name-layer pointer-events-none absolute inset-0 flex items-center justify-center">
-          <h2 id="opening-title" className="so-film relative shrink-0">
-            <span className="sr-only">SABARISHWARAN</span>
-            <Image src="/cinema/sabarishwaran-final.webp" alt="" fill unoptimized loading="eager" />
-            <video
-              ref={videoRef}
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              disableRemotePlayback
-              aria-hidden="true"
-              className="absolute inset-0 size-full object-contain"
-            />
-          </h2>
-        </div>
+        <CinematicBloodIntro />
 
         <div className="so-actor so-photo absolute left-1/2 -translate-x-1/2">
           <div data-testid="opening-portrait" className="so-portrait-in relative size-full">
@@ -396,7 +386,14 @@ export function SeriesOpening() {
                 <div aria-hidden="true" className="so-portrait-glow" />
                 <div className="so-portrait-mask absolute inset-0">
                   {portrait?.image ? (
-                    <SlotImage slot={portrait} fill loading="eager" fetchPriority="high" quality={90} sizes={PORTRAIT_SIZES} className="object-contain" />
+                    <SlotImage
+                      slot={portrait} fill loading="eager" fetchPriority="high" quality={90} sizes={PORTRAIT_SIZES} className="object-contain"
+                      style={{
+                        "--portrait-size": portraitMaskSize(portrait.image),
+                        "--portrait-phone-size": portrait.mobile ? portraitMaskSize(portrait.mobile) : undefined,
+                        "--portrait-focus": `${portrait.focusX}% ${portrait.focusY}%`,
+                      } as CSSProperties}
+                    />
                   ) : null}
                 </div>
               </div>

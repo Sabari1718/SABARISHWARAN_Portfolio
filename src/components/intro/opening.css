@@ -1,6 +1,12 @@
 #series-opening [data-testid="opening-stage"] {
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   isolation: isolate;
+}
+/* High-DPR WebKit can repaint the entire page under each canvas frame.
+   Keep its layout and restore painting as the opening settles. */
+html[data-opening="intro"]:not([data-gate-warm]) #site-shell[inert] {
+  visibility: hidden;
 }
 #series-opening .so-ambient {
   background: linear-gradient(162deg,#000e,#070707e8 50%,#030303f7);
@@ -44,18 +50,24 @@
 }
 #series-opening .so-cloud { z-index: 1; }
 #series-opening .so-name-layer { z-index: 4; opacity: 0; }
-#series-opening .so-film {
-  aspect-ratio: 910 / 512;
-  width: 100%;
-  /* The full frame plays first. Only its empty margins dissolve during the rise. */
-  --edge: 0%;
-  mask-image:
-    linear-gradient(90deg, transparent, black var(--edge), black calc(100% - var(--edge)), transparent),
-    linear-gradient(transparent, black calc(4 * var(--edge)), black calc(100% - 4 * var(--edge)), transparent calc(100% - 2 * var(--edge)));
-  mask-composite: intersect;
+#series-opening .so-atmosphere {
+  z-index: 2;
+  opacity: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 45% 39%, #1700028f 0%, transparent 94%),
+    radial-gradient(ellipse 86% 64%, #030303, #000);
 }
-#series-opening .so-name-layer[data-source="film"] img,
-#series-opening .so-name-layer[data-source="still"] video { visibility: hidden; }
+#series-opening .so-vapour {
+  position: absolute;
+  width: 130%;
+  height: 94%;
+  inset: 3% -15%;
+  opacity: .15;
+  mask-image: radial-gradient(ellipse 45% 42%, black, transparent);
+}
+#series-opening .so-atmosphere .grain { opacity: .4; }
+#series-opening[data-playing] .so-atmosphere { visibility: hidden; }
 #series-opening .so-actor {
   z-index: 3;
   top: var(--pt, 24svh);
@@ -64,7 +76,29 @@
   pointer-events: none;
 }
 #series-opening .so-portrait-mask img {
+  /* The parent still animates the bottom-up reveal. Keep the head and
+     shoulders opaque and feather only the background around them. */
+  --portrait-edges:
+    linear-gradient(to bottom, #000 75%, transparent 99%),
+    radial-gradient(ellipse 34% 42% at 50% 42%, #000 81%, transparent 99%),
+    radial-gradient(ellipse 50% 36% at 50% 84%, #000 80%, transparent 99%);
+  --mask-fit: var(--portrait-size);
+  -webkit-mask-image: var(--portrait-edges);
+  -webkit-mask-composite: source-in, source-over, source-over;
+  -webkit-mask-size: var(--mask-fit);
+  -webkit-mask-position: var(--portrait-focus);
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--portrait-edges);
+  mask-composite: intersect, add, add;
+  mask-size: var(--mask-fit);
+  mask-position: var(--portrait-focus);
+  mask-repeat: no-repeat;
   filter: drop-shadow(-2px 0 3px #b5071c55) drop-shadow(3px 2px 12px #a8081b44);
+}
+@media (max-width: 767px) {
+  #series-opening .so-portrait-mask img {
+    --mask-fit: var(--portrait-phone-size, var(--portrait-size));
+  }
 }
 #series-opening .so-veil {
   z-index: 4;
