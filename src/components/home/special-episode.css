@@ -52,7 +52,7 @@
   padding: clamp(.9rem, 1.4vw, 1.6rem);
   overflow-wrap: anywhere;
 }
-.episode-name, .episode-story h3 {
+.episode-name {
   display: block;
   font-size: clamp(1.45rem, 2vw, 2.25rem);
   line-height: 1.04;
@@ -98,29 +98,224 @@
   }
   .episode-slot { flex: 0 0 min(88%, 40rem); }
 }
-.episode-control {
-  display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 50%; color: white; background: #080808cb; border: 1px solid #ffffff45;
-}
-.episode-control:hover { background: #660008; }
+/* Detail view lives in a portal so the page can stay inert while reading. */
 .episode-overlay {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
-  padding: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
-  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  overscroll-behavior: contain;
 }
 .episode-panel {
-  position: relative; overflow: hidden; border-radius: 1rem; background: #080808; color: white;
-  width: min(100%,52rem); max-height: 100%; display: flex; flex-direction: column;
+  --paper: #101012;
+  --inset: clamp(4rem, 8vw, 6.5rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 68.75rem);
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: #fafafa;
+  box-shadow: 0 28px 90px #000a;
 }
-.episode-panel button { position: absolute; top: .85rem; right: .85rem; z-index: 2; }
-.episode-scroll { overflow: auto; overscroll-behavior: contain; }
-.episode-photo { position: relative; background-size: cover; background-position: center; height: clamp(14rem,52dvh,32rem); }
-.episode-photo:has([data-art="king"]) { background: radial-gradient(ellipse,#660008,#080808 75%); }
-.episode-photo img[data-art="king"] { object-fit: contain !important; }
-.episode-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 54%,#080808); }
-.episode-story { position: relative; margin-top: -3.5rem; padding: 0 clamp(1.2rem,4vw,3.5rem) 2rem; overflow-wrap: anywhere; }
-.episode-story h3 { font-size: clamp(1.9rem,4vw,3rem); margin: .65rem 0 1rem; }
-.episode-story a { text-decoration: underline; }
+.episode-control {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: #080809e8;
+  border: 1px solid #ffffff40;
+}
+.episode-control:hover { background: #660008; }
+.episode-scroll {
+  isolation: isolate;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-color: #646467 var(--paper);
+  scrollbar-width: thin;
+  scroll-padding-top: 4.5rem;
+  overflow-wrap: anywhere;
+}
+.episode-scroll:focus-visible { outline-offset: -3px; }
+.episode-header {
+  --art-height: clamp(18rem, 36dvh, 22rem);
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: var(--art-height);
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 56% 30%, #380b10, transparent 64%);
+}
+.episode-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  transform-origin: 70% top;
+  mask-image: linear-gradient(to bottom, black 52%, transparent 100%);
+}
+.episode-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--paper) 0%, #101012eb 22%, #10101299 46%, transparent 76%);
+}
+/* The portrait has a different frame from the two stadium panoramas. */
+.episode-header:is([data-art="king"], [data-art="custom"]) .episode-photo {
+  left: 48%;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.episode-header[data-art="king"] .episode-photo {
+  left: auto;
+  width: min(49%, 30rem, var(--art-height) * 1.42);
+  mask-image: linear-gradient(black 70%, transparent);
+}
+.episode-header:is([data-art="king"], [data-art="custom"]) .episode-photo::after {
+  display: none;
+}
+@media (min-width: 701px) {
+  .episode-header[data-art="king"] .episode-photo img {
+    mask-image: linear-gradient(90deg, transparent, black 34%);
+  }
+}
+.episode-heading {
+  padding: 3.25rem var(--inset) 1.75rem;
+  max-width: 70%;
+}
+#episode-number {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: #ff3946;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .22em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+#episode-number::before {
+  content: "";
+  width: 2rem;
+  height: 2px;
+  background: #e50914;
+}
+.episode-title-mask {
+  font-size: clamp(3.5rem, 7.1vw, 5.75rem);
+  margin-block: calc(1rem - .16em) calc(.45rem - .16em);
+  overflow: hidden;
+}
+#episode-title {
+  font-size: inherit;
+  letter-spacing: .015em;
+  line-height: 1.32;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.episode-tagline {
+  font-size: clamp(1.125rem, 1.6vw, 1.4rem);
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.episode-story {
+  padding: .25rem var(--inset) 2.25rem;
+  color: #d8d8dc;
+  font-size: clamp(1rem, 1.25vw, 1.1rem);
+  line-height: 1.68;
+}
+.episode-story > p { white-space: pre-line; text-wrap: pretty; }
+.episode-story > p + p { margin-top: .9em; }
+.episode-closing {
+  margin-top: 1.65rem;
+  padding-left: 1.25rem;
+  border-left: 3px solid #e50914;
+}
+.episode-closing blockquote {
+  color: white;
+  font-size: clamp(1.2rem, 1.75vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.episode-closing p {
+  margin-top: .45rem;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.episode-credits {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ffffff1a;
+  font-size: .76rem;
+  line-height: 1.7;
+  color: #a4a4ad;
+}
+.episode-credits a { color: #c2c2ca; text-decoration: underline; text-underline-offset: .18em; }
+.episode-credits a:hover { color: white; }
+@media (max-width: 700px), (max-height: 500px) {
+  .episode-overlay {
+    padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right))
+      max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left));
+  }
+  .episode-panel { border-radius: .85rem; }
+  .episode-control { top: .65rem; right: .65rem; }
+}
+@media (max-width: 700px) {
+  .episode-panel { --inset: clamp(1.2rem, 5.6vw, 2rem); }
+  /* Let the episode label stick to the entire scroll area, keeping a clear
+     line for the close control even at the end of the longest story. */
+  .episode-header, .episode-heading { display: contents; }
+  .episode-header .episode-photo,
+  .episode-header:is([data-art="king"], [data-art="custom"]) .episode-photo {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    mask-image: linear-gradient(black 52%, transparent calc(100% - 1.625rem));
+  }
+  .episode-header[data-art="king"] .episode-photo {
+    aspect-ratio: 1.14;
+    mask-image: linear-gradient(black 64%, transparent calc(100% - 1.625rem));
+  }
+  .episode-header[data-art="custom"] .episode-photo { aspect-ratio: 1.33; }
+  .episode-photo::after { display: none; }
+  #episode-number {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    min-height: 4rem;
+    padding-inline: var(--inset) 4rem;
+    margin-top: -1.625rem;
+    background: var(--paper);
+    font-size: .72rem;
+  }
+  .episode-title-mask {
+    font-size: clamp(2.65rem, 12vw, 4.5rem);
+    margin: -.12em var(--inset) calc(.35rem - .16em);
+  }
+  .episode-tagline { margin: 0 var(--inset) 1.25rem; }
+  .episode-story { padding-bottom: 1.75rem; line-height: 1.62; }
+  .episode-closing { padding-left: 1rem; margin-top: 1.4rem; }
+  .episode-credits { margin-top: 1.5rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   #special-episode * { transition: none; }
   #special-episode .episode-poster { transform: none; }
