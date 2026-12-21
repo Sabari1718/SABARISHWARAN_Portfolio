@@ -108,6 +108,8 @@ model Media {
   heroBackgrounds     HeroSettings[]       @relation("HeroBackground")
   navLogos            NavigationSettings[] @relation("NavLogo")
   experienceLogos     Experience[]         @relation("ExperienceLogo")
+  episodePosters SpecialEpisode[] @relation("EpisodePoster")
+  episodeDetails SpecialEpisode[] @relation("EpisodeDetail")
   educationLogos      Education[]          @relation("EducationLogo")
   educationImages     Education[]          @relation("EducationImage")
   projectMedia        ProjectMedia[]
@@ -274,6 +276,34 @@ model SectionContent {
   subtitle    String   @default("")
   description String   @default("")
   updatedAt   DateTime @updatedAt
+}
+
+model SpecialSection {
+  id String @id @default("main")
+  heading String
+  subtitle String
+  description String
+  enabled Boolean @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model SpecialEpisode {
+  id String @id @default(cuid())
+  title String
+  category String
+  description String
+  artwork String @default("match")
+  posterId String?
+  detailId String?
+  poster Media? @relation("EpisodePoster", fields: [posterId], references: [id], onDelete: Restrict)
+  detail Media? @relation("EpisodeDetail", fields: [detailId], references: [id], onDelete: Restrict)
+  posterX Int @default(50)
+  posterY Int @default(50)
+  detailX Int @default(50)
+  detailY Int @default(50)
+  enabled Boolean @default(true)
+  sortOrder Int @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 model AboutContent {

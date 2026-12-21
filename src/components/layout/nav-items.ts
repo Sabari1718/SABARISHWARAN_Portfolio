@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type SectionId = "home" | "projects" | "skills" | "experience" | "education" | "about" | "contact";
+export type SectionId = "home" | "projects" | "skills" | "experience" | "education" | "about" | "special-episode" | "contact";
 
 export interface NavItem {
   id: SectionId;
@@ -45,7 +45,7 @@ export const navItems: NavItem[] = [
 export const tabBarIds: SectionId[] = ["home", "projects", "skills", "about", "contact"];
 
 /** Home-page sections a navigation item can scroll to (anything else is a plain link). */
-export const SECTION_IDS: SectionId[] = ["home", "projects", "skills", "experience", "education", "about", "contact"];
+export const SECTION_IDS: SectionId[] = ["home", "projects", "skills", "experience", "education", "about", "special-episode", "contact"];
 
 /** Icons a navigation item can use (admin → Navigation), with each one's hover micro-animation. */
 export const NAV_ICONS: Record<string, { icon: LucideIcon; hover: string }> = {

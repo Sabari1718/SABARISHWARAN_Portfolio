@@ -1,3 +1,4 @@
+import { specialDefaults, episodeDefaults } from "@/lib/content/special";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { assemble } from "@/lib/content/assemble";
@@ -21,7 +22,7 @@ const strip = <T extends Row>(row: T) => {
 };
 const stripAll = <T extends Row>(rows: T[]) => rows.map(strip) as never[];
 
-const SINGLETONS = ["profile", "intro", "hero", "navSettings", "about", "resumeSettings", "contact", "settings", "seo"] as const;
+const SINGLETONS = ["profile", "intro", "hero", "navSettings", "special", "about", "resumeSettings", "contact", "settings", "seo"] as const;
 
 export async function loadDraftRecords(client: Tx | ReturnType<typeof db> = db()): Promise<DraftRecords | null> {
   const where = { where: { id: "main" } };
@@ -36,6 +37,8 @@ export async function loadDraftRecords(client: Tx | ReturnType<typeof db> = db()
     sections,
     about,
     aboutBlocks,
+    special,
+    episodes,
     experience,
     education,
     skillCategories,
@@ -62,6 +65,8 @@ export async function loadDraftRecords(client: Tx | ReturnType<typeof db> = db()
     client.sectionContent.findMany({ orderBy: { key: "asc" } }),
     client.aboutContent.findUnique(where),
     client.aboutBlock.findMany({ orderBy: { sortOrder: "asc" } }),
+    client.specialSection.findUnique(where),
+    client.specialEpisode.findMany({ orderBy: { sortOrder: "asc" } }),
     client.experience.findMany({ orderBy: { sortOrder: "asc" } }),
     client.education.findMany({ orderBy: { sortOrder: "asc" } }),
     client.skillCategory.findMany({ orderBy: [{ placement: "asc" }, { sortOrder: "asc" }] }),
@@ -88,6 +93,8 @@ export async function loadDraftRecords(client: Tx | ReturnType<typeof db> = db()
     navItems: stripAll(navItems),
     navSettings: strip(navSettings),
     sections: stripAll(sections),
+    special: special ? strip(special) : specialDefaults,
+    episodes: stripAll(episodes),
     about: strip(about),
     aboutBlocks: stripAll(aboutBlocks),
     experience: stripAll(experience),
@@ -111,6 +118,7 @@ export async function loadDraftRecords(client: Tx | ReturnType<typeof db> = db()
 /** Every media id the records point at. */
 export function collectMediaIds(r: DraftRecords): string[] {
   const ids = [
+    ...(r.episodes ?? []).flatMap(x => [x.posterId, x.detailId]),
     ...r.images.flatMap((x) => [x.mediaId, x.mobileMediaId]),
     r.intro.backgroundMediaId,
     ...r.viewers.map((x) => x.backgroundMediaId),
@@ -174,6 +182,9 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   const missingMedia = wanted.filter((id) => !existing.has(id));
   const ok = (id: string | null | undefined) => (id && existing.has(id) ? id : null);
   const r: DraftRecords = structuredClone(input);
+  r.special ??= { ...specialDefaults };
+  r.episodes ??= structuredClone(episodeDefaults);
+  r.episodes.forEach(x => { x.posterId = ok(x.posterId); x.detailId = ok(x.detailId); });
   r.images.forEach((x) => ((x.mediaId = ok(x.mediaId)), (x.mobileMediaId = ok(x.mobileMediaId))));
   r.intro.backgroundMediaId = ok(r.intro.backgroundMediaId);
   r.viewers.forEach((x) => (x.backgroundMediaId = ok(x.backgroundMediaId)));
@@ -208,6 +219,8 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
     tx.navigationItem.deleteMany(),
     tx.navigationSettings.deleteMany(),
     tx.sectionContent.deleteMany(),
+    tx.specialSection.deleteMany(),
+    tx.specialEpisode.deleteMany(),
     tx.aboutContent.deleteMany(),
     tx.aboutBlock.deleteMany(),
     tx.experience.deleteMany(),
@@ -224,6 +237,8 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   await tx.introSettings.create({ data: r.intro });
   await tx.heroSettings.create({ data: r.hero });
   await tx.navigationSettings.create({ data: r.navSettings });
+  await tx.specialSection.create({ data: r.special });
+  if (r.episodes.length) await tx.specialEpisode.createMany({ data: r.episodes });
   await tx.aboutContent.create({ data: r.about });
   await tx.contactSettings.create({ data: r.contact });
   await tx.websiteSettings.create({ data: r.settings });

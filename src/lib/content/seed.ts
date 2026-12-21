@@ -1,3 +1,4 @@
+import { specialDefaults, episodeDefaults } from "@/lib/content/special";
 import type { StaticImageData } from "next/image";
 import { campusPhotoFor, campusPhotos } from "@/data/campus";
 import { capabilities, education, roles } from "@/data/experience";
@@ -337,6 +338,8 @@ export function seedRecords(): DraftRecords {
       { key: "story-cta", eyebrow: "", title: "Take the full resume with you", accent: "", subtitle: "", description: "Two pages, PDF — experience, projects and education." },
       { key: "profiles", eyebrow: "", title: "Who’s exploring?", accent: "", subtitle: "", description: "Pick a profile. Each one opens a different experience." },
     ],
+    special: { ...specialDefaults },
+    episodes: episodeDefaults.map(card => ({ ...card })),
     about: {
       id: "main",
       eyebrow: "The Pilot",

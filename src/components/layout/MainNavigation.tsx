@@ -100,7 +100,7 @@ function NavLink({
         my.set(0);
       }}
       className={cn(
-        "group/nav relative flex h-11 items-center px-2 text-[0.76rem] font-bold tracking-[0.12em] uppercase transition-colors duration-300 xl:px-3.5 xl:tracking-[0.15em]",
+        "group/nav relative flex h-11 items-center px-2 text-[0.76rem] font-bold tracking-[0.12em] uppercase transition-colors duration-300 min-[1450px]:px-3.5 min-[1450px]:tracking-[0.15em]",
         active ? "text-white" : "text-muted hover:text-white",
       )}
     >
@@ -289,7 +289,7 @@ export function MainNavigation() {
       list[next].focus();
     };
     window.addEventListener("keydown", onKey);
-    const mq = window.matchMedia("(min-width: 1025px), (min-width: 1024px) and (pointer: fine)");
+    const mq = window.matchMedia("(min-width: 1280px)");
     const onChange = () => mq.matches && setOpen(false);
     mq.addEventListener("change", onChange);
     return () => {
@@ -330,7 +330,7 @@ export function MainNavigation() {
         <nav ref={navRef} aria-label="Primary" className="gutter relative flex h-16 items-center gap-3 lg:h-[4.25rem] lg:gap-6">
           <Logo className="shrink-0" />
 
-          <ul className="hidden items-center lg:flex">
+          <ul className="hidden items-center whitespace-nowrap xl:flex">
             {navItems.map((item) => (
               <li key={item.key}>
                 <NavLink item={item} active={current === item.id} emphasised={viewer?.focus === item.id} magnetic={fine && !reduce} onClick={sectionLink(item.id, item.href)} />
@@ -365,7 +365,7 @@ export function MainNavigation() {
               aria-expanded={open}
               aria-controls="mobile-menu"
               data-testid="menu-button"
-              className="relative inline-flex size-11 items-center justify-center rounded-md text-white transition hover:bg-white/10 active:scale-95 lg:hidden"
+              className="relative inline-flex size-11 items-center justify-center rounded-md text-white transition hover:bg-white/10 active:scale-95 xl:hidden"
             >
               <span aria-hidden="true" className="relative block h-3.5 w-5">
                 <motion.span className="absolute top-0 left-0 h-[2px] w-5 rounded-full bg-white" animate={open ? { y: 6, rotate: 45 } : { y: 0, rotate: 0 }} />
@@ -393,7 +393,7 @@ export function MainNavigation() {
             key="menu-backdrop"
             aria-hidden="true"
             data-testid="menu-backdrop"
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[3px] lg:hidden"
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[3px] xl:hidden"
             onClick={() => closeMenu()}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -410,7 +410,7 @@ export function MainNavigation() {
             aria-label="Site menu"
             data-testid="mobile-drawer"
             data-lenis-prevent
-            className="fixed inset-y-0 right-0 z-40 flex w-full flex-col overflow-y-auto bg-ink/95 shadow-[-30px_0_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:w-[26rem] sm:border-l sm:border-white/[0.07] lg:hidden"
+            className="fixed inset-y-0 right-0 z-40 flex w-full flex-col overflow-y-auto bg-ink/95 shadow-[-30px_0_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:w-[26rem] sm:border-l sm:border-white/[0.07] xl:hidden"
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
             exit={reduce ? { opacity: 0 } : { x: "100%" }}

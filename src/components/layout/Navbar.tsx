@@ -17,7 +17,7 @@ import { useFinePointer, usePrefersReducedMotion } from "@/lib/use-reduced-motio
 import { cn } from "@/lib/utils";
 
 /** The legacy navbar's tab bar shows the original section list. */
-const legacyIcons: Record<SectionId, string> = { home: "Home", projects: "Clapperboard", skills: "Cpu", experience: "Briefcase", education: "GraduationCap", about: "User", contact: "Mail" };
+const legacyIcons: Record<SectionId, string> = { home: "Home", projects: "Clapperboard", skills: "Cpu", experience: "Briefcase", education: "GraduationCap", about: "User", "special-episode": "Star", contact: "Mail" };
 const legacyTabItems = navItems.map((i) => ({
   id: i.id,
   key: i.id,

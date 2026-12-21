@@ -102,6 +102,17 @@ export function NavigationPage() {
   );
 }
 
+export function SpecialEpisodePage() {
+  return (
+    <>
+      <PageHeader icon={icon(Clapperboard)} title="Special Episode" description="Edit the cricket collection. Save each draft, then publish to make it public." />
+      <Hint>Check your draft in preview before you <A href="/admin/publish">publish changes</A>.</Hint>
+      <SingletonEditor moduleKey="special" title="Section header" />
+      <div className="mt-8"><CollectionManager moduleKey="episodes" thumbField="posterId" /></div>
+    </>
+  );
+}
+
 export function AboutPage() {
   return (
     <>

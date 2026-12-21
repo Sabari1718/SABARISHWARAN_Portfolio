@@ -1,3 +1,4 @@
+import { specialContent, withSpecial } from "./special";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import { fillTokens, formatMonth, formatPeriod, mailto } from "./text";
 import type {
@@ -287,7 +288,8 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
   const sectionShown = (id: string) =>
     ({ projects: s.showProjects, skills: s.showSkills, experience: s.showStory, education: s.showStory, about: s.showAbout, contact: s.showContact })[id] ?? true;
 
-  return {
+  return withSpecial({
+    special: specialContent(r.special, r.episodes, image),
     meta,
     profile: {
       name,
@@ -480,5 +482,5 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       twitterCard: seo.twitterCard === "summary" ? "summary" : "summary_large_image",
       robotsIndex: seo.robotsIndex,
     },
-  };
+  });
 }

@@ -343,6 +343,34 @@ export const MODULES: Record<string, ModuleDef> = {
     ],
   },
 
+  special: {
+    key: "special", model: "specialSection", kind: "singleton", title: "Special Episode", singular: "section",
+    description: "Cricket section and navigation visibility.", primary: "heading",
+    fields: [
+      { name: "heading", label: "Heading", type: "text", required: true, max: 70, help: "The last word appears in red." },
+      { name: "subtitle", label: "Subtitle", type: "text", required: true, max: 180 },
+      { name: "description", label: "Introduction (hidden from layout)", type: "textarea", wide: true, max: 1600 },
+      { name: "enabled", label: "Show section and navigation link", type: "boolean", default: true },
+    ],
+  },
+  episodes: {
+    key: "episodes", model: "specialEpisode", kind: "collection", title: "Episode cards", singular: "episode",
+    description: "Drag to reorder. Leave the detail image empty to use the poster.", primary: "title", secondary: ["category"],
+    orderable: true, toggle: "enabled", toggleLabel: "Shown", creatable: true, deletable: true, duplicable: true,
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 80 },
+      { name: "category", label: "Category (admin list only)", type: "text", max: 70 },
+      { name: "description", label: "Description", type: "textarea", required: true, wide: true, max: 2000 },
+      { name: "enabled", label: "Show episode", type: "boolean", default: true },
+      { name: "artwork", label: "Built-in poster", type: "select", default: "match", options: labelled([["news","Cricket ball"],["match","Stadium"],["field","On the field"],["king","Virat Kohli"],["red","RCB match"]]) },
+      ...["poster", "detail"].flatMap((key): FieldDef[] => [
+        { name: key+"Id", group: key === "poster" ? "Poster" : "Detail background", label: "Custom photograph", type: "media", accept: "image", default: null, wide: true },
+        { name: key+"X", label: "Horizontal focus (%)", type: "number", min: 0, maxValue: 100, step: 1, default: 50 },
+        { name: key+"Y", label: "Vertical focus (%)", type: "number", min: 0, maxValue: 100, step: 1, default: 50 },
+      ]),
+    ],
+  },
+
   about: {
     key: "about",
     model: "aboutContent",

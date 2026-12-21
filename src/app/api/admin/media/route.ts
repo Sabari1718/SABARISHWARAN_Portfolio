@@ -12,6 +12,8 @@ const USAGE_KEYS = [
   "experienceLogos",
   "educationLogos",
   "educationImages",
+  "episodePosters",
+  "episodeDetails",
   "projectMedia",
   "certificationImages",
   "resumes",

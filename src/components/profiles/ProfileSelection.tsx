@@ -3,13 +3,14 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { CinematicProfileTransition } from "./CinematicProfileTransition";
 import { ProfileCard } from "./ProfileCard";
 import { BrandLogo } from "@/components/ui/Logo";
 import { useContent } from "@/lib/content/context";
 import type { ViewerProfileContent as ViewerProfile } from "@/lib/content/types";
 import { Shot, cancelShot, holdLoops, nudgeCursor, setScene } from "@/lib/cinema/shot";
 import { SETTLED, profilesArrive } from "@/lib/cinema/to-profiles";
-import { chooseProfile, enterWorld, prepareDestination, settleWorld } from "@/lib/cinema/to-world";
+import { chooseProfile, prepareDestination } from "@/lib/cinema/to-world";
 import { paintMist } from "@/lib/cinema/mist";
 import { gsap } from "@/lib/gsap";
 import { useOpeningHandoff, useOpeningVisible } from "@/lib/intro";
@@ -28,8 +29,7 @@ type Phase = "idle" | "choosing" | "revealing";
  *              (data-entered): the screen stands ready behind the opening and the portrait flies into its card.
  *              Opened in any other way (a link, "Change profile", Forward), it starts here.
  *   hover      a light in the hovered profile's colour comes up behind its card, the other cards step back
- *   select     to-world.ts: the chosen card becomes an object of its destination, each profile in its own way;
- *              the page underneath is brought to the profile's start section while the card is moving
+ *   select     the card comes forward, then CinematicProfileTransition opens onto its live destination.
  *
  * Keyboard: arrows move between profiles, Tab stays inside, Esc closes a reopened screen. Reduced motion: no
  * movement, choices apply at once. The starting states live in CSS (globals.css → "Profile gate") so nothing
@@ -56,7 +56,8 @@ export function ProfileSelection() {
   const rootRef = useRef<HTMLDivElement>(null);
   const tintsRef = useRef<HTMLDivElement>(null);
   const pending = useRef<ViewerProfile | null>(null);
-  const shotRef = useRef<Shot | null>(null); // the running transition
+  const shotRef = useRef<Shot | null>(null);
+  const [selection, setSelection] = useState<{ profile: ViewerProfile; shot: Shot } | null>(null);
   const queued = useRef<AbortController | null>(null);
   const words = gate.heading.split(/\s+/).filter(Boolean);
 
@@ -126,12 +127,12 @@ export function ProfileSelection() {
     }
   }, [open, ready, reduce]);
 
-  // Warm only the pictures a visitor can reach. There is no second hidden
-  // transition competing with a click for the persistent overlay.
+  // Prepare destination artwork while the profiles are on screen.
   useEffect(() => {
     if (!ready) return;
+    if (pathname !== "/") router.prefetch("/");
     for (const p of viewerProfiles) prepareDestination(p.start);
-  }, [ready, viewerProfiles]);
+  }, [ready, viewerProfiles, pathname, router]);
 
   // the portfolio keeps the width it will have with its scrollbar while this screen covers it (globals.css)
   useEffect(() => {
@@ -176,45 +177,35 @@ export function ProfileSelection() {
     const tints = root.querySelectorAll("[data-tint]");
     gsap.killTweensOf(tints);
     gsap.set(tints, { clearProps: "all" });
-    holdLoops(root, null);
-    delete root.dataset.entered;
+    if (document.documentElement.dataset.gate === "open") {
+      holdLoops(root, null);
+    } else {
+      // Leave the hidden SVGs paused until the next profile entrance.
+      delete root.dataset.moving;
+      delete root.dataset.entered;
+    }
   }, []);
 
-  const reveal = useCallback(
-    (p: ViewerProfile) => {
-      const root = rootRef.current;
-      const card = root?.querySelector<HTMLElement>(`[data-profile="${p.id}"]`) ?? null;
-      const shot = shotRef.current;
-      const done = () => {
-        shotRef.current = null;
-        setScene(null);
-        closeGate();
-        toPhase("idle");
-        setChosen(null);
-        reset();
-      };
-      // the page underneath moves to the starting section (unseen), then the card travels into it
-      scrollToSection(p.start, { immediate: true });
-      toPhase("revealing");
-      beginGateExit();
-      if (reduce || !root || !card || !shot || shot.ended) {
-        done();
-        return;
-      }
-      try {
-        shot.nextPhase();
-        const landed = enterWorld(shot, { root, card, style: p.artwork, start: p.start });
-        settleWorld(shot, landed + 195, done);
-      } catch (error) {
-        console.error("Destination transition interrupted", error);
-        shot.cancel();
-        done();
-        setScene(null);
-      }
-      requestAnimationFrame(nudgeCursor); // the card has left from under the pointer
-    },
-    [reduce, reset, toPhase],
-  );
+  const finish = useCallback(() => {
+    const arrived = phaseRef.current === "revealing";
+    shotRef.current = null;
+    pending.current = null;
+    setSelection(null);
+    setChosen(null);
+    toPhase("idle");
+    if (arrived) closeGate();
+    reset();
+    setScene(arrived ? null : "profiles");
+    nudgeCursor();
+  }, [reset, toPhase]);
+
+  const reveal = useCallback((p: ViewerProfile) => {
+    prepareDestination(p.start);
+    scrollToSection(p.start, { immediate: true });
+    toPhase("revealing");
+    beginGateExit();
+    if (!shotRef.current) finish();
+  }, [finish, toPhase]);
 
   useEffect(() => () => {
     queued.current?.abort();
@@ -276,18 +267,13 @@ export function ProfileSelection() {
       return;
     }
     shotRef.current = shot;
-    // a transition stopped before the page was reached (Back): the screen is usable again
-    shot.onEnd(() => {
-      if (phaseRef.current !== "choosing") return;
-      pending.current = null;
-      shotRef.current = null;
-      setChosen(null);
-      toPhase("idle");
-      holdLoops(root, null);
-      setScene("profiles");
+    // A single shot owns the activation, projection and aperture, including Back cancellation.
+    shot.onEnd(finish);
+    setSelection({ profile: p, shot });
+    shot.beat(500, () => {
+      setScene("morph");
+      go();
     });
-    // the press is on the compositor: React, history and scrolling can work underneath it
-    shot.beat(360, go);
   };
 
   const dismiss = () => {
@@ -338,6 +324,15 @@ export function ProfileSelection() {
       data-lenis-prevent
       onKeyDown={onKeyDown}
     >
+      {((!reduce && open && !openingVisible) || selection) && (
+        <CinematicProfileTransition
+          profile={selection?.profile.id}
+          title={selection?.profile.name}
+          destination={selection?.profile.start}
+          shot={selection?.shot}
+          destinationReady={phase === "revealing"}
+        />
+      )}
       {/* cinematic backdrop: crimson stage light, a slow drifting glow, one tint per profile (hover), grain */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
         <canvas className="pg-mist" />

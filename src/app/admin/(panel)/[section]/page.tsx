@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import {
   AboutPage,
+  SpecialEpisodePage,
   CertificationsPage,
   ContactPage,
   EducationPage,
@@ -36,6 +37,7 @@ const SECTION_PAGES: Record<string, React.ComponentType> = {
   hero: HeroPage,
   navigation: NavigationPage,
   about: AboutPage,
+  "special-episode": SpecialEpisodePage,
   sections: SectionsPage,
   experience: ExperiencePage,
   education: EducationPage,

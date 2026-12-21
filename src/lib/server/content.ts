@@ -106,7 +106,10 @@ const v = (f: FieldDef, message: string) => `${f.label}: ${message}.`;
 /** Validates a create (every field, defaults filled) or an update (any subset of fields). */
 export function validate(def: ModuleDef, input: unknown, mode: "create" | "update"): Record<string, unknown> {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new HttpError(400, "Expected an object of field values.");
-  const shape = Object.fromEntries(def.fields.map((f) => [f.name, fieldSchema(f)]));
+  const shape = Object.fromEntries(def.fields.map((f) => {
+    const field = fieldSchema(f);
+    return [f.name, def.key === "episodes" && f.type === "number" ? field.refine(Number.isInteger, "Choose a whole percentage.") : field];
+  }));
   const schema = z.object(shape).strict();
   if (mode === "create") {
     const filled: Record<string, unknown> = {};

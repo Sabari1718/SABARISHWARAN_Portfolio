@@ -1,0 +1,108 @@
+.profile-theatre {
+  --screen-width: min(66vw, 116dvh);
+  --screen-ratio: 2.39;
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  isolation: isolate;
+  color: #f5f5f5;
+}
+.theatre-room, .theatre-light, .theatre-grid, .theatre-spill, .theatre-sweep {
+  position: absolute;
+  inset: 0;
+}
+.theatre-room { background: #000; }
+/* Three sets the drawing buffer size inline. Stretch the buffer to the full stage at every DPR. */
+.theatre-grid canvas { width: 100% !important; height: 100% !important; display: block; }
+body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
+.theatre-grid {
+  mask-image: radial-gradient(ellipse 78% 92%, black 45%, #000b 75%, #0004);
+}
+.theatre-spill {
+  background:
+    radial-gradient(ellipse 34% 12% at 50% 79%, #f5f5f51c, transparent 85%),
+    radial-gradient(ellipse 43% 18% at 50% 79%, #66000862, transparent 78%),
+    radial-gradient(ellipse 58% 39% at 50% 50%, #200003 27%, transparent 86%);
+}
+.theatre-screen {
+  position: relative;
+  container-type: inline-size;
+  width: var(--screen-width);
+  aspect-ratio: var(--screen-ratio);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 54% 92% at 50% 44%, #f5f5f51b, transparent 97%),
+    radial-gradient(ellipse at bottom center, #23090b 0%, #100607 55%, #060203 100%),
+    #000;
+  box-shadow:
+    0 0 0 3px #000, 0 0 30px #66000865, 0 12px 90px #6600084d,
+    inset 0 1px 0 #f5f5f53d, inset 0 -1px 0 #e5091473, inset 0 0 4cqw #0007;
+}
+.theatre-screen::before, .theatre-screen::after {
+  content: "";
+  position: absolute;
+  inset-inline: 3%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f5f5f582, transparent);
+}
+.theatre-screen::before { top: 0; }
+.theatre-screen::after { bottom: 0; }
+.theatre-type {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2.4cqw;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.theatre-label {
+  display: flex;
+  align-items: center;
+  gap: 1.7cqw;
+  color: #ff424a;
+  font: 700 max(9px, 1.55cqw)/1 var(--font-body);
+  letter-spacing: 0.44em;
+  text-indent: 0.44em;
+}
+.theatre-label::before, .theatre-label::after {
+  content: "";
+  width: 4.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e50914);
+}
+.theatre-label::after { transform: scaleX(-1); }
+.theatre-title {
+  line-height: 0.98;
+  font-size: 18cqw;
+  letter-spacing: 0.038em;
+  text-indent: 0.038em;
+  padding-top: 0.06em;
+  background: linear-gradient(#ddd8d8 0%, #f5f5f5 36%, #f5f5f5 68%, #ccbaba 100%);
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 2.8cqw #f5f5f520;
+}
+.theatre-sweep {
+  background: linear-gradient(112deg, transparent 34%, #f5f5f509 43%, #f5f5f51e 50%, transparent 61%);
+  mix-blend-mode: screen;
+}
+@media (max-aspect-ratio: 1/1) {
+  .profile-theatre { --screen-width: 88vw; --screen-ratio: 1.95; }
+  .theatre-label { font-size: 2.8cqw; gap: 3cqw; }
+  .theatre-type { gap: 4cqw; }
+  .theatre-title { font-size: 19cqw; }
+  .theatre-spill {
+    background:
+      radial-gradient(ellipse 54% 9% at 50% 68%, #f5f5f518, transparent 85%),
+      radial-gradient(ellipse 66% 15% at 50% 70%, #66000866, transparent 86%),
+      radial-gradient(ellipse 85% 25%, #200003 12%, transparent 94%);
+  }
+}

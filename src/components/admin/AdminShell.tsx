@@ -69,6 +69,7 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
       { href: "/admin/hero", label: "Hero", icon: Sparkles },
       { href: "/admin/navigation", label: "Navigation", icon: Menu },
       { href: "/admin/about", label: "About", icon: BookUser },
+      { href: "/admin/special-episode", label: "Special Episode", icon: Clapperboard },
       { href: "/admin/sections", label: "Section headings", icon: Heading },
     ],
   },

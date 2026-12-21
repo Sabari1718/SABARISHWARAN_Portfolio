@@ -131,14 +131,13 @@ export function playToProfiles({ opening, gate, button, swap, done }: PortalOpti
     .play(one(".so-far"), [{ scale: "1" }, { scale: "1.085" }], { at: 100, for: 710 })
     .play(one(".so-mist"), [{ scale: "1" }, { scale: "1.27" }], { at: 115, for: 605 })
     .play(one(".so-near"), [{ scale: "1", opacity: 1 }, { scale: "2.1", opacity: 0 }], { at: 110, for: 660 })
-    .play(one(".so-name-layer"), [{ scale: "1" }, { scale: "1.06" }], { at: 130, for: 390 })
-    .play(opening.querySelectorAll(".so-ch"), [
-      { opacity: 1 }, { opacity: 0, transform: "translateY(-10%)" },
-    ], { at: 230, for: 390, stagger: 6, ease: EASE.soft })
-    .play(opening.querySelectorAll(".so-credits,.so-label"), [
+    .play(one(".so-name-layer"), [
+      { scale: "1", opacity: 1 }, { scale: "1.06", opacity: 0, translate: "0 -2%" },
+    ], { at: 160, for: 465, ease: EASE.soft })
+    .play(one(".so-credits"), [
       { clipPath: "inset(0 0% 0 0%)", opacity: 1 }, { clipPath: "inset(0 50% 0 50%)", opacity: 0 },
     ], { at: 190, for: 315 })
-    .play(opening.querySelectorAll(".so-edge,.so-haze"), [{}, { opacity: 0 }], { at: 210, for: 190 });
+    .play(one(".so-portrait-glow"), [{}, { opacity: 0 }], { at: 210, for: 300 });
 
   const floor = shot.layer("cine-floor");
   const bc = centre(boxOf(button));

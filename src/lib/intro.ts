@@ -34,8 +34,6 @@ export const STAGE_KEY = "sabariStage";
 
 /** Length of the legacy CSS wordmark intro (kept for CinematicIntro.tsx). */
 export const INTRO_MS = 2900;
-/** Length of the series opening's automatic sequence (SeriesOpening.tsx master timeline); PLAY is fully in by then. */
-export const OPENING_SEQUENCE_MS = 3000;
 /**
  * html attribute set while PLAY crossfades the opening into the profile screen: the profile screen is already open
  * underneath and starts its entrance while the opening dissolves over it.

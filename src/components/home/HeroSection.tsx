@@ -4,7 +4,7 @@ import { Fragment, useRef, useState, type CSSProperties, type MouseEvent } from 
 import Link from "next/link";
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 import { Download, Play } from "lucide-react";
-import { HeroName, lettersDone } from "./hero/HeroName";
+import { HeroName, NAME_LETTERS_DONE as TITLE_DURATION, SHARED_TITLE_DURATION } from "./hero/HeroName";
 import { HeroPortrait } from "./hero/HeroPortrait";
 import { Magnetic } from "./hero/HeroBits";
 import { SocialIcon } from "@/components/ui/SocialIcon";
@@ -51,8 +51,8 @@ function HeroArtwork({ background }: { background: { src: string } | null }) {
 }
 
 /**
- * HOME — full-bleed cinematic billboard around Sabari's portrait. Character-by-character name reveal with a
- * red light sweep, then the two roles (split by a glowing red line), headline, description and actions rise in.
+ * HOME — full-bleed cinematic billboard around Sabari's portrait. The artwork unveils first,
+ * then the two roles, headline, description and actions rise in.
  * (The "experience · originals · Google Play · location" stats line was removed from the hero on request;
  * those facts still appear in About / Experience.) The portrait and the
  * atmosphere parallax on scroll. Starts once the series opening and the profile screen are out of the way.
@@ -82,7 +82,7 @@ export function HeroSection() {
   if (arrival === "flying" && !shared) setShared(true);
   if (!ready && shared) setShared(false);
   const lead = reduce ? 0 : shared ? 0.31 : 0.12;
-  const NAME_LETTERS_DONE = shared ? .9 : lettersDone(hero.name) + lead;
+  const NAME_LETTERS_DONE = (shared ? SHARED_TITLE_DURATION : TITLE_DURATION) + lead;
 
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -197,7 +197,7 @@ export function HeroSection() {
               ))}
             </motion.p>
           ) : null}
-          <HeroName ready={ready} reduce={reduce} name={hero.name} lead={lead} shared={shared} />
+          <HeroName ready={ready} reduce={reduce} lead={lead} shared={shared} />
 
           <motion.p
             variants={roles}

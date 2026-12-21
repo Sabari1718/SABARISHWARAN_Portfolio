@@ -24,6 +24,8 @@ export interface DraftRecords {
   navItems: Rec<M.NavigationItem>[];
   navSettings: Rec<M.NavigationSettings>;
   sections: Rec<M.SectionContent>[];
+  special: Rec<M.SpecialSection>;
+  episodes: Rec<M.SpecialEpisode>[];
   about: Rec<M.AboutContent>;
   aboutBlocks: Rec<M.AboutBlock>[];
   experience: Rec<M.Experience>[];
@@ -399,6 +401,7 @@ export interface SiteContent {
   hero: HeroContent;
   nav: NavContent;
   sections: Record<string, SectionCopy>;
+  special: DraftRecords["special"] & { curated?: boolean; cards: (DraftRecords["episodes"][number] & { poster: MediaImage | null; detail: MediaImage | null })[] };
   about: AboutContentData;
   experience: RoleContent[];
   education: EducationContent[];

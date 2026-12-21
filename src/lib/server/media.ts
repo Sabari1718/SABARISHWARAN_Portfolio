@@ -314,6 +314,8 @@ const USAGE_LABELS: Record<string, string> = {
   navLogos: "navigation logo",
   experienceLogos: "work experience logo",
   educationLogos: "education logo",
+  episodePosters: "episode poster",
+  episodeDetails: "episode detail photo",
   educationImages: "college photo",
   projectMedia: "project image",
   certificationImages: "certification image",

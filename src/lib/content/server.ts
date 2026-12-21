@@ -1,3 +1,4 @@
+import { withSpecial } from "./special";
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -25,9 +26,9 @@ const seedContent = cache((): SiteContent => assemble(seedRecords(), resolveSeed
 const readPublished = unstable_cache(
   async (): Promise<SiteContent | null> => {
     const row = await db().publishedContent.findFirst({ orderBy: { version: "desc" }, select: { content: true } });
-    return row ? (row.content as unknown as SiteContent) : null;
+    return row ? withSpecial(row.content as unknown as SiteContent) : null;
   },
-  ["sabari-published-content"],
+  ["sabari-published-content", "special-episode-v2"],
   { tags: [CONTENT_TAG] },
 );
 

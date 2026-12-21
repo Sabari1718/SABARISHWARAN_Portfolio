@@ -1543,60 +1543,7 @@ html[data-intro] .wm-deferred .smile-draw {
 /* ============================================================
    03 · Hero
    ============================================================ */
-/* The name wordmark — shared by the hero name (.hero-title) and the opening name (.so-title) so both look
-   identical: Anton (heavy, tall, condensed caps) in Netflix red #E50914, lit slightly from above, a stepped
-   dark-red edge underneath for depth, a black drop shadow and a red glow. Shadows are in em, so they scale
-   with the text. Deliberately independent of --name-accent / the admin accent colour. */
-:root {
-  --wordmark-font: var(--font-display);
-  --wordmark-red: #e50914;
-  --wordmark-tracking: 0.02em;
-  --wordmark-fill: linear-gradient(180deg, #ff2630 0%, #f0101b 22%, #e50914 48%, #d0070f 80%, #a9050c 100%);
-  --wordmark-shadow:
-    0 0.012em 0 #8f0610,
-    0 0.024em 0 #6c040b,
-    0 0.036em 0 #460307,
-    0 0.06em 0.09em rgba(0, 0, 0, 0.85),
-    0 0 0.12em rgba(229, 9, 20, 0.5),
-    0 0 0.45em rgba(229, 9, 20, 0.24);
-}
-
-/* Hero name: sizes matched to the old Bebas widths, so the line keeps its footprint (Anton's caps are 0.86em
-   tall and "SABARISHWARAN S" is ~7.16em wide at this tracking). */
-.hero-title {
-  font-family: var(--wordmark-font);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: var(--wordmark-tracking);
-  font-kerning: normal;
-  text-rendering: optimizeLegibility;
-  /* the full name on one line at every width: phones scale it to the screen */
-  white-space: nowrap;
-  font-size: 12vw;
-}
-@media (min-width: 640px) {
-  .hero-title {
-    font-size: clamp(3.6rem, 10.4vw, 6.8rem);
-  }
-}
-@media (min-width: 1024px) {
-  .hero-title {
-    font-size: clamp(4.4rem, 6.72vw, 8rem);
-  }
-}
-.hero-title-letter,
-.so-letter {
-  background: var(--wordmark-fill);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-/* sits behind the letters (text-shadow would paint over a background-clip fill) */
-.hero-title-glow,
-.so-title-glow {
-  color: transparent;
-  text-shadow: var(--wordmark-shadow);
-}
+:root { --wordmark-red: #e50914; }
 
 /* Hero portrait (src/components/home/hero/HeroPortrait.tsx) — the real photo, graded into the red/black palette.
    .hero-portrait-img / -vignette are shared with the series opening. */
@@ -2254,10 +2201,7 @@ html[data-gate="leaving"] .profile-gate {
    Series opening — the title card (src/components/intro/SeriesOpening.tsx + PlayButton.tsx)
    Shown from first paint by html[data-opening] (boot script in src/lib/intro.ts).
    "intro" plays the sequence; "show" is the same screen already revealed (Back, reduced motion).
-   The stage lights up and the series label comes in by CSS from the first paint; then one GSAP master timeline:
-   SABARISHWARAN S turns up letter by letter (SplitText) into the exact centre → a short hold → the name rises
-   and shrinks while the portrait comes up from below → the titles → PLAY. The base styles are the final frame;
-   html[data-opening="intro"] only adds the starting states, which the timeline animates away (inline styles win).
+   The PORTFOLIO canvas hands off to the film, then the last frame rises above the photograph.
    ============================================================ */
 .series-opening {
   display: none;
@@ -2279,45 +2223,20 @@ html[data-opening] body {
     radial-gradient(90% 70% at 50% 46%, rgba(38, 4, 12, 0.55), transparent 78%);
 }
 
-/* the name: the hero's wordmark (Anton, Netflix red, lit from above, stepped depth, red glow; :root
-   --wordmark-* vars). The size fits 13 letters; --so-fit (set on the name group) scales longer names down. */
+/* Invisible measurements for the original PORTFOLIO particle cloud. */
 .so-title {
-  font-family: var(--wordmark-font);
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: min(calc(12.6vw * var(--so-fit, 1)), 21svh);
   line-height: 1;
-  letter-spacing: var(--wordmark-tracking);
+  letter-spacing: 0.02em;
   font-kerning: normal;
-  padding: 0.04em 0 0 var(--wordmark-tracking); /* the tracking adds space after the last letter: re-centre */
-}
-/* the mask the letters fall through (a clip-path the timeline sets, then lifts away) */
-.so-drop {
-  position: relative;
-  display: block;
-}
-@media (prefers-reduced-motion: reduce) {
-  .so-name-layer {
-    opacity: 0;
-  }
+  padding: 0.04em 0 0 0.02em;
 }
 .so-name,
 .so-ch {
   position: relative;
   display: inline-block;
-}
-
-.so-role-sep {
-  display: none;
-}
-@media (min-width: 640px) {
-  .so-role-sep {
-    display: block;
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    background: #ff253d;
-    box-shadow: 0 0 10px rgba(229, 9, 36, 0.9);
-  }
 }
 
 /* the photograph: shown as it is (no blur, no grade, nothing over the face); it melts into the dark at the
@@ -2338,12 +2257,6 @@ html[data-opening] body {
     linear-gradient(0deg, #000 var(--so-reveal), transparent calc(var(--so-reveal) + 30%));
   mask-composite: intersect;
 }
-@media (min-width: 768px) {
-  /* on the picture, inside the mask: the glow is drawn once, not again on every frame of the reveal */
-  .so-portrait-mask > * {
-    filter: drop-shadow(0 0 22px rgba(229, 9, 36, 0.22));
-  }
-}
 .so-portrait-glow {
   position: absolute;
   inset: 0 2% 26%;
@@ -2352,11 +2265,6 @@ html[data-opening] body {
   filter: blur(34px);
   pointer-events: none;
 }
-/* PLAY: the letters leave upwards through this edge (high enough that no glow is cut while they stand) */
-.series-opening[data-playing] .so-drop {
-  clip-path: inset(-0.3em -3em -1.4em -3em);
-}
-
 /* film grain: the still texture shifts a few times a second, as it does on film (opening only) */
 .series-opening .grain {
   overflow: hidden;
@@ -2717,7 +2625,7 @@ html[data-opening] body {
 }
 
 /* ---------- the timed title (first visit / replay): starting states, animated away by the timeline ---------- */
-/* stage 1 runs from the first paint, before any script: the light comes up, the label draws together */
+/* The stage light comes up from first paint. */
 html[data-opening="intro"] .so-ambient,
 html[data-opening="intro"] .so-glow {
   animation: so-fade 0.7s ease-out both;
@@ -2725,24 +2633,6 @@ html[data-opening="intro"] .so-glow {
 html[data-opening="intro"] .so-glow {
   animation-duration: 1s;
 }
-html[data-opening="intro"] .so-label {
-  animation: so-label 0.75s var(--ease-cinema) 0.1s both;
-}
-@keyframes so-label {
-  from {
-    opacity: 0;
-    letter-spacing: 0.7em;
-  }
-}
-html[data-opening="intro"] .so-role,
-html[data-opening="intro"] .so-role-sep {
-  visibility: hidden;
-}
-html[data-opening="intro"] .so-role:has(.so-rc) {
-  visibility: visible;
-}
-/* the name shows once it is split into letters and they are in their starting places */
-html[data-opening="intro"] .so-name,
 html[data-opening="intro"] .so-portrait-in,
 html[data-opening="intro"] .so-portrait-glow {
   visibility: hidden;
