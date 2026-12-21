@@ -52,10 +52,6 @@ export async function Footer() {
           <p className="mt-6 text-xs font-extrabold tracking-[0.28em] text-accent uppercase">TO BE CONTINUED...</p>
         </div>
       </div>
-      <div className="gutter flex flex-col gap-2 border-t border-white/[0.06] py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-        <p>{settings.copyrightText}</p>
-        {settings.footerCredit ? <p>{settings.footerCredit}</p> : null}
-      </div>
     </footer>
   );
 }
