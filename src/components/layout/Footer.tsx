@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import { FooterActions } from "./FooterActions";
 import { BrandLogo } from "@/components/ui/Logo";
+import { CineTitle } from "@/components/ui/CineTitle";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { isSectionLink } from "./nav-items";
 import { getSiteContent } from "@/lib/content/server";
@@ -82,6 +83,13 @@ export async function Footer() {
             {profile.location ? <li className="flex min-h-10 items-center text-muted">{profile.location}</li> : null}
           </ul>
         </div>
+      </div>
+      <div className="gutter border-t border-white/[0.06] py-10 text-center sm:py-14">
+        <CineTitle
+          text="YOU'VE SEEN MY JOURNEY. NOT MY LIMITS."
+          accent={["NOT", "MY", "LIMITS."]}
+          className="text-[clamp(2.8rem,9vw,6.5rem)] uppercase"
+        />
       </div>
       <div className="gutter flex flex-col gap-2 border-t border-white/[0.06] py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{settings.copyrightText}</p>
