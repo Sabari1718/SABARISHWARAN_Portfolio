@@ -168,10 +168,17 @@
 }
 
 @media (width < 1024px) {
-  #home { min-height: auto; --portrait: min(100vw, 52svh, 30rem); }
-  #home [data-testid="hero-portrait"] { top: var(--top-bar); width: var(--portrait); }
+  #home {
+    min-height: auto;
+    --portrait: min(96vw, clamp(16rem, 46dvh, 33.75rem));
+  }
+  #home .hero-portrait {
+    inset-block: var(--top-bar) auto;
+    left: 50%;
+    height: var(--portrait);
+  }
   #home > .gutter {
-    padding-top: calc(var(--top-bar) + var(--portrait) * 0.76);
+    padding-top: calc(var(--top-bar) + var(--portrait) * 0.94);
     padding-bottom: calc(var(--dock) + 1.25rem);
   }
   #home > .gutter > div { width: 100%; max-width: 36rem; margin-inline: auto; }
@@ -221,14 +228,16 @@
   #home :is([data-testid="cta-explore"],[data-testid="cta-resume"]) { width: 100%; }
 }
 @media (max-width: 380px) and (max-height: 680px) {
-  #home { --portrait: 42svh; }
   #home [data-testid="hero-headline"], #home [data-testid="hero-role"] { margin-top: 0.7rem; }
   #home [data-testid="hero-description"] { font-size: 0.875rem; line-height: 1.45; }
   #home [data-testid="hero-description"] + div { margin-top: 0.85rem; }
   #contact .mt-8 a { letter-spacing: 0.02em; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (width < 1024px) {
-  #home [data-testid="hero-portrait"] { left: auto; right: 0; width: 43vw; }
+  #home .hero-portrait {
+    left: 78%;
+    height: min(42vw, 100dvh - var(--top-bar) - env(safe-area-inset-bottom));
+  }
   #home > .gutter { padding-top: calc(var(--top-bar) + 1rem); }
   #home > .gutter > div { margin: 0; width: 55%; }
   #hero-title { max-width: 100%; }

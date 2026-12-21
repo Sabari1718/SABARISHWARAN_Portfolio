@@ -1545,61 +1545,66 @@ html[data-intro] .wm-deferred .smile-draw {
    ============================================================ */
 :root { --wordmark-red: #e50914; }
 
-/* Hero portrait (src/components/home/hero/HeroPortrait.tsx) — the real photo, graded into the red/black palette.
-   .hero-portrait-img / -vignette are shared with the series opening. */
-.hero-portrait-mask {
-  /* phones/tablets: a spotlight square that dissolves into black at the sides and bottom */
-  -webkit-mask-image:
-    linear-gradient(180deg, transparent 0%, #000 6%, #000 58%, transparent 97%),
-    linear-gradient(90deg, transparent 0%, #000 17%, #000 83%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(180deg, transparent 0%, #000 6%, #000 58%, transparent 97%),
-    linear-gradient(90deg, transparent 0%, #000 17%, #000 83%, transparent 100%);
-  mask-composite: intersect;
-}
-@media (min-width: 1024px) {
-  .hero-portrait-mask {
-    /* desktop: full-height panel, fading in from the text side and into the floor */
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 18%, #000 38%),
-      linear-gradient(0deg, transparent 0%, #000 26%);
-    mask-image:
-      linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 18%, #000 38%),
-      linear-gradient(0deg, transparent 0%, #000 26%);
-  }
-}
-@media (min-width: 1024px) {
-  #home .hero-portrait-mask {
-    mask-image:
-      linear-gradient(90deg, transparent, #000 38%, #000 78%, transparent),
-      linear-gradient(180deg, transparent, #000 6%, #000 72%, transparent);
-  }
-}
-.hero-portrait-img {
-  /* a gentle grade: natural skin tones, a touch of contrast; the red lives around the face, not on it */
-  filter: saturate(0.88) contrast(1.05) brightness(0.95);
-}
-/* sinks the daylight background so the figure carries the frame */
-.hero-portrait-vignette {
-  background:
-    radial-gradient(ellipse 40% 52% at 49% 40%, transparent 52%, rgba(10, 2, 4, 0.55) 78%, rgba(5, 5, 5, 0.85) 100%),
-    linear-gradient(180deg, rgba(40, 3, 9, 0.18), rgba(40, 3, 9, 0.38));
-}
-/* red rim light from the right and a warm key from above */
-.hero-portrait-rim {
-  mix-blend-mode: screen;
-  background:
-    linear-gradient(270deg, rgba(229, 9, 36, 0.42) 0%, rgba(229, 9, 36, 0.12) 22%, transparent 42%),
-    radial-gradient(42% 36% at 70% 14%, rgba(255, 37, 61, 0.22), transparent 70%);
+/* Home portrait. The outer square keeps the subject aligned as the artwork
+   and the copy move independently on scroll. */
+.hero-portrait {
+  inset-block: 4.25rem 1rem;
+  left: 74%;
+  height: clamp(28rem, min(46vw, 100% - 5.25rem), 56.25rem);
+  aspect-ratio: 1;
+  margin-block: auto;
+  translate: -50% 0;
 }
 .hero-portrait-glow {
   position: absolute;
-  inset: 4% 8% 12%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(229, 9, 36, 0.55), rgba(140, 6, 22, 0.25) 55%, transparent);
-  filter: blur(40px);
-  pointer-events: none;
+  inset: -6% -14% 0;
+  background:
+    radial-gradient(ellipse 38% 38% at 48% 32%, rgb(244 232 218 / 10%), transparent),
+    radial-gradient(ellipse 50% 44% at 50% 52%, rgb(150 0 12 / 34%), transparent);
+}
+.hero-portrait-mask {
+  overflow: hidden;
+  --portrait-edges: radial-gradient(ellipse 50% 50% at center, black 80%, transparent);
+  /* Overlapping ellipses keep the hair and shoulder line opaque while
+     feathering the empty corners of the poster into the backdrop. */
+  --poster-edges:
+    radial-gradient(ellipse 28% 31% at 51% 28%, black 76%, transparent),
+    radial-gradient(ellipse 50% 68% at 50% 68%, black 72%, transparent);
+  --outdoor-edges: url("/images/sabari-portrait-cutout.png");
+  -webkit-mask-image: var(--portrait-edges);
+  mask-image: var(--portrait-edges);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+/* Match SlotImage's optional phone source, including on orientation changes. */
+@media (min-width: 768px) {
+  .hero-portrait-mask[data-frame="poster"] {
+    --portrait-ratio: 16 / 9;
+    --portrait-edges: var(--poster-edges);
+    --portrait-light: brightness(1.05);
+  }
+  .hero-portrait-mask[data-frame="outdoor"] { --portrait-edges: var(--outdoor-edges); }
+}
+@media (width < 768px) {
+  .hero-portrait-mask[data-mobile-frame="poster"] {
+    --portrait-ratio: 16 / 9;
+    --portrait-edges: var(--poster-edges);
+    --portrait-light: brightness(1.05);
+  }
+  .hero-portrait-mask[data-mobile-frame="outdoor"] { --portrait-edges: var(--outdoor-edges); }
+}
+.hero-portrait-source {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  aspect-ratio: var(--portrait-ratio, 1);
+  --portrait-fade: linear-gradient(180deg, transparent, black 4% 70%, rgb(0 0 0 / 56%) 84%, transparent 99%);
+  -webkit-mask-image: var(--portrait-fade);
+  mask-image: var(--portrait-fade);
+}
+.hero-portrait-img {
+  filter: var(--portrait-light, none);
 }
 
 /* each headline word is a mask it rises out of (padding + negative margin: no glyph is ever cut, no layout change) */

@@ -169,8 +169,6 @@ export function HeroSection() {
         <HeroArtwork background={hero.background} />
       </motion.div>
 
-      <HeroPortrait ready={ready} reduce={reduce} y={portraitY} />
-
       {/* legibility: top + bottom on phones/tablets (the portrait fades itself out), left-to-right on desktop */}
       <div
         aria-hidden="true"
@@ -178,6 +176,8 @@ export function HeroSection() {
       />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-44 bg-gradient-to-t from-ink via-ink/70 to-transparent" />
       <div aria-hidden="true" className="grain pointer-events-none absolute inset-0 -z-10" />
+
+      <HeroPortrait ready={ready} reduce={reduce} y={portraitY} />
 
       <motion.div
         style={reduce ? undefined : { y: contentY, opacity: contentOpacity }}
