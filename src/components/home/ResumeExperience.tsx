@@ -11,6 +11,7 @@ import { StoryHeading } from "@/components/home/story/StoryHeading";
 import { StrengthShowcase } from "@/components/home/story/StrengthShowcase";
 import { StoryCertifications } from "@/components/home/story/StoryCertifications";
 import { getSiteContent } from "@/lib/content/server";
+import { parseHeadingSegments, serializeHeadingSegments } from "@/lib/content/text";
 import { accentWords } from "@/lib/content/text";
 import type { SectionCopy, SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ function statsOf({ profile, experience, projects }: SiteContent) {
 const emptyCopy: SectionCopy = { eyebrow: "", title: "", accent: "", subtitle: "", description: "" };
 const copyOf = (content: SiteContent) => (key: string) => content.sections[key] ?? emptyCopy;
 
-function Panel({ n, title, children, className, id }: { n: string; title: string; children: ReactNode; className?: string; id?: string }) {
+function Panel({ n, title, children, className, id }: { n: string; title: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
     <Reveal className={cn("rounded-xl bg-card/75 p-5 ring-1 ring-white/[0.07] backdrop-blur-sm ring-inset sm:p-7", className)}>
       <h3 id={id} className="flex items-baseline gap-3">
@@ -253,7 +254,19 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
       <div className="gutter pb-10 sm:pb-14">
         {/* ---------- summary + at a glance ---------- */}
         <div className="grid gap-4 lg:grid-cols-12">
-          <Panel n="01" title="Summary" className="lg:col-span-7">
+          <Panel
+            n="01"
+            title={parseHeadingSegments(
+              content.sections.summary?.title || "PROFESSIONAL SUMMARY",
+              content.sections.summary?.accent || serializeHeadingSegments([{ text: "PROFESSIONAL", color: "white" }, { text: "SUMMARY", color: "red" }]).accent,
+            ).map((seg, i) => (
+              <span key={i} className={seg.color === "red" ? "text-accent-2" : "text-white"}>
+                {i > 0 ? " " : null}
+                {seg.text}
+              </span>
+            ))}
+            className="lg:col-span-7"
+          >
             <p className="mt-2 text-[0.95rem] font-semibold text-white/90">
               {profile.name} · {profile.title}
             </p>

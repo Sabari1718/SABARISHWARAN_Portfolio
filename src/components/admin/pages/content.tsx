@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AtSign, Award, BookUser, Briefcase, Clapperboard, Gem, GraduationCap, Heading, Info, Menu, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules";
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
+import { SummaryHeadingCard } from "../SummaryHeadingCard";
 import type { ModuleFormState } from "../form";
 import { Badge, Card, PageHeader, SectionTitle } from "../ui";
 
@@ -38,6 +39,7 @@ export function ProfilePage() {
         Your photos are managed per place in <A href="/admin/images">Profile Images</A> — the hero, About, opening and profile-card photos are separate slots.
       </Hint>
       <SingletonEditor moduleKey="profile" />
+      <SummaryHeadingCard />
     </>
   );
 }
