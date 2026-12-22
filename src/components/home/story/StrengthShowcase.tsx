@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { useContent, useEvidence } from "@/lib/content/context";
+import { parseStrengthCard } from "@/lib/content/strengths";
 import type { ProjectContent, StrengthContent } from "@/lib/content/types";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { useTilt } from "@/lib/use-tilt";
@@ -692,10 +693,11 @@ const INTERACTIVE: Partial<Record<Kind, true>> = { api: true, state: true };
 function StrengthCard({ strength, index, live, flutterApps }: { strength: StrengthContent; index: number; live: boolean; flutterApps: ProjectContent[] }) {
   const kind = kindOf(strength.visual);
   const tilt = useTilt<HTMLElement>(2.4, 3.2);
-  const meaning = MEANING[kind];
-  const evidence = addsEvidence(meaning, strength.description) ? strength.description : "";
   const feature = kind === "app" || kind === "api";
   const visual = kind !== "other";
+  const card = parseStrengthCard(strength.title, strength.description, kind, strength.category, feature);
+  const badges = card.badges.length > 0 ? card.badges : kind === "app" ? flutterApps.map((p) => ({ id: p.slug, title: p.title, status: p.status })) : [];
+  const showSupporting = card.showSupporting && card.supportingDescription.trim().length > 0;
 
   return (
     <motion.li
@@ -719,23 +721,32 @@ function StrengthCard({ strength, index, live, flutterApps }: { strength: Streng
               {String(index + 1).padStart(2, "0")}
             </span>
             <span aria-hidden="true" className="h-px w-6 bg-white/20" />
-            {feature ? <span className="text-white/45">Core strength</span> : null}
+            {card.label ? <span className="text-white/45">{card.label}</span> : null}
           </p>
-          <h4 className={cn("font-display mt-2.5 text-balance text-white", feature ? "text-[1.45rem] leading-tight sm:text-[1.75rem]" : "text-[1.12rem] leading-snug")}>{strength.title}</h4>
-          {meaning ? <p className="mt-2 text-[0.9rem] leading-relaxed text-pretty text-white/70">{meaning}</p> : null}
-          {evidence ? (
+          <h4 className={cn("font-display mt-2.5 text-balance text-white", feature ? "text-[1.45rem] leading-tight sm:text-[1.75rem]" : "text-[1.12rem] leading-snug")}>
+            {card.headingSegments.length > 0
+              ? card.headingSegments.map((seg, i) => (
+                  <span key={i} className={seg.color === "red" ? "text-accent-2" : "text-white"}>
+                    {i > 0 ? " " : null}
+                    {seg.text}
+                  </span>
+                ))
+              : strength.title}
+          </h4>
+          {card.mainDescription ? <p className="mt-2 text-[0.9rem] leading-relaxed text-pretty text-white/70">{card.mainDescription}</p> : null}
+          {showSupporting ? (
             <p className="mt-2.5 flex gap-2 text-[0.82rem] leading-relaxed text-pretty text-muted">
               <BadgeCheck aria-hidden="true" className="mt-[0.15em] size-3.5 shrink-0 text-accent-2" />
               <span>
                 <span className="sr-only">In practice: </span>
-                {evidence}
+                {card.supportingDescription}
               </span>
             </p>
           ) : null}
-          {kind === "app" && flutterApps.length ? (
+          {badges.length > 0 ? (
             <ul aria-label="Flutter projects" className="mt-4 flex flex-wrap gap-1.5">
-              {flutterApps.map((p) => (
-                <li key={p.slug} className="wb-app" title={p.status}>
+              {badges.map((p) => (
+                <li key={p.id} className="wb-app" title={p.status}>
                   <span aria-hidden="true" className={cn("size-1.5 rounded-full", isLiveOnPlay(p.status) ? "bg-emerald-400" : "bg-amber-300")} />
                   {p.title}
                   <span className="sr-only"> ({p.status})</span>

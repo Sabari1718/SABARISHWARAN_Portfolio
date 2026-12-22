@@ -559,7 +559,7 @@ export const MODULES: Record<string, ModuleDef> = {
     duplicable: true,
     fields: [
       { name: "title", label: "Title", type: "text", required: true, max: 140 },
-      { name: "description", label: "Supporting line", type: "textarea", max: 600, wide: true, tokens: true },
+      { name: "description", label: "Card Content (Main & Supporting)", type: "textarea", max: 4000, wide: true, tokens: true },
       { name: "visual", label: "Animated picture", type: "select", options: STRENGTH_VISUALS, default: "" },
       { name: "category", label: "Category (optional)", type: "text", max: 60 },
       { name: "icon", label: "Icon (optional)", type: "text", max: 40 },
