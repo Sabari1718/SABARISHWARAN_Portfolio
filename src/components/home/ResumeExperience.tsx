@@ -136,8 +136,9 @@ export async function ResumeExperience() {
           <SectionHeader
             id="experience-heading"
             eyebrow={c.eyebrow}
-            title={c.title || "Work Experience"}
-            accent={accentWords(c.accent)}
+            title={c.title || "WORK EXPERIENCE"}
+            accent={accentWords(c.accent || "EXPERIENCE")}
+            segments={parseHeadingSegments(c.title || "WORK EXPERIENCE", c.accent || "EXPERIENCE")}
             className="[&_h2]:uppercase"
             description={c.description || undefined}
             aside={<ResumeButtons content={content} />}
