@@ -25,6 +25,53 @@ const roadbuddyPosterImage = {
 
 export const projects: Project[] = [
   {
+    slug: "va-groups-ecommerce",
+    title: "VA Groups – Electronics E-Commerce",
+    tagline: "Connected Web & Mobile Commerce",
+    category: "Flutter Application",
+    platform: "Mobile",
+    status: "In development",
+    summary:
+      "A Flutter-based electronics e-commerce application connected to an existing web platform, delivering synchronized product data and a seamless mobile shopping experience.",
+    overview:
+      "Developed a comprehensive Flutter mobile application for an existing electronics e-commerce platform. The application brings the web platform's shopping experience to mobile devices through integrated backend services, allowing product information and supported content updates made on the web platform to reflect in the mobile application. The project focuses on cross-platform development, dynamic data integration, responsive interfaces, and maintaining a consistent shopping experience across web and mobile platforms.",
+    problem:
+      "Transforming an existing electronics e-commerce web platform into a comprehensive mobile application while maintaining consistent functionality, data accuracy, and a mobile-friendly shopping experience.",
+    solution:
+      "Developed a Flutter-based mobile interface integrated with the existing platform's backend services, allowing supported product and content changes to reflect across the web and mobile experiences without maintaining separate static product data.",
+    features: [
+      "Electronics product catalogue",
+      "Dynamic category navigation",
+      "Product search and filtering",
+      "Product details",
+      "Shopping cart and wishlist",
+      "Order management",
+      "User authentication",
+      "Account and profile management",
+      "Notifications",
+      "Web and mobile data synchronization",
+      "Centralized product and content updates",
+      "Responsive Flutter UI",
+      "Backend API integration",
+    ],
+    development: [
+      "Flutter cross-platform mobile development",
+      "Dart programming",
+      "Integration with an existing e-commerce web platform",
+      "Dynamic backend-connected application data",
+      "Web-to-mobile content synchronization",
+      "Reusable mobile UI components",
+      "Scalable application architecture",
+      "Loading and error-state management",
+    ],
+    stack: ["Flutter", "Dart", "REST APIs", "Backend Integration", "Web-to-Mobile Integration"],
+    links: [{ label: "View Website", href: "https://circuitpoint.circuitpointcare.com/home", kind: "live" }],
+    collections: ["featured", "flutter"],
+    theme: { accent: "#e50914", from: "#2c060c", to: "#0b0b0f" },
+    art: { kind: "emblem", icon: "briefcase" },
+    gallery: [],
+  },
+  {
     slug: "roadbuddy",
     title: "RoadBuddy",
     tagline: "On-demand roadside assistance, one tap away.",
