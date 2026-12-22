@@ -41,6 +41,9 @@ export function ProjectsPage() {
   return (
     <>
       <PageHeader icon={<FolderKanban className="size-5" aria-hidden="true" />} title="Projects" description="Add, edit, and reorder your portfolio projects and their media." />
+      <div className="mb-5 rounded-xl bg-white/[0.03] px-4 py-3 text-[0.83rem] leading-relaxed text-white/70 ring-1 ring-white/[0.06] ring-inset">
+        To upload or replace a project&apos;s <strong className="text-white">Poster (art)</strong>, <strong className="text-white">Cover Banner (banner)</strong>, <strong className="text-white">Logo (logo)</strong>, or <strong className="text-white">Gallery Screenshots (gallery)</strong>, use <strong className="text-white">Project Media</strong> below and click <strong className="text-white">Publish</strong>.
+      </div>
       <div className="space-y-8">
         <div>
           <SectionTitle>Projects</SectionTitle>
