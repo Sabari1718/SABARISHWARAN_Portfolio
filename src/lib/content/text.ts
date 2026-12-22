@@ -78,6 +78,63 @@ export function accentWords(accent: string): string[] {
     .filter(Boolean);
 }
 
+export type HeadingColor = "white" | "red";
+export type HeadingSegment = { text: string; color: HeadingColor };
+
+/**
+ * Parses a heading + accent pair into ordered colored segments.
+ * Supports both JSON-encoded segments in `accent` and legacy plain-text `accent` strings.
+ */
+export function parseHeadingSegments(heading: string, accent?: string | null): HeadingSegment[] {
+  const rawAccent = (accent ?? "").trim();
+  if (rawAccent.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(rawAccent) as unknown;
+      if (Array.isArray(parsed)) {
+        const valid = parsed
+          .filter((item): item is { text: string; color?: unknown } => Boolean(item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string"))
+          .map((item) => ({
+            text: item.text,
+            color: (item.color === "red" ? "red" : "white") as HeadingColor,
+          }))
+          .filter((item) => item.text.trim().length > 0);
+        if (valid.length > 0) return valid;
+      }
+    } catch {
+      /* fall back to plain text parsing */
+    }
+  }
+
+  const text = (heading ?? "").trim();
+  if (!text) return [];
+  if (!rawAccent) return [{ text, color: "white" }];
+
+  const accentSet = new Set(accentWords(rawAccent));
+  const words = text.split(/\s+/);
+  const segments: HeadingSegment[] = [];
+  for (const w of words) {
+    const color: HeadingColor = accentSet.has(w) ? "red" : "white";
+    const last = segments[segments.length - 1];
+    if (last && last.color === color) {
+      last.text = `${last.text} ${w}`;
+    } else {
+      segments.push({ text: w, color });
+    }
+  }
+  return segments;
+}
+
+/** Serializes heading segments into `{ text, accent }` for backward-compatible storage. */
+export function serializeHeadingSegments(segments: HeadingSegment[]): { text: string; accent: string } {
+  const clean = segments
+    .map((s) => ({ text: s.text.trim(), color: (s.color === "red" ? "red" : "white") as HeadingColor }))
+    .filter((s) => s.text.length > 0);
+  return {
+    text: clean.map((s) => s.text).join(" "),
+    accent: clean.length > 0 ? JSON.stringify(clean) : "",
+  };
+}
+
 /** "About your project: <title>" e-mail link (project pages). */
 export function projectEnquiryHref(email: string, projectTitle: string): string {
   return mailto(email, `About your project: ${projectTitle}`);

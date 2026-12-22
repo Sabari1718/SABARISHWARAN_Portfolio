@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { isEmail, isMonth, isSafeColor, isSafeUrl, isSlug, type FieldDef, type ModuleDef } from "@/lib/admin/modules";
 import { ApiError } from "./api";
 import { FieldControl, type Values } from "./fields";
+import { HeadingEditor } from "./HeadingEditor";
 import type { MediaPreview } from "./media";
 import { cn } from "@/lib/utils";
 
@@ -158,24 +159,45 @@ export function ModuleFields({
   /** replaces the default `form.setField` (e.g. to fill a slug from the title) */
   onFieldChange?: (name: string, value: unknown) => void;
 }) {
+  const hasHeadingPair = def.fields.some((f) => f.name === "heading") && def.fields.some((f) => f.name === "headingAccent");
+  const hasTitlePair = def.fields.some((f) => f.name === "title") && def.fields.some((f) => f.name === "accent");
+  const skipAccent = hasHeadingPair ? "headingAccent" : hasTitlePair ? "accent" : null;
+  const headingField = hasHeadingPair ? "heading" : hasTitlePair ? "title" : null;
+
   return (
     <div className="grid gap-x-5 gap-y-5 md:grid-cols-2">
       {def.fields
-        .filter((f) => !hide.includes(f.name))
+        .filter((f) => !hide.includes(f.name) && f.name !== skipAccent)
         .map((f) => (
           <Fragment key={f.name}>
             {f.group ? <h3 className="border-t border-white/[0.06] pt-5 text-[0.7rem] font-extrabold tracking-[0.2em] text-white/45 uppercase first:border-t-0 first:pt-0 md:col-span-2">{f.group}</h3> : null}
-            <div data-field={f.name} className={cn("min-w-0", (f.wide || f.type === "media" || f.type === "list") && "md:col-span-2")}>
-              <FieldControl
-                field={f}
-                value={form.values[f.name]}
-                onChange={(v) => (onFieldChange ? onFieldChange(f.name, v) : form.setField(f.name, v))}
-                error={form.errors[f.name]}
-                preview={form.previews[f.name] ?? null}
-                onPreview={(p) => form.setPreviews((s) => ({ ...s, [f.name]: p }))}
-                disabled={disabledFixed && f.fixed}
-              />
-            </div>
+            {headingField && f.name === headingField ? (
+              <div data-field={f.name} className="min-w-0 md:col-span-2">
+                <HeadingEditor
+                  label={f.label}
+                  help={f.help}
+                  text={String(form.values[f.name] ?? "")}
+                  accent={String(form.values[skipAccent!] ?? "")}
+                  error={form.errors[f.name] || form.errors[skipAccent!]}
+                  onChange={(nextText, nextAccent) => {
+                    form.setField(f.name, nextText);
+                    form.setField(skipAccent!, nextAccent);
+                  }}
+                />
+              </div>
+            ) : (
+              <div data-field={f.name} className={cn("min-w-0", (f.wide || f.type === "media" || f.type === "list") && "md:col-span-2")}>
+                <FieldControl
+                  field={f}
+                  value={form.values[f.name]}
+                  onChange={(v) => (onFieldChange ? onFieldChange(f.name, v) : form.setField(f.name, v))}
+                  error={form.errors[f.name]}
+                  preview={form.previews[f.name] ?? null}
+                  onPreview={(p) => form.setPreviews((s) => ({ ...s, [f.name]: p }))}
+                  disabled={disabledFixed && f.fixed}
+                />
+              </div>
+            )}
           </Fragment>
         ))}
     </div>

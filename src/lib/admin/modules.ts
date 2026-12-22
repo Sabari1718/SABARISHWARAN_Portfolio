@@ -263,7 +263,7 @@ export const MODULES: Record<string, ModuleDef> = {
     primary: "heading",
     fields: [
       { name: "heading", label: "Heading", type: "text", required: true, max: 120, tokens: true },
-      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 60, help: "Words of the heading shown in crimson." },
+      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000, help: "Words of the heading shown in crimson." },
       { name: "name", label: "Name", type: "text", max: 80, help: "Empty = full name." },
       { name: "primaryDesignation", label: "Primary designation", type: "text", max: 80, help: "Empty = primary title." },
       { name: "secondaryDesignation", label: "Secondary designation", type: "text", max: 80, help: "Empty = secondary title." },
@@ -337,7 +337,7 @@ export const MODULES: Record<string, ModuleDef> = {
     fields: [
       { name: "eyebrow", label: "Eyebrow", type: "text", max: 60 },
       { name: "title", label: "Title", type: "text", required: true, max: 120, tokens: true },
-      { name: "accent", label: "Accent word(s)", type: "text", max: 60 },
+      { name: "accent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "subtitle", label: "Subtitle", type: "text", max: 120, tokens: true },
       { name: "description", label: "Description", type: "textarea", max: 600, wide: true, tokens: true },
     ],
@@ -382,7 +382,7 @@ export const MODULES: Record<string, ModuleDef> = {
     fields: [
       { name: "eyebrow", label: "Eyebrow", type: "text", max: 60 },
       { name: "heading", label: "Heading", type: "text", required: true, max: 80 },
-      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 60 },
+      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "intro", label: "Introduction", type: "textarea", max: 1200, wide: true, tokens: true },
       { name: "shortBio", label: "Short bio", type: "textarea", max: 1200, wide: true, tokens: true },
       { name: "detailedBio", label: "Detailed bio", type: "textarea", max: 4000, wide: true, tokens: true },
@@ -734,7 +734,7 @@ export const MODULES: Record<string, ModuleDef> = {
     fields: [
       { name: "eyebrow", label: "Eyebrow", type: "text", max: 60 },
       { name: "heading", label: "Heading", type: "text", required: true, max: 120 },
-      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 60 },
+      { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "description", label: "Description", type: "textarea", max: 600, wide: true, tokens: true },
       { name: "buttonText", label: "Button text", type: "text", required: true, max: 40 },
       { name: "emailSubject", label: "Email subject", type: "text", max: 160, tokens: true },

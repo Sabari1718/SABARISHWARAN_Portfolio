@@ -6,7 +6,7 @@ import { CineTitle } from "@/components/ui/CineTitle";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { CopyEmailButton } from "./CopyEmailButton";
 import { getSiteContent } from "@/lib/content/server";
-import { accentWords } from "@/lib/content/text";
+import { parseHeadingSegments } from "@/lib/content/text";
 
 type Channel = { key: string; label: string; value: string; href: string; icon: ReactNode; external?: boolean; download?: string };
 
@@ -63,7 +63,7 @@ export async function ContactSection() {
           <CineTitle
             id="contact-heading"
             text={contact.heading}
-            accent={accentWords(contact.headingAccent)}
+            segments={parseHeadingSegments(contact.heading, contact.headingAccent)}
             className="mt-4 text-[clamp(2.8rem,9vw,6.5rem)] uppercase"
           />
           <Reveal delay={0.15}>

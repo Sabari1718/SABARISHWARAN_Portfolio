@@ -5,7 +5,7 @@ import { Parallax } from "@/components/ui/Parallax";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { SmileCurve } from "@/components/ui/SmileCurve";
 import { getSiteContent } from "@/lib/content/server";
-import { accentWords } from "@/lib/content/text";
+import { parseHeadingSegments } from "@/lib/content/text";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
@@ -128,7 +128,7 @@ export async function AboutSection() {
               </p>
             </Reveal>
           ) : null}
-          <CineTitle id="about-heading" text={about.heading} accent={accentWords(about.headingAccent)} split="chars" className="text-[clamp(3.2rem,10vw,7rem)] uppercase" />
+          <CineTitle id="about-heading" text={about.heading} segments={parseHeadingSegments(about.heading, about.headingAccent)} split="chars" className="text-[clamp(3.2rem,10vw,7rem)] uppercase" />
 
           {about.intro ? (
             <Reveal delay={0.1}>

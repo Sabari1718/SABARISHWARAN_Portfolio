@@ -9,6 +9,7 @@ import { HeroPortrait } from "./hero/HeroPortrait";
 import { Magnetic } from "./hero/HeroBits";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { useContent } from "@/lib/content/context";
+import { parseHeadingSegments } from "@/lib/content/text";
 import { useOpeningVisible } from "@/lib/intro";
 import { usePortraitArrival } from "@/lib/cinema/arrival";
 import { heroToOpening } from "@/lib/cinema/to-opening";
@@ -65,7 +66,7 @@ function splitAccent(text: string, accent: string): [string, string, string] {
 
 export function HeroSection() {
   const { hero, resume, social, settings } = useContent();
-  const [headBefore, headAccent, headAfter] = splitAccent(hero.heading, hero.headingAccent);
+  const headingSegments = parseHeadingSegments(hero.heading, hero.headingAccent);
   const heroSocial = hero.showSocial ? social.filter((l) => l.showInHero) : [];
   const showResume = hero.showResume && resume.visible && Boolean(resume.url);
   const meta = [hero.experienceText, hero.location].filter(Boolean);
@@ -223,9 +224,12 @@ export function HeroSection() {
           </motion.p>
 
           <motion.p variants={headline} data-testid="hero-headline" className="font-display mt-6 text-[clamp(2rem,5.4vw,3.4rem)] leading-[0.95] tracking-[0.025em] text-white uppercase">
-            {maskedWords(headBefore)}
-            {headAccent ? <span className="text-accent-2">{maskedWords(headAccent)}</span> : null}
-            {maskedWords(headAfter)}
+            {headingSegments.map((seg, idx) => (
+              <span key={idx} className={seg.color === "red" ? "text-accent-2" : undefined}>
+                {idx > 0 ? " " : null}
+                {maskedWords(seg.text)}
+              </span>
+            ))}
           </motion.p>
 
           <motion.p variants={after(2)} data-testid="hero-description" className="mt-3.5 max-w-xl text-[0.98rem] leading-relaxed text-pretty text-muted sm:text-lg">
