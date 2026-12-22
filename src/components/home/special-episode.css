@@ -1,6 +1,5 @@
 #special-episode {
-  --color-accent-2: #e50914;
-  background: radial-gradient(ellipse at 45% 55%, #66000818, transparent 70%), #000;
+  background: radial-gradient(ellipse at 45% 55%, rgba(var(--brand-rgb),0.044), transparent 70%), #000;
 }
 #special-episode .episode-subtitle {
   color: #b3b3b3;
@@ -121,7 +120,7 @@
   overflow: hidden;
   border-radius: 1rem;
   background: var(--paper);
-  color: #fafafa;
+  color: var(--brand-white);
   box-shadow: 0 28px 90px #000a;
 }
 .episode-control {
@@ -138,7 +137,7 @@
   background: #080809e8;
   border: 1px solid #ffffff40;
 }
-.episode-control:hover { background: #660008; }
+.episode-control:hover { background: color-mix(in srgb, var(--brand-red) 45%, black); }
 .episode-scroll {
   isolation: isolate;
   overflow-y: auto;
@@ -158,7 +157,7 @@
   min-height: var(--art-height);
   isolation: isolate;
   overflow: hidden;
-  background: radial-gradient(ellipse at 56% 30%, #380b10, transparent 64%);
+  background: radial-gradient(ellipse at 56% 30%, color-mix(in srgb, var(--brand-red) 24%, black), transparent 64%);
 }
 .episode-photo {
   position: absolute;
@@ -202,7 +201,7 @@
   display: flex;
   align-items: center;
   gap: .8rem;
-  color: #ff3946;
+  color: var(--brand-red);
   font-size: .8rem;
   font-weight: 800;
   letter-spacing: .22em;
@@ -213,7 +212,7 @@
   content: "";
   width: 2rem;
   height: 2px;
-  background: #e50914;
+  background: var(--brand-red);
 }
 .episode-title-mask {
   font-size: clamp(3.5rem, 7.1vw, 5.75rem);
@@ -245,7 +244,7 @@
 .episode-closing {
   margin-top: 1.65rem;
   padding-left: 1.25rem;
-  border-left: 3px solid #e50914;
+  border-left: 3px solid var(--brand-red);
 }
 .episode-closing blockquote {
   color: white;

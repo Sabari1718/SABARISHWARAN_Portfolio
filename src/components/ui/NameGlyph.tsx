@@ -79,22 +79,22 @@ export function NameGlyph({ letter, ribbon = false }: { letter: Letter; ribbon?:
   if (char === " ") return null;
   const curve = (x: number) => 0.88 + 0.12 * (2 * (start + x) / total - 1) ** 2;
   return (
-    <svg viewBox={`-5 0 ${width} 100`} width="100%" height="100%" preserveAspectRatio="none" fill="#e50914" aria-hidden="true">
+    <svg viewBox={`-5 0 ${width} 100`} width="100%" height="100%" preserveAspectRatio="none" fill="var(--brand-red)" aria-hidden="true">
       {!glyph ? (
         <text x="0" y={ribbon ? 94 : 94 * curve(24)} fontSize="120" textLength="48" lengthAdjust="spacingAndGlyphs">{char}</text>
       ) : ribbon ? (
         <>
           <defs>
             <linearGradient id={id} x2="0" y2="1">
-              <stop stopColor="#650309" />
-              <stop offset=".24" stopColor="#b20710" />
-              <stop offset=".76" stopColor="#b20710" />
-              <stop offset="1" stopColor="#72030a" />
+              <stop stopColor="color-mix(in srgb, var(--brand-red) 44%, black)" />
+              <stop offset=".24" stopColor="color-mix(in srgb, var(--brand-red) 78%, black)" />
+              <stop offset=".76" stopColor="color-mix(in srgb, var(--brand-red) 78%, black)" />
+              <stop offset="1" stopColor="color-mix(in srgb, var(--brand-red) 50%, black)" />
             </linearGradient>
             <linearGradient id={id + "fold"}>
-              <stop stopColor="#610308" />
-              <stop offset=".5" stopColor="#b20710" />
-              <stop offset="1" stopColor="#72030a" />
+              <stop stopColor="color-mix(in srgb, var(--brand-red) 42%, black)" />
+              <stop offset=".5" stopColor="color-mix(in srgb, var(--brand-red) 78%, black)" />
+              <stop offset="1" stopColor="color-mix(in srgb, var(--brand-red) 50%, black)" />
             </linearGradient>
             <clipPath id={id + "back"}>
               <path d={glyph.back} />
@@ -103,7 +103,7 @@ export function NameGlyph({ letter, ribbon = false }: { letter: Letter; ribbon?:
           </defs>
           <path fill={`url(#${id})`} d={glyph.back} />
           {glyph.fold && <path fill={`url(#${id}fold)`} d={glyph.fold} />}
-          <g clipPath={`url(#${id}back)`} fill="none" stroke="#490006">
+          <g clipPath={`url(#${id}back)`} fill="none" stroke="color-mix(in srgb, var(--brand-red) 32%, black)">
             <path d={glyph.face} strokeWidth="11" opacity=".16" />
             <path d={glyph.face} strokeWidth="5" opacity=".38" />
           </g>

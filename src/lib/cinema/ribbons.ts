@@ -1,3 +1,4 @@
+import { palette, redLight } from "@/data/theme";
 import { Shot, isLite } from "./shot";
 
 // Feathered bands share a vanishing point. The near strips accelerate past
@@ -15,9 +16,9 @@ export function ribbons(shot: Shot, at: number, duration: number, reverse = fals
     const lane = side * (5 + 44 * depth);
     const wide = i % 3 === 0;
     const width = wide ? 14 + 16 * depth : 1 + depth * 5;
-    const color = wide ? "#660008" : "#E50914";
+    const intensity = wide ? 0.45 : 1;
     band.style.cssText = `position:absolute;top:-48%;height:196%;left:${50+lane}%;width:${width}vw;
-      background:linear-gradient(90deg,transparent,#20000366 16%,${color}99 45%,#ff1025 49%,${color}aa 51%,#66000844 69%,transparent);
+      background:linear-gradient(90deg,transparent,${redLight(0.055)} 16%,${redLight(0.6 * intensity)} 45%,${palette.red} 49%,${redLight(0.67 * intensity)} 51%,${redLight(0.12)} 69%,transparent);
       mask-image:${lite ? "none" : `linear-gradient(180deg,transparent 5%,black ${30+depth*26}%,transparent 96%)`};`;
     field.append(band);
     const pose = (x: number, y: number, tilt: number, z: number, scale: number) =>

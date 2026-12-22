@@ -34,10 +34,10 @@ export function SkillCategory({ category, index, selected, onSelect, buttonRef }
         <motion.span
           layoutId="skill-category-active"
           aria-hidden="true"
-          className="absolute inset-0 rounded-md bg-[linear-gradient(90deg,rgba(87,11,21,0.85),rgba(49,7,13,0.35))] ring-1 ring-accent/35 ring-inset"
+          className="absolute inset-0 rounded-md bg-[linear-gradient(90deg,rgba(var(--brand-rgb),0.323),rgba(var(--brand-rgb),0.075))] ring-1 ring-accent/35 ring-inset"
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
         >
-          <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_12px_rgba(229,9,36,0.95)] max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-0 max-lg:h-[3px] max-lg:w-auto" />
+          <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_12px_rgba(var(--brand-rgb),0.95)] max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-0 max-lg:h-[3px] max-lg:w-auto" />
         </motion.span>
       ) : null}
       <span className={cn("relative text-[0.7rem] font-bold tabular-nums", selected ? "text-accent-2" : "text-subtle")}>{String(index + 1).padStart(2, "0")}</span>

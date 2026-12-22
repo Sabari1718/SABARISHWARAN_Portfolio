@@ -9,12 +9,12 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 /** Glyph tile gradients cycle through the red palette so neighbouring cards differ. */
 const tiles = [
-  "linear-gradient(140deg,#FF253D,#7A0A14)",
-  "linear-gradient(140deg,#E50924,#31070D)",
-  "linear-gradient(140deg,#B10619,#151316)",
-  "linear-gradient(140deg,#FF4D6D,#570B15)",
-  "linear-gradient(140deg,#C81D2E,#24060C)",
-  "linear-gradient(140deg,#FF6B4A,#4A0610)",
+  "linear-gradient(140deg,var(--brand-red),color-mix(in srgb, var(--brand-red) 53%, black))",
+  "linear-gradient(140deg,var(--brand-red),var(--color-burgundy))",
+  "linear-gradient(140deg,var(--brand-red),#151316)",
+  "linear-gradient(140deg,var(--brand-red),var(--color-wine))",
+  "linear-gradient(140deg,var(--brand-red),color-mix(in srgb, var(--brand-red) 16%, black))",
+  "linear-gradient(140deg,var(--brand-red),color-mix(in srgb, var(--brand-red) 32%, black))",
 ];
 
 function evidenceLines(skillEvidence: EvidenceLookup, skill: string): string[] {
@@ -30,7 +30,7 @@ function evidenceLines(skillEvidence: EvidenceLookup, skill: string): string[] {
 }
 
 const cardClass =
-  "group relative overflow-hidden rounded-lg bg-card/85 p-4 ring-1 ring-white/[0.07] backdrop-blur-sm transition-[transform,box-shadow] duration-300 ring-inset hover:-translate-y-1 hover:shadow-[0_22px_44px_-24px_rgba(229,9,36,0.75)] sm:p-5";
+  "group relative overflow-hidden rounded-lg bg-card/85 p-4 ring-1 ring-white/[0.07] backdrop-blur-sm transition-[transform,box-shadow] duration-300 ring-inset hover:-translate-y-1 hover:shadow-[0_22px_44px_-24px_rgba(var(--brand-rgb),0.75)] sm:p-5";
 
 /**
  * One technology: monogram tile, name and real evidence (projects / roles) — no proficiency scores.

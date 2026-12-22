@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
+import { palette, redLight, redShade } from "@/data/theme";
 import { getPublishedSiteContent } from "@/lib/content/server";
 import { hasDatabase } from "@/lib/server/db";
 import { readMediaBytes } from "@/lib/server/media";
@@ -46,8 +47,8 @@ export default async function OpenGraphImage() {
           height: "100%",
           display: "flex",
           position: "relative",
-          background: "radial-gradient(80% 110% at 88% 18%, #570B15 0%, #1A060B 42%, #050505 74%)",
-          color: "white",
+          background: `radial-gradient(80% 110% at 88% 18%, ${redShade(0.38)} 0%, ${redShade(0.11)} 42%, #050505 74%)`,
+          color: palette.text,
           fontFamily: "Inter",
         }}
       >
@@ -60,7 +61,7 @@ export default async function OpenGraphImage() {
             width: 260,
             height: 900,
             transform: "rotate(24deg)",
-            background: "linear-gradient(180deg, rgba(255,37,61,0.35), rgba(255,37,61,0))",
+            background: `linear-gradient(180deg, ${redLight(0.35)}, ${redLight(0)})`,
             display: "flex",
           }}
         />
@@ -74,26 +75,17 @@ export default async function OpenGraphImage() {
                 fontFamily: "Bebas Neue",
                 letterSpacing: 2,
                 lineHeight: 1,
-                backgroundImage: "linear-gradient(180deg, #FF5566 0%, #E50924 55%, #A3061A 100%)",
-                backgroundClip: "text",
-                color: "transparent",
+                color: palette.red,
               }}
             >
               {wordmark}
             </div>
             <svg width="270" height="40" viewBox="0 0 300 48" style={{ position: "absolute", left: 2, bottom: 0 }}>
-              <defs>
-                <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="#8E0516" />
-                  <stop offset="0.55" stopColor="#E50924" />
-                  <stop offset="1" stopColor="#FF5566" />
-                </linearGradient>
-              </defs>
-              <path d="M6 14 Q150 42 294 6 Q150 66 6 14 Z" fill="url(#sw)" />
+              <path d="M6 14 Q150 42 294 6 Q150 66 6 14 Z" fill={palette.red} />
             </svg>
           </div>
-          <div style={{ display: "flex", alignItems: "center", marginTop: 46, fontSize: 22, letterSpacing: 7, color: "#FF253D", fontWeight: 700 }}>
-            <div style={{ display: "flex", width: 44, height: 2, background: "#E50924", marginRight: 18 }} />
+          <div style={{ display: "flex", alignItems: "center", marginTop: 46, fontSize: 22, letterSpacing: 7, color: palette.red, fontWeight: 700 }}>
+            <div style={{ display: "flex", width: 44, height: 2, background: palette.red, marginRight: 18 }} />
             DEVELOPER PORTFOLIO
           </div>
           <div style={{ marginTop: 14, fontSize: 112, fontFamily: "Bebas Neue", letterSpacing: 2, lineHeight: 0.95 }}>{profile.name.toUpperCase()}</div>

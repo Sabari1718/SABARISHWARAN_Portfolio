@@ -60,7 +60,7 @@ function Overview() {
         </div>
       </div>
       <div>
-        <h3 className="text-sm font-bold tracking-[0.16em] text-white/70 uppercase">What I do</h3>
+        <h3 className="text-sm font-bold tracking-[0.16em] text-white uppercase">What I do</h3>
         <ul className="mt-3 flex flex-wrap gap-2">
           {capabilities.map((c) => (
             <li key={c} className="rounded-full bg-white/[0.05] px-3.5 py-1.5 text-sm font-medium text-white/85 ring-1 ring-white/10 ring-inset">

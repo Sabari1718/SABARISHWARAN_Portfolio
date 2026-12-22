@@ -35,7 +35,7 @@ const embers = Array.from({ length: 14 }, (_, i) => {
  *  planet/floor artwork, HeroVisual.tsx, gave way to the real portrait). */
 function HeroArtwork({ background }: { background: { src: string } | null }) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(80%_70%_at_74%_36%,#2c0811_0%,#13050a_46%,#050505_82%)]">
+    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(80%_70%_at_74%_36%,color-mix(in_srgb,_var(--brand-red)_19%,_black)_0%,color-mix(in_srgb,_var(--brand-red)_8%,_black)_46%,#050505_82%)]">
       {background ? (
         // optional backdrop image (admin → Hero); the red atmosphere and embers stay on top of it
         // eslint-disable-next-line @next/next/no-img-element -- decorative, full-bleed
@@ -140,7 +140,7 @@ export function HeroSection() {
   const playsOpening = hero.ctaLink === "/#projects";
   const ctaText = /^explore my work$/i.test(hero.ctaText.trim()) ? "Play" : hero.ctaText;
   const ctaClass =
-    "group/cta inline-flex h-13 min-w-[14.6rem] items-center justify-center gap-2.5 rounded-md bg-accent px-6 text-[0.86rem] font-extrabold tracking-[0.1em] text-white uppercase shadow-[0_16px_40px_-14px_rgba(229,9,36,0.95)] transition-[background-color,box-shadow] duration-300 hover:bg-accent-2 hover:shadow-[0_20px_50px_-12px_rgba(255,37,61,1)] sm:min-w-[15.2rem] sm:px-7";
+    "group/cta inline-flex h-13 min-w-[14.6rem] items-center justify-center gap-2.5 rounded-md bg-accent px-6 text-[0.86rem] font-extrabold tracking-[0.1em] text-white uppercase shadow-[0_16px_40px_-14px_rgba(var(--brand-rgb),0.95)] transition-[background-color,box-shadow] duration-300 hover:bg-accent-2 hover:shadow-[0_20px_50px_-12px_rgba(var(--brand-rgb),1)] sm:min-w-[15.2rem] sm:px-7";
   const ctaInner = (
     <>
       <Play className="size-5 fill-current transition-transform duration-300 group-hover/cta:scale-110" aria-hidden="true" />
@@ -212,7 +212,7 @@ export function HeroSection() {
             <motion.span
               variants={sep}
               aria-hidden="true"
-              className="block h-[2px] w-9 origin-left rounded-full bg-gradient-to-r from-transparent via-accent-2 to-transparent shadow-[0_0_12px_rgba(229,9,36,0.95)] sm:h-[1.35em] sm:w-[2px] sm:origin-center sm:bg-gradient-to-b"
+              className="block h-[2px] w-9 origin-left rounded-full bg-gradient-to-r from-transparent via-accent-2 to-transparent shadow-[0_0_12px_rgba(var(--brand-rgb),0.95)] sm:h-[1.35em] sm:w-[2px] sm:origin-center sm:bg-gradient-to-b"
             />
             <span className="sr-only"> and </span>
             <motion.span variants={role} className="whitespace-nowrap">

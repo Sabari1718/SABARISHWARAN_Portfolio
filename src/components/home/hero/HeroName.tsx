@@ -1,12 +1,16 @@
 "use client";
 
 import { useId, useRef } from "react";
+import { redChannels } from "@/data/theme";
 import { CINE, gsap, useGSAP } from "@/lib/gsap";
 
 // Pixel coordinates of the cropped artwork. The black letters are part of the image.
 const WIDTH = 1346;
 const HEIGHT = 259;
 const BLOCK_X = 564;
+// The wordmark contains three inks. Red has a high R channel, white has both
+// R and G, and black has neither. Preserve the source alpha and edge coverage.
+const titleInks = redChannels.map(channel => `${channel / 255} ${1 - channel / 255} 0 0 0`).join(" ") + " 0 0 0 1 0";
 export const NAME_LETTERS_DONE = 1.22;
 export const SHARED_TITLE_DURATION = 0.78;
 
@@ -44,15 +48,23 @@ export function HeroName({ ready, reduce, lead = 0, shared = false }: Props) {
         <span className="sr-only">SABARISHWARAN</span>
         <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="hero-art block w-full origin-left">
           <defs>
+            <filter id={`${clip}-inks`} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+              <feComponentTransfer>
+                <feFuncR type="linear" slope="1.45" intercept="-0.055" />
+                <feFuncG type="linear" slope="1.28" intercept="-0.055" />
+              </feComponentTransfer>
+              <feColorMatrix type="matrix" values={titleInks} />
+            </filter>
             <clipPath id={clip}>
               <rect className="hero-ink" width="0" height={HEIGHT} />
             </clipPath>
           </defs>
-          <rect className="hero-block" x={BLOCK_X} width="0" height={HEIGHT} fill="#c50205" />
+          <rect className="hero-block" x={BLOCK_X} width="0" height={HEIGHT} fill="var(--brand-red)" />
           <image
             href="/cinema/sabarishwaran-home.webp"
             width={WIDTH}
             height={HEIGHT}
+            filter={`url(#${clip}-inks)`}
             clipPath={`url(#${clip})`}
           />
         </svg>

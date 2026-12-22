@@ -108,7 +108,7 @@ function NavLink({
         <motion.span
           layoutId="nav-glow"
           aria-hidden="true"
-          className="absolute inset-x-0 inset-y-1 rounded-md bg-[radial-gradient(60%_75%_at_50%_100%,rgba(229,9,36,0.3),transparent_75%)]"
+          className="absolute inset-x-0 inset-y-1 rounded-md bg-[radial-gradient(60%_75%_at_50%_100%,rgba(var(--brand-rgb),0.3),transparent_75%)]"
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
         />
       ) : null}
@@ -116,7 +116,7 @@ function NavLink({
         {item.label}
         {emphasised ? (
           <>
-            <span aria-hidden="true" data-testid="nav-emphasis" className="size-1.5 rounded-full bg-accent-2 shadow-[0_0_8px_rgba(255,37,61,0.95)]" />
+            <span aria-hidden="true" data-testid="nav-emphasis" className="size-1.5 rounded-full bg-accent-2 shadow-[0_0_8px_rgba(var(--brand-rgb),0.95)]" />
             <span className="sr-only">(suggested for your profile)</span>
           </>
         ) : null}
@@ -128,7 +128,7 @@ function NavLink({
           layoutId="nav-underline"
           aria-hidden="true"
           data-testid="nav-pill"
-          className="absolute inset-x-2 bottom-1.5 h-[2px] rounded-full bg-accent shadow-[0_0_12px_rgba(229,9,36,0.9)] xl:inset-x-3.5"
+          className="absolute inset-x-2 bottom-1.5 h-[2px] rounded-full bg-accent shadow-[0_0_12px_rgba(var(--brand-rgb),0.9)] xl:inset-x-3.5"
           transition={{ type: "spring", stiffness: 380, damping: 34 }}
         />
       ) : null}
@@ -183,7 +183,7 @@ function ResumeButton({ href, fileName, label }: { href: string; fileName: strin
       download={fileName}
       onPointerDown={onPointerDown}
       data-testid="nav-resume"
-      className="shimmer relative hidden h-10 items-center justify-center gap-2 overflow-hidden rounded-md bg-accent px-4 text-[0.8rem] font-extrabold tracking-[0.08em] text-white uppercase shadow-[0_8px_26px_-10px_rgba(229,9,36,0.9)] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent-2 active:scale-95 sm:inline-flex"
+      className="shimmer relative hidden h-10 items-center justify-center gap-2 overflow-hidden rounded-md bg-accent px-4 text-[0.8rem] font-extrabold tracking-[0.08em] text-white uppercase shadow-[0_8px_26px_-10px_rgba(var(--brand-rgb),0.9)] transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-accent-2 active:scale-95 sm:inline-flex"
     >
       <Download className="size-4" aria-hidden="true" />
       {label}
@@ -381,7 +381,7 @@ export function MainNavigation() {
           aria-hidden="true"
           data-testid="scroll-progress"
           style={{ scaleX: progress }}
-          className="absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-wine via-accent/80 to-accent-2 shadow-[0_1px_6px_rgba(229,9,20,0.35)]"
+          className="absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-wine via-accent/80 to-accent-2 shadow-[0_1px_6px_rgba(var(--brand-rgb),0.35)]"
         />
       </header>
 
@@ -418,7 +418,7 @@ export function MainNavigation() {
           >
             {/* a red edge of light along the panel's leading side */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/70 to-transparent" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_45%_at_100%_0%,rgba(87,11,21,0.55),transparent_70%)]" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_45%_at_100%_0%,rgba(var(--brand-rgb),0.209),transparent_70%)]" />
             <motion.ul
               className="gutter relative flex flex-col"
               initial="hidden"

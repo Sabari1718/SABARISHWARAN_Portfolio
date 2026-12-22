@@ -292,8 +292,8 @@ function ApiVisual({ live }: { live: boolean }) {
             </>
           ) : phase === "error" ? (
             <>
-              <X className="size-3.5 text-[#ff5a6b]" strokeWidth={3} />
-              <span className="text-[#ff8794]">{"fail" in c ? c.fail : ""}</span>
+              <X className="size-3.5 text-accent" strokeWidth={3} />
+              <span className="text-accent">{"fail" in c ? c.fail : ""}</span>
               <span className="text-white/45">· handled</span>
             </>
           ) : (

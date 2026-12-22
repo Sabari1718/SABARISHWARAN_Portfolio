@@ -1,3 +1,5 @@
+import { redChannels } from "@/data/theme";
+
 // A seamless density field shared by the background, the WebGL reveal and
 // the Canvas fallback. Generate once per opening, never in the frame loop.
 function densityField() {
@@ -41,9 +43,10 @@ export function paintMist(...layers: HTMLCanvasElement[]) {
       const x = (i >> 2) & 511, y = i >> 11;
       const u = x + (sample(x+offset,y) - 128) * .34;
       const v = Math.max(0, (sample(u, y + (sample(y,x+offset)-128)*.44)-69) / 115);
-      data[i] = 103 + 75*v;
-      data[i+1] = 12 + 43*v;
-      data[i+2] = 20 + 35*v;
+      const light = (103 + 75*v) / 255;
+      data[i] = redChannels[0] * light;
+      data[i+1] = redChannels[1] * light;
+      data[i+2] = redChannels[2] * light;
       data[i+3] = 255*v*v;
     }
     ctx.putImageData(pixels,0,0);

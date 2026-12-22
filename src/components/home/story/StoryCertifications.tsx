@@ -20,7 +20,7 @@ export function StoryCertifications({ items }: { items: CertificationContent[] }
         return (
           <li key={c.id}>
             <Reveal delay={Math.min(i * 0.05, 0.3)} className="h-full">
-              <article className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-card/75 ring-1 ring-white/[0.07] backdrop-blur-sm transition-[transform,box-shadow] duration-300 ring-inset hover:-translate-y-1 hover:shadow-[0_22px_44px_-24px_rgba(229,9,36,0.6)]">
+              <article className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-card/75 ring-1 ring-white/[0.07] backdrop-blur-sm transition-[transform,box-shadow] duration-300 ring-inset hover:-translate-y-1 hover:shadow-[0_22px_44px_-24px_rgba(var(--brand-rgb),0.6)]">
                 {c.image ? (
                   <div className="relative aspect-[16/9] overflow-hidden bg-black/40">
                     <Image

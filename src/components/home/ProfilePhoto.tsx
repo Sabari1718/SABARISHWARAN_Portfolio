@@ -37,7 +37,7 @@ export function ProfilePhoto() {
       <div className="animate-drift absolute top-[34%] left-1/2 aspect-square w-[44%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl" />
       {/* monogram */}
       <div className="absolute top-[34%] left-1/2 flex aspect-square w-[30%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent/30 bg-[#0b1526]">
-        <span className="text-[clamp(1.6rem,5vw,2.6rem)] font-extrabold tracking-[0.06em] text-white/90">SS</span>
+        <span className="text-[clamp(1.6rem,5vw,2.6rem)] font-extrabold tracking-[0.06em] text-white">SS</span>
       </div>
       {/* light sweep */}
       <div className="absolute -top-1/4 left-[55%] h-[150%] w-1/3 rotate-[20deg] bg-gradient-to-b from-white/[0.05] to-transparent blur-xl" />

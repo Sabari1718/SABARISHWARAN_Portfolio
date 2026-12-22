@@ -60,12 +60,12 @@ export async function AboutSection() {
   const initial = (profile.shortName || profile.name).charAt(0).toUpperCase();
   return (
     <section id="about" aria-labelledby="about-heading" data-testid="about" className="relative isolate overflow-hidden py-10 sm:py-14">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_50%_at_18%_35%,rgba(87,11,21,0.55),transparent_70%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_50%_at_18%_35%,rgba(var(--brand-rgb),0.209),transparent_70%)]" />
 
       <div className="gutter grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         {/* ---------- portrait ---------- */}
         <Reveal className="mx-auto w-full max-w-sm lg:sticky lg:top-24 lg:max-w-[24rem]">
-          <figure data-testid="about-photo" className="group relative overflow-hidden rounded-xl bg-card shadow-[0_40px_80px_-40px_rgba(229,9,36,0.55)] ring-1 ring-white/10">
+          <figure data-testid="about-photo" className="group relative overflow-hidden rounded-xl bg-card shadow-[0_40px_80px_-40px_rgba(var(--brand-rgb),0.55)] ring-1 ring-white/10">
             <div className="relative aspect-[4/5] overflow-hidden">
               {photo?.image ? (
                 <>
@@ -83,14 +83,14 @@ export async function AboutSection() {
                   {/* light red edge grade (keeps true skin tones on touch screens, where hover never lifts it) */}
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_30%,transparent_45%,rgba(87,11,21,0.55)_100%)] transition-opacity duration-700 group-hover:opacity-40"
+                    className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_30%,transparent_45%,rgba(var(--brand-rgb),0.209)_100%)] transition-opacity duration-700 group-hover:opacity-40"
                   />
-                  <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(170deg,rgba(229,9,36,0.16),transparent_55%)] mix-blend-soft-light" />
+                  <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(170deg,rgba(var(--brand-rgb),0.16),transparent_55%)] mix-blend-soft-light" />
                   {/* red rim light on the right edge */}
-                  <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(270deg,rgba(229,9,36,0.38)_0%,transparent_30%)] mix-blend-screen" />
+                  <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(270deg,rgba(var(--brand-rgb),0.38)_0%,transparent_30%)] mix-blend-screen" />
                 </>
               ) : (
-                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(70%_60%_at_50%_40%,#570b15,#151316_70%)]">
+                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(70%_60%_at_50%_40%,var(--color-wine),#151316_70%)]">
                   <span className="font-display text-[8rem] leading-none text-white">{initial}</span>
                   <SmileCurve variant="mark" draw={{ mode: "static" }} className="h-5 w-28" />
                 </div>
@@ -123,7 +123,7 @@ export async function AboutSection() {
           {about.eyebrow ? (
             <Reveal>
               <p className="mb-3 inline-flex items-center gap-3 text-[0.72rem] font-extrabold tracking-[0.3em] text-accent-2 uppercase">
-                <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(229,9,36,0.9)]" />
+                <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]" />
                 {about.eyebrow}
               </p>
             </Reveal>
@@ -162,7 +162,7 @@ export async function AboutSection() {
 
           {about.showContactCard && about.availabilityText ? (
             <Reveal className="mt-4">
-              <div className="flex flex-col gap-1 rounded-xl bg-[linear-gradient(100deg,rgba(87,11,21,0.7),rgba(21,19,22,0.9)_70%)] p-5 ring-1 ring-accent/25 ring-inset sm:p-6">
+              <div className="flex flex-col gap-1 rounded-xl bg-[linear-gradient(100deg,rgba(var(--brand-rgb),0.266),rgba(21,19,22,0.9)_70%)] p-5 ring-1 ring-accent/25 ring-inset sm:p-6">
                 <p className="text-[0.66rem] font-extrabold tracking-[0.22em] text-accent-2 uppercase">What&rsquo;s next</p>
                 <p className="text-[1.02rem] leading-relaxed text-white/90">{about.availabilityText}</p>
               </div>
@@ -186,7 +186,7 @@ export async function AboutSection() {
                         aria-hidden="true"
                         className={cn(
                           "hidden h-16 w-24 shrink-0 items-center justify-center rounded-md ring-1 ring-inset sm:flex",
-                          ep.current ? "bg-[linear-gradient(140deg,#e50924,#31070d)] ring-accent/40" : "bg-[linear-gradient(140deg,#2a0b11,#151316)] ring-white/10",
+                          ep.current ? "bg-[linear-gradient(140deg,var(--brand-red),var(--color-burgundy))] ring-accent/40" : "bg-[linear-gradient(140deg,color-mix(in_srgb,_var(--brand-red)_18%,_black),#151316)] ring-white/10",
                         )}
                       >
                         <Icon className="size-6 text-white/85" />

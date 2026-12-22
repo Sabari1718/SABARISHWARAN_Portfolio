@@ -82,13 +82,13 @@ export function SkillUniverse({ children }: { children?: ReactNode }) {
     <section id="skills" aria-labelledby="skills-heading" data-testid="skills" className={cn("relative isolate overflow-hidden pt-10 sm:pt-14", hasMore ? "pb-0" : "pb-10 sm:pb-14")}>
       {/* universe backdrop: nebula, stars, slow orbit rings */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(50%_45%_at_78%_45%,rgba(87,11,21,0.55),transparent_70%),radial-gradient(40%_35%_at_10%_90%,rgba(49,7,13,0.6),transparent_70%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(50%_45%_at_78%_45%,rgba(var(--brand-rgb),0.209),transparent_70%),radial-gradient(40%_35%_at_10%_90%,rgba(var(--brand-rgb),0.128),transparent_70%)]" />
         {stars.map((s, i) => (
           <span key={i} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} />
         ))}
         <div className="absolute top-1/2 left-[72%] aspect-square w-[min(70rem,140vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="animate-[spin_160s_linear_infinite] absolute inset-0 rounded-full border border-white/[0.05]">
-            <span className="absolute top-[14%] left-[14%] size-2 rounded-full bg-accent-2 shadow-[0_0_14px_rgba(255,37,61,0.9)]" />
+            <span className="absolute top-[14%] left-[14%] size-2 rounded-full bg-accent-2 shadow-[0_0_14px_rgba(var(--brand-rgb),0.9)]" />
           </div>
           <div className="animate-[spin_110s_linear_infinite_reverse] absolute inset-[16%] rounded-full border border-white/[0.06]">
             <span className="absolute right-[6%] bottom-[22%] size-1.5 rounded-full bg-white/70" />

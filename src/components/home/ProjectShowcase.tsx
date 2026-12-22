@@ -101,7 +101,7 @@ export function ProjectShowcase() {
 
   return (
     <section ref={sectionRef} id="projects" aria-labelledby="projects-heading" data-testid="projects" className="relative isolate overflow-hidden py-10 sm:py-14">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(87,11,21,0.5),transparent_70%),radial-gradient(45%_40%_at_95%_60%,rgba(49,7,13,0.6),transparent_70%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_12%_8%,rgba(var(--brand-rgb),0.19),transparent_70%),radial-gradient(45%_40%_at_95%_60%,rgba(var(--brand-rgb),0.128),transparent_70%)]" />
       <motion.p
         aria-hidden="true"
         style={reduce ? undefined : { x: ghostX }}
@@ -119,7 +119,7 @@ export function ProjectShowcase() {
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease }}
           >
-            <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(229,9,36,0.9)]" />
+            <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]" />
             {copy.eyebrow}
           </motion.p>
           <CineTitle id="projects-heading" text={copy.title} accent={accentWords(copy.accent)} split="chars" className="text-[clamp(3.1rem,10vw,7rem)] uppercase" />

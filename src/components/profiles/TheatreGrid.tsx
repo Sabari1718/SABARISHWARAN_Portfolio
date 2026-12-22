@@ -1,8 +1,11 @@
 import { createRoot, extend } from "@react-three/fiber";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
-import { DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, UnsignedByteType } from "three";
+import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, UnsignedByteType } from "three";
+import { palette } from "@/data/theme";
 
 extend({ Group, Mesh, PlaneGeometry, ShaderMaterial });
+
+const gridRed = new Color(palette.red);
 
 const vertexShader = `
   varying vec3 world;
@@ -37,7 +40,7 @@ const fragmentShader = `
     float glow = 0.034 * exp(-line * 0.48) + 0.21 * exp(-r * 0.31);
     float light = (0.32 * filament + 1.55 * core + glow) * fog * nearLight;
     light *= world.y > 0.0 ? 0.58 : 1.0;
-    vec3 color = vec3(0.78, 0.002, 0.006) * light;
+    vec3 color = vec3(${gridRed.r}, ${gridRed.g}, ${gridRed.b}) * light;
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }

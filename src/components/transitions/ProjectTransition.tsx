@@ -156,7 +156,7 @@ export function ProjectTransitionLayer() {
     >
       {current.kind === "open" && project ? (
         <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${project.theme.from} 0%, #0B0B0D 55%, #050505 85%)` }}>
-          <div className="absolute inset-0 bg-[radial-gradient(60%_70%_at_75%_40%,rgba(229,9,36,0.25),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(60%_70%_at_75%_40%,rgba(var(--brand-rgb),0.25),transparent_70%)]" />
           {/* the title card appears once the frame has (nearly) filled the screen, never half-clipped */}
           <div className="gutter absolute inset-x-0 bottom-[16svh] [animation:so-fade_0.45s_ease_0.42s_both]">
             <p className="flex items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.24em] text-accent-2 uppercase">
@@ -168,7 +168,7 @@ export function ProjectTransitionLayer() {
         </div>
       ) : (
         <div className="absolute inset-0 bg-black">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-accent-2 to-transparent shadow-[0_0_30px_6px_rgba(229,9,36,0.6)]" />
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-accent-2 to-transparent shadow-[0_0_30px_6px_rgba(var(--brand-rgb),0.6)]" />
           <p className="font-display absolute inset-0 flex items-center justify-center text-[clamp(3rem,10vw,7rem)] tracking-[0.02em] text-white/10 uppercase">
             Sabari Originals
           </p>

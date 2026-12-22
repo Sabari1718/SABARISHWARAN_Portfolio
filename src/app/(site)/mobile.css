@@ -22,7 +22,7 @@
     top: var(--top-bar);
     padding: clamp(0.75rem, 3dvh, 2rem) 0 calc(1rem + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
-    background: radial-gradient(ellipse at 0 0, #53081744, transparent 60%), #08080bee;
+    background: radial-gradient(ellipse at 0 0, rgba(var(--brand-rgb),0.101), transparent 60%), #08080bee;
     backdrop-filter: blur(18px) saturate(130%);
   }
   #mobile-menu > * { flex-shrink: 0; }
@@ -45,11 +45,11 @@
     animation: row-line 520ms ease-out;
   }
   .drawer-row[aria-current], .drawer-row:active {
-    background: linear-gradient(90deg, #d300202e, transparent);
-    box-shadow: inset 2px 0 #ed1028;
+    background: linear-gradient(90deg, rgba(var(--brand-rgb),0.173), transparent);
+    box-shadow: inset 2px 0 var(--brand-red);
     border-radius: 4px;
   }
-  .drawer-row[aria-current] > span:first-child { color: #ff5261; }
+  .drawer-row[aria-current] > span:first-child { color: var(--brand-red); }
   html[data-reduce-motion] .drawer-row::after { animation: none; }
   .drawer-actions { margin-top: clamp(1rem, 3dvh, 2rem); }
   .drawer-actions > :is(a, button) { height: auto; min-height: 44px; font-size: 0.8rem; padding: 0.5rem; }
@@ -195,8 +195,8 @@
     box-shadow: 0 6px 20px #0009;
   }
   #mobile-tabbar-root a { font-size: clamp(0.56rem, 2.4vw, 0.68rem); letter-spacing: 0.025em; min-height: 54px; }
-  #mobile-tabbar-root a[aria-current] { background: radial-gradient(ellipse at top, #e5091438, transparent 72%); }
-  #mobile-tabbar-root a[aria-current] svg { color: #ff4655; }
+  #mobile-tabbar-root a[aria-current] { background: radial-gradient(ellipse at top, rgba(var(--brand-rgb),0.22), transparent 72%); }
+  #mobile-tabbar-root a[aria-current] svg { color: var(--brand-red); }
   #mobile-tabbar-root a > span:last-child { transition: translate 220ms; }
   #mobile-tabbar-root a[aria-current] > span:last-child { translate: 0 -1px; }
   .contact-channels > div > a { grid-column: 2; }
@@ -254,7 +254,7 @@
     scale: 0.975;
     rotate: var(--tilt);
     transition: rotate 100ms, scale 100ms;
-    box-shadow: inset 0 0 0 1px #ff273c55;
+    box-shadow: inset 0 0 0 1px rgba(var(--brand-rgb),0.333);
   }
   #site-shell .poster-card[data-press] img { scale: 1.045; transition: scale 250ms; }
   #site-shell .poster-card[data-press] .poster-caption { opacity: 0; }

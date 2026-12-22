@@ -3,8 +3,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 
 export default function NotFound() {
   return (
-    <section className="gutter relative isolate flex min-h-[85svh] flex-col items-center justify-center overflow-hidden pt-24 text-center">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_50%_45%,rgba(229,9,36,0.2),transparent_70%)]" />
+    <section className="public-palette gutter relative isolate flex min-h-[85svh] flex-col items-center justify-center overflow-hidden pt-24 text-center">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_50%_45%,rgba(var(--brand-rgb),0.2),transparent_70%)]" />
       <span
         aria-hidden="true"
         className="font-display text-outline pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 text-[clamp(12rem,40vw,30rem)] leading-none select-none"

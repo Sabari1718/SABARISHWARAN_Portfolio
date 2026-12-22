@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LayoutGrid } from "lucide-react";
 import { GROUP_ICONS } from "./group-icons";
+import { uiAccent } from "@/data/theme";
 import { TechIcon, techColor } from "@/components/ui/TechIcon";
 import { useContent, useEvidence } from "@/lib/content/context";
 import { spotlightMove } from "@/lib/use-tilt";
@@ -20,7 +21,7 @@ function Satellite({ name, angle }: { name: string; angle: number }) {
   return (
     <span className="sk-sat" style={{ "--a": `${angle}deg` } as Vars}>
       <span className="sk-sat-pos">
-        <span className="sk-sat-chip" style={{ "--brand": techColor(name) ?? "#ff4f9a" } as Vars}>
+        <span className="sk-sat-chip" style={{ "--brand": techColor(name) ?? "var(--brand-red)" } as Vars}>
           <TechIcon name={name} size={18} />
         </span>
       </span>
@@ -75,7 +76,7 @@ export function SkillEcosystem() {
       id: c.id,
       label: c.title,
       icon: GROUP_ICONS[c.icon] ?? LayoutGrid,
-      tone: c.color || "#ff253d",
+      tone: uiAccent(c.color),
       blurb: c.tagline,
       skills: c.items,
     }));
@@ -124,7 +125,7 @@ export function SkillEcosystem() {
   const [active, setActive] = useState("all");
   const current = categories.find((c) => c.id === active);
   const filters = [
-    { id: "all", label: "All", icon: LayoutGrid, tone: "#ff253d", count: tiles.length },
+    { id: "all", label: "All", icon: LayoutGrid, tone: "var(--brand-red)", count: tiles.length },
     ...categories.map((c) => ({ id: c.id, label: c.label, icon: c.icon, tone: c.tone, count: c.skills.length })),
   ];
 

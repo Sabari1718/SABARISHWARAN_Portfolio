@@ -4,6 +4,7 @@ import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { spring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { profileTheme } from "@/data/theme";
 import { useContent } from "@/lib/content/context";
 import type { ViewerProfileContent } from "@/lib/content/types";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -61,7 +62,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
   const hot = useRef(false);
   const { nav } = useContent();
   const start = nav.items.find((n) => n.id === profile.start)?.label ?? "Home";
-  const { accent, accent2, tint, glow } = profile.theme;
+  const { accent, accent2, tint, glow } = profileTheme(profile.theme);
   const photo = Boolean(profile.image?.image);
 
   useGSAP(

@@ -299,7 +299,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                           selected ? "bg-white/[0.07] text-white" : "text-muted",
                         )}
                       >
-                        {selected ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_10px_rgba(229,9,36,0.8)]" /> : null}
+                        {selected ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_10px_rgba(var(--brand-rgb),0.8)]" /> : null}
                         {entry.project ? (
                           <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-md ring-1 ring-white/10">
                             <ProjectArt project={entry.project} sizes="64px" />

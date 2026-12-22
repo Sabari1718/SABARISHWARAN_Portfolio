@@ -46,7 +46,7 @@ export async function ContactSection() {
   return (
     <section id="contact" aria-labelledby="contact-heading" data-testid="contact" className="relative isolate overflow-hidden py-10 sm:py-14">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#050505_0%,#0b0b0d_60%,#050505_100%)]" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[75%] bg-[radial-gradient(55%_65%_at_50%_100%,rgba(229,9,36,0.32),rgba(87,11,21,0.25)_40%,transparent_72%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[75%] bg-[radial-gradient(55%_65%_at_50%_100%,rgba(var(--brand-rgb),0.32),rgba(var(--brand-rgb),0.095)_40%,transparent_72%)]" />
       <div aria-hidden="true" className="hero-flare absolute inset-x-[10%] bottom-[18%] -z-10 opacity-60" />
 
       <div className="gutter">
@@ -119,7 +119,7 @@ export async function ContactSection() {
                 href={c.href}
                 {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 {...(c.download ? { download: c.download } : {})}
-                className="group relative flex flex-col rounded-xl bg-card/80 p-5 ring-1 ring-white/[0.08] backdrop-blur-sm transition duration-300 ring-inset hover:-translate-y-1 hover:ring-accent/50 hover:shadow-[0_24px_48px_-26px_rgba(229,9,36,0.8)]"
+                className="group relative flex flex-col rounded-xl bg-card/80 p-5 ring-1 ring-white/[0.08] backdrop-blur-sm transition duration-300 ring-inset hover:-translate-y-1 hover:ring-accent/50 hover:shadow-[0_24px_48px_-26px_rgba(var(--brand-rgb),0.8)]"
               >
                 <span className="flex size-11 items-center justify-center rounded-md bg-white/[0.07] text-white transition-colors group-hover:bg-accent group-hover:text-white">
                   {c.icon}

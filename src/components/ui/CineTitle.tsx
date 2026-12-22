@@ -109,7 +109,7 @@ export function SectionHeader({ eyebrow, title, id, accent, description, classNa
           viewport={{ once: true }}
           transition={{ duration: 0.7, ease }}
         >
-          <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(229,9,36,0.9)]" />
+          <span aria-hidden="true" className="h-[2px] w-8 bg-accent shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]" />
           {eyebrow}
         </motion.p>
         <CineTitle id={id} text={title} accent={accent} split="chars" className="text-[clamp(3rem,9vw,6.5rem)]" />

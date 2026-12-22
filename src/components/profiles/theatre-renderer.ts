@@ -1,3 +1,4 @@
+import { palette } from "@/data/theme";
 import { isLite } from "@/lib/cinema/shot";
 
 type Grid = NonNullable<Awaited<ReturnType<typeof import("./TheatreGrid").createGrid>>>;
@@ -16,11 +17,11 @@ function drawFlat(ctx: CanvasRenderingContext2D, travel: number, pitch: number) 
     const edge = side * height / 2;
     const gradient = ctx.createLinearGradient(0, 0, 0, edge);
     gradient.addColorStop(0.28, "transparent");
-    gradient.addColorStop(1, "#e50914");
+    gradient.addColorStop(1, palette.red);
     ctx.globalAlpha = side < 0 ? 0.64 : 0.86;
     ctx.lineWidth = 1.24;
     ctx.strokeStyle = gradient;
-    ctx.fillStyle = "#e50914";
+    ctx.fillStyle = palette.red;
     ctx.beginPath();
     for (let i = -count * 4; i <= count * 4; i++) {
       ctx.moveTo(0, 0);

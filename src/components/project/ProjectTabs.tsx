@@ -46,7 +46,7 @@ export function ProjectTabs({ items }: { items: TabItem[] }) {
                 {isActive ? (
                   <motion.span
                     layoutId="project-tab"
-                    className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent shadow-[0_0_14px_rgba(229,9,36,0.8)]"
+                    className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent shadow-[0_0_14px_rgba(var(--brand-rgb),0.8)]"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 ) : null}

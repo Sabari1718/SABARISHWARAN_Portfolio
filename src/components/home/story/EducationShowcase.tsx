@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { animate, motion, useInView, useScroll, useSpring } from "framer-motion";
 import { Award, CalendarRange, GraduationCap, Hourglass, Landmark, MapPin } from "lucide-react";
 import { useContent } from "@/lib/content/context";
@@ -62,7 +62,6 @@ const yearOf = (ym: string, period: string, which: 0 | 1) => {
 /* ---------- the CGPA ring: fills to the score (out of 10) and counts up once it is on screen ---------- */
 
 function ScoreRing({ label, text, value, delay }: { label: string; text: string; value: number; delay: number }) {
-  const id = useId().replace(/:/g, "");
   const ref = useRef<HTMLDivElement>(null);
   const num = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -4% 0px" });
@@ -85,13 +84,6 @@ function ScoreRing({ label, text, value, delay }: { label: string; text: string;
   return (
     <div ref={ref} className="edx-ring" role="img" aria-label={`${label} ${text} out of 10`}>
       <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
-        <defs>
-          <linearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ff4256" />
-            <stop offset="0.55" stopColor="#ff8a96" />
-            <stop offset="1" stopColor="#ffffff" />
-          </linearGradient>
-        </defs>
         <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="7" />
         {/* tick marks: one per point of the 10-point scale */}
         {Array.from({ length: 10 }, (_, i) => (
@@ -102,7 +94,7 @@ function ScoreRing({ label, text, value, delay }: { label: string; text: string;
           cy="60"
           r="50"
           fill="none"
-          stroke={`url(#g-${id})`}
+          stroke="var(--brand-red)"
           strokeWidth="7"
           strokeLinecap="round"
           className="edx-ring-arc"

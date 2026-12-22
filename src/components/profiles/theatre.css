@@ -10,7 +10,7 @@
   opacity: 0;
   pointer-events: none;
   isolation: isolate;
-  color: #f5f5f5;
+  color: var(--brand-white);
 }
 .theatre-room, .theatre-light, .theatre-grid, .theatre-spill, .theatre-sweep {
   position: absolute;
@@ -25,9 +25,9 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
 }
 .theatre-spill {
   background:
-    radial-gradient(ellipse 34% 12% at 50% 79%, #f5f5f51c, transparent 85%),
-    radial-gradient(ellipse 43% 18% at 50% 79%, #66000862, transparent 78%),
-    radial-gradient(ellipse 58% 39% at 50% 50%, #200003 27%, transparent 86%);
+    radial-gradient(ellipse 34% 12% at 50% 79%, rgba(255,255,255,0.11), transparent 85%),
+    radial-gradient(ellipse 43% 18% at 50% 79%, rgba(var(--brand-rgb),0.178), transparent 78%),
+    radial-gradient(ellipse 58% 39% at 50% 50%, color-mix(in srgb, var(--brand-red) 14%, black) 27%, transparent 86%);
 }
 .theatre-screen {
   position: relative;
@@ -36,19 +36,19 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
   aspect-ratio: var(--screen-ratio);
   overflow: hidden;
   background:
-    radial-gradient(ellipse 54% 92% at 50% 44%, #f5f5f51b, transparent 97%),
-    radial-gradient(ellipse at bottom center, #23090b 0%, #100607 55%, #060203 100%),
+    radial-gradient(ellipse 54% 92% at 50% 44%, rgba(255,255,255,0.106), transparent 97%),
+    radial-gradient(ellipse at bottom center, color-mix(in srgb, var(--brand-red) 15%, black) 0%, #100607 55%, #060203 100%),
     #000;
   box-shadow:
-    0 0 0 3px #000, 0 0 30px #66000865, 0 12px 90px #6600084d,
-    inset 0 1px 0 #f5f5f53d, inset 0 -1px 0 #e5091473, inset 0 0 4cqw #0007;
+    0 0 0 3px #000, 0 0 30px rgba(var(--brand-rgb),0.184), 0 12px 90px rgba(var(--brand-rgb),0.14),
+    inset 0 1px 0 rgba(255,255,255,0.239), inset 0 -1px 0 rgba(var(--brand-rgb),0.451), inset 0 0 4cqw #0007;
 }
 .theatre-screen::before, .theatre-screen::after {
   content: "";
   position: absolute;
   inset-inline: 3%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #f5f5f582, transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.51), transparent);
 }
 .theatre-screen::before { top: 0; }
 .theatre-screen::after { bottom: 0; }
@@ -67,7 +67,7 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
   display: flex;
   align-items: center;
   gap: 1.7cqw;
-  color: #ff424a;
+  color: var(--brand-red);
   font: 700 max(9px, 1.55cqw)/1 var(--font-body);
   letter-spacing: 0.44em;
   text-indent: 0.44em;
@@ -76,7 +76,7 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
   content: "";
   width: 4.5cqw;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #e50914);
+  background: linear-gradient(90deg, transparent, var(--brand-red));
 }
 .theatre-label::after { transform: scaleX(-1); }
 .theatre-title {
@@ -85,13 +85,11 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
   letter-spacing: 0.038em;
   text-indent: 0.038em;
   padding-top: 0.06em;
-  background: linear-gradient(#ddd8d8 0%, #f5f5f5 36%, #f5f5f5 68%, #ccbaba 100%);
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 2.8cqw #f5f5f520;
+  color: var(--brand-white);
+  text-shadow: 0 0 2.8cqw rgba(255,255,255,0.125);
 }
 .theatre-sweep {
-  background: linear-gradient(112deg, transparent 34%, #f5f5f509 43%, #f5f5f51e 50%, transparent 61%);
+  background: linear-gradient(112deg, transparent 34%, rgba(255,255,255,0.035) 43%, rgba(255,255,255,0.118) 50%, transparent 61%);
   mix-blend-mode: screen;
 }
 @media (max-aspect-ratio: 1/1) {
@@ -101,8 +99,8 @@ body:has(.profile-theatre[data-profile-id]) .cursor-root { opacity: 0; }
   .theatre-title { font-size: 19cqw; }
   .theatre-spill {
     background:
-      radial-gradient(ellipse 54% 9% at 50% 68%, #f5f5f518, transparent 85%),
-      radial-gradient(ellipse 66% 15% at 50% 70%, #66000866, transparent 86%),
-      radial-gradient(ellipse 85% 25%, #200003 12%, transparent 94%);
+      radial-gradient(ellipse 54% 9% at 50% 68%, rgba(255,255,255,0.094), transparent 85%),
+      radial-gradient(ellipse 66% 15% at 50% 70%, rgba(var(--brand-rgb),0.185), transparent 86%),
+      radial-gradient(ellipse 85% 25%, color-mix(in srgb, var(--brand-red) 14%, black) 12%, transparent 94%);
   }
 }

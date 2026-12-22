@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { CinematicProfileTransition } from "./CinematicProfileTransition";
 import { ProfileCard } from "./ProfileCard";
 import { BrandLogo } from "@/components/ui/Logo";
+import { profileTheme } from "@/data/theme";
 import { useContent } from "@/lib/content/context";
 import type { ViewerProfileContent as ViewerProfile } from "@/lib/content/types";
 import { Shot, cancelShot, holdLoops, nudgeCursor, setScene } from "@/lib/cinema/shot";
@@ -343,7 +344,7 @@ export function ProfileSelection() {
               data-tint={p.id}
               className="pg-tint"
               // a pool of light behind the profile's own card (the cards are ~18vw apart on desktop), not a coloured screen
-              style={{ background: `radial-gradient(min(34rem, 85vw) min(30rem, 60vw) at calc(50% + ${i - (viewerProfiles.length - 1) / 2} * min(18vw, 18rem)) 62%, ${p.theme.glow}, transparent 72%)` }}
+              style={{ background: `radial-gradient(min(34rem, 85vw) min(30rem, 60vw) at calc(50% + ${i - (viewerProfiles.length - 1) / 2} * min(18vw, 18rem)) 62%, ${profileTheme(p.theme).glow}, transparent 72%)` }}
             />
           ))}
         </div>

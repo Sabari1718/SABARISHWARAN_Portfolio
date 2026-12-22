@@ -119,13 +119,13 @@ export function HeroVisual({ ready }: { ready: boolean }) {
       <svg viewBox="0 0 1000 1000" className="hv-svg">
         <defs>
           <radialGradient id="hv-halo" cx={CX} cy={CY - 60} r={560} gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#E50924" stopOpacity="0.26" />
-            <stop offset="0.55" stopColor="#570B15" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#570B15" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-red)" stopOpacity="0.26" />
+            <stop offset="0.55" stopColor="var(--color-wine)" stopOpacity="0.08" />
+            <stop offset="1" stopColor="var(--color-wine)" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hv-body" cx="0.38" cy="0.22" r="0.85">
-            <stop offset="0" stopColor="#3A0A12" />
-            <stop offset="0.42" stopColor="#170609" />
+            <stop offset="0" stopColor="color-mix(in srgb, var(--brand-red) 25%, black)" />
+            <stop offset="0.42" stopColor="color-mix(in srgb, var(--brand-red) 10%, black)" />
             <stop offset="1" stopColor="#050505" />
           </radialGradient>
           <linearGradient id="hv-shade" x1="0.2" y1="0.1" x2="0.8" y2="1">
@@ -133,15 +133,15 @@ export function HeroVisual({ ready }: { ready: boolean }) {
             <stop offset="1" stopColor="#050505" stopOpacity="0.85" />
           </linearGradient>
           <linearGradient id="hv-rim" x1={CX - R} y1={CY - R} x2={CX + R * 0.6} y2={CY + R * 0.4} gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#FFC7CD" />
-            <stop offset="0.35" stopColor="#E50924" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-red)" />
+            <stop offset="0.35" stopColor="var(--brand-red)" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </linearGradient>
           <radialGradient id="hv-atmo" cx={CX} cy={CY} r={R + 60} gradientUnits="userSpaceOnUse">
-            <stop offset={(R - 6) / (R + 60)} stopColor="#E50924" stopOpacity="0" />
-            <stop offset={(R + 2) / (R + 60)} stopColor="#E50924" stopOpacity="0.42" />
-            <stop offset={(R + 22) / (R + 60)} stopColor="#E50924" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset={(R - 6) / (R + 60)} stopColor="var(--brand-red)" stopOpacity="0" />
+            <stop offset={(R + 2) / (R + 60)} stopColor="var(--brand-red)" stopOpacity="0.42" />
+            <stop offset={(R + 22) / (R + 60)} stopColor="var(--brand-red)" stopOpacity="0.08" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="hv-dir" x1={CX - R} y1={CY - R} x2={CX + R} y2={CY + R * 0.2} gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#fff" />
@@ -152,25 +152,25 @@ export function HeroVisual({ ready }: { ready: boolean }) {
             <rect width="1000" height="1000" fill="url(#hv-dir)" />
           </mask>
           <linearGradient id="hv-wire" x1={CX - R} y1={CY - R} x2={CX + R} y2={CY + R} gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#FF5A6B" stopOpacity="0.4" />
-            <stop offset="0.55" stopColor="#E50924" stopOpacity="0.12" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-red)" stopOpacity="0.4" />
+            <stop offset="0.55" stopColor="var(--brand-red)" stopOpacity="0.12" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="hv-orbit" x1={CX - 600} y1="0" x2={CX + 600} y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#E50924" stopOpacity="0" />
-            <stop offset="0.3" stopColor="#FF5A6B" />
-            <stop offset="0.7" stopColor="#E50924" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-red)" stopOpacity="0" />
+            <stop offset="0.3" stopColor="var(--brand-red)" />
+            <stop offset="0.7" stopColor="var(--brand-red)" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </linearGradient>
           <radialGradient id="hv-node" r="0.5">
-            <stop offset="0" stopColor="#FFEFF1" />
-            <stop offset="0.3" stopColor="#FF5A6B" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-white)" />
+            <stop offset="0.3" stopColor="var(--brand-red)" stopOpacity="0.9" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="hv-flare" r="0.5">
-            <stop offset="0" stopColor="#FFEFF1" stopOpacity="0.6" />
-            <stop offset="0.3" stopColor="#FF5A6B" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#E50924" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--brand-white)" stopOpacity="0.6" />
+            <stop offset="0.3" stopColor="var(--brand-red)" stopOpacity="0.22" />
+            <stop offset="1" stopColor="var(--brand-red)" stopOpacity="0" />
           </radialGradient>
           <clipPath id="hv-sphere">
             <circle cx={CX} cy={CY} r={R} />
@@ -193,7 +193,7 @@ export function HeroVisual({ ready }: { ready: boolean }) {
               cx={s.x}
               cy={s.y}
               r={s.r}
-              fill="#FFD6DB"
+              fill="var(--brand-red)"
               opacity={s.o}
               className={s.twinkle && animate ? "hv-twinkle" : undefined}
               style={s.twinkle ? { animationDelay: `${(i % 5) * 0.9}s` } : undefined}
@@ -246,11 +246,11 @@ export function HeroVisual({ ready }: { ready: boolean }) {
           <g fill="none" strokeLinecap="round">
             {arcs.map((a, i) => (
               <g key={i}>
-                <path d={arcPath(a)} stroke="#E50924" strokeOpacity="0.16" strokeWidth="1" />
+                <path d={arcPath(a)} stroke="var(--brand-red)" strokeOpacity="0.16" strokeWidth="1" />
                 <path
                   d={arcPath(a)}
                   pathLength={1}
-                  stroke="#FF8796"
+                  stroke="var(--brand-red)"
                   strokeWidth="1.6"
                   className={animate ? "hv-pulse" : undefined}
                   style={animate ? { animationDelay: `${a.delay}s` } : { opacity: 0 }}
@@ -259,13 +259,13 @@ export function HeroVisual({ ready }: { ready: boolean }) {
             ))}
             {surface.map((p, i) => (
               <g key={i}>
-                <circle cx={p.x} cy={p.y} r="2.4" fill="#FFC7CD" />
+                <circle cx={p.x} cy={p.y} r="2.4" fill="var(--brand-red)" />
                 <circle
                   cx={p.x}
                   cy={p.y}
                   r="9"
                   fill="none"
-                  stroke="#FF5A6B"
+                  stroke="var(--brand-red)"
                   strokeOpacity="0.5"
                   className={animate ? "hv-ping" : undefined}
                   style={animate ? { animationDelay: `${i * 0.8}s` } : { opacity: 0 }}
@@ -323,7 +323,7 @@ function Orbits({ animate }: { animate: boolean }) {
             return (
               <g key={ni} transform={animate ? undefined : `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
                 <circle r="11" fill="url(#hv-node)" />
-                <circle r="2.6" fill="#FFF6F7" />
+                <circle r="2.6" fill="var(--brand-white)" />
                 {animate ? (
                   <animateMotion dur={`${o.dur}s`} begin={`${-offset}s`} repeatCount="indefinite" path={ellipsePath(o.rx, o.ry)} />
                 ) : null}

@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { SlotImage } from "@/components/ui/SlotImage";
+import { profileTheme } from "@/data/theme";
 import type { ViewerProfileContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
@@ -54,21 +55,22 @@ export function ProfileAvatar({ profile, className, variant = "card", animated =
           style={{ transformOrigin: variant === "mini" ? "47% 30%" : "50% 30%" }}
         />
         {/* crimson grade: light from the top right, deep red floor */}
-        <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(80%_60%_at_85%_8%,rgba(255,51,72,0.32),transparent_70%)] mix-blend-screen" />
-        <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(58,7,16,0.55)_100%)]" />
+        <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(80%_60%_at_85%_8%,rgba(var(--brand-rgb),0.32),transparent_70%)] mix-blend-screen" />
+        <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(var(--brand-rgb),0.139)_100%)]" />
       </span>
     );
   }
 
   if (id !== "recruiter" && id !== "projects" && id !== "creative") {
+    const { accent2, tint } = profileTheme(profile.theme);
     // a profile without a picture or built-in artwork: its initial on its own colours
     return (
       <span
         aria-hidden="true"
         className={cn("relative flex items-center justify-center overflow-hidden", className)}
-        style={{ background: `radial-gradient(90% 70% at 30% 15%, ${profile.theme.accent2}55, transparent 70%), linear-gradient(160deg, ${profile.theme.tint}, #050505)` }}
+        style={{ background: `radial-gradient(90% 70% at 30% 15%, ${accent2}55, transparent 70%), linear-gradient(160deg, ${tint}, #050505)` }}
       >
-        <span className="font-display text-[clamp(1rem,40%,6rem)] leading-none text-white/85">{profile.name.slice(0, 1)}</span>
+        <span className="font-display text-[clamp(1rem,40%,6rem)] leading-none text-white">{profile.name.slice(0, 1)}</span>
       </span>
     );
   }

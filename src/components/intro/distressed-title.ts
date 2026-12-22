@@ -1,3 +1,4 @@
+import { redChannels, redLight } from "@/data/theme";
 import { smooth } from "./blood-droplet";
 
 // Preview.html source coordinates. The separate initial starts at x=1944.
@@ -28,9 +29,10 @@ export function prepareArtwork(image: HTMLImageElement) {
   for (let i = 0; i < p.length; i += 4) {
     const red = p[i];
     const ink = red - Math.min(p[i + 1], p[i + 2]);
-    p[i] = red * (0.62 + 0.16 * red / 255);
-    p[i + 1] *= 0.56;
-    p[i + 2] = p[i + 2] * 0.72 + ink * 0.046;
+    const intensity = red / 255;
+    p[i] = redChannels[0] * intensity;
+    p[i + 1] = redChannels[1] * intensity;
+    p[i + 2] = redChannels[2] * intensity;
     p[i + 3] = (ink - 4) * 3.1;
   }
   c.putImageData(pixels, 0, 0);
@@ -126,10 +128,10 @@ export function drawTitle(
     const radius = time < 7.3 ? 78 : 230;
     const light = vertical ? c.createLinearGradient(0, edge - radius, 0, edge + radius)
       : c.createLinearGradient(edge - radius, 330, edge + radius, 330 + radius * 0.44);
-    light.addColorStop(0, "#ff321100");
-    light.addColorStop(0.46, "#ff68421c");
-    light.addColorStop(0.53, "#ff9d642e");
-    light.addColorStop(1, "#ff321100");
+    light.addColorStop(0, redLight(0));
+    light.addColorStop(0.46, redLight(0.11));
+    light.addColorStop(0.53, redLight(0.18));
+    light.addColorStop(1, redLight(0));
     c.fillStyle = light;
     c.fillRect(a, top, span, bottom - top);
   }

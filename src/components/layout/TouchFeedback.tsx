@@ -33,7 +33,7 @@ export function TouchFeedback() {
       light.setAttribute("aria-hidden", "true");
       light.style.cssText = "position:fixed;pointer-events:none;inset:0 auto auto 0;z-index:55;overflow:hidden;display:none";
       const spot = document.createElement("div");
-      spot.style.cssText = "width:160px;height:160px;background:radial-gradient(circle,#ff173653,transparent 70%)";
+      spot.style.cssText = "width:160px;height:160px;background:radial-gradient(circle,rgba(var(--brand-rgb),0.325),transparent 70%)";
       light.append(spot);
       document.body.append(light);
 

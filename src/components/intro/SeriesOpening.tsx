@@ -348,7 +348,7 @@ export function SeriesOpening() {
             ) : null}
             <div className="so-ambient absolute inset-0" />
             <div className="so-glow absolute inset-0">
-              <div className="absolute top-[calc(54%-25svh)] left-[calc(50%-min(57.5vw,31rem))] h-[50svh] w-[min(115vw,62rem)] rounded-full bg-[radial-gradient(closest-side,rgba(229,9,36,0.3),rgba(110,8,22,0.18)_52%,transparent)] blur-2xl" />
+              <div className="absolute top-[calc(54%-25svh)] left-[calc(50%-min(57.5vw,31rem))] h-[50svh] w-[min(115vw,62rem)] rounded-full bg-[radial-gradient(closest-side,rgba(var(--brand-rgb),0.3),rgba(var(--brand-rgb),0.086)_52%,transparent)] blur-2xl" />
             </div>
             <canvas aria-hidden="true" className="so-mist" />
             <div className="so-near absolute inset-0">

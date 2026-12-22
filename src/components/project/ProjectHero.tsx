@@ -35,7 +35,7 @@ export function ProjectHero({ project }: { project: Project }) {
         className="absolute inset-0 -z-20"
         style={{ background: `linear-gradient(135deg, ${project.theme.from} 0%, #0B0B0D 52%, #050505 82%)` }}
       />
-      <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(60%_70%_at_78%_40%,rgba(229,9,36,0.22),transparent_70%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(60%_70%_at_78%_40%,rgba(var(--brand-rgb),0.22),transparent_70%)]" />
       <span
         aria-hidden="true"
         className="font-display text-outline pointer-events-none absolute bottom-[-0.14em] left-[-0.04em] -z-10 hidden text-[clamp(14rem,24vw,24rem)] leading-none opacity-40 select-none lg:block"
@@ -89,7 +89,7 @@ export function ProjectHero({ project }: { project: Project }) {
             <h1
               key="title"
               id="project-title"
-              className="font-display mt-3 text-[clamp(3.2rem,12vw,7.25rem)] leading-[0.88] tracking-[0.01em] text-balance text-white uppercase [text-shadow:0_6px_40px_rgba(229,9,36,0.35)]"
+              className="font-display mt-3 text-[clamp(3.2rem,12vw,7.25rem)] leading-[0.88] tracking-[0.01em] text-balance text-white uppercase [text-shadow:0_6px_40px_rgba(var(--brand-rgb),0.35)]"
             >
               {project.title}
             </h1>,

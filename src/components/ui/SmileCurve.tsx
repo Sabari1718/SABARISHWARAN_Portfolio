@@ -43,7 +43,6 @@ interface SmileCurveProps {
 export function SmileCurve({ variant = "mark", draw = { mode: "intro" }, className }: SmileCurveProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const s = shapes[variant];
-  const gradId = `smile-g-${id}`;
   const maskId = `smile-m-${id}`;
   const [, , w, h] = s.viewBox.split(" ").map(Number);
 
@@ -59,11 +58,6 @@ export function SmileCurve({ variant = "mark", draw = { mode: "intro" }, classNa
   return (
     <svg aria-hidden="true" viewBox={s.viewBox} preserveAspectRatio="none" fill="none" className={cn("overflow-visible", className)}>
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2={w} y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8E0516" />
-          <stop offset="0.55" stopColor="#E50924" />
-          <stop offset="1" stopColor="#FF5566" />
-        </linearGradient>
         <mask id={maskId} maskUnits="userSpaceOnUse" x={-20} y={-40} width={w + 40} height={h + 80}>
           <path
             d={s.guide}
@@ -79,8 +73,8 @@ export function SmileCurve({ variant = "mark", draw = { mode: "intro" }, classNa
       <g mask={`url(#${maskId})`}>
         <path
           d={s.fill}
-          fill={`url(#${gradId})`}
-          stroke={`url(#${gradId})`}
+          fill="var(--brand-red)"
+          stroke="var(--brand-red)"
           strokeWidth={1.4}
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"

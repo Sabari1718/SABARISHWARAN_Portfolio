@@ -56,7 +56,7 @@ function Stage({ id, label, testId, children, nested = false }: { id: string; la
       <div
         aria-hidden="true"
         className={cn(
-          "absolute top-0 right-0 -z-10 h-[70%] w-[60%] bg-[radial-gradient(60%_60%_at_80%_20%,rgba(87,11,21,0.45),transparent_70%)]",
+          "absolute top-0 right-0 -z-10 h-[70%] w-[60%] bg-[radial-gradient(60%_60%_at_80%_20%,rgba(var(--brand-rgb),0.171),transparent_70%)]",
           nested && "[mask-image:linear-gradient(180deg,transparent,black_30%)]",
         )}
       />
@@ -298,17 +298,17 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
 
           <Reveal delay={0.08} className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
             {stats.map((s) => (
-              <div key={s.label} className="relative overflow-hidden rounded-xl bg-[linear-gradient(150deg,rgba(87,11,21,0.55),rgba(21,19,22,0.9)_60%)] p-5 ring-1 ring-white/[0.07] ring-inset">
+              <div key={s.label} className="relative overflow-hidden rounded-xl bg-[linear-gradient(150deg,rgba(var(--brand-rgb),0.209),rgba(21,19,22,0.9)_60%)] p-5 ring-1 ring-white/[0.07] ring-inset">
                 <p className="font-display text-[3.4rem] leading-none text-white">{s.value}</p>
                 <p className="mt-2 text-[0.8rem] leading-snug font-semibold text-muted">{s.label}</p>
-                <span aria-hidden="true" className="absolute top-4 right-4 size-1.5 rounded-full bg-accent-2 shadow-[0_0_10px_rgba(255,37,61,0.9)]" />
+                <span aria-hidden="true" className="absolute top-4 right-4 size-1.5 rounded-full bg-accent-2 shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]" />
               </div>
             ))}
           </Reveal>
         </div>
 
         {/* ---------- resume CTA ---------- */}
-        <Reveal className="mt-4 flex flex-col gap-4 rounded-xl bg-[linear-gradient(100deg,#570b15,#31070d_45%,#151316)] p-6 ring-1 ring-accent/25 ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <Reveal className="mt-4 flex flex-col gap-4 rounded-xl bg-[linear-gradient(100deg,var(--color-wine),var(--color-burgundy)_45%,#151316)] p-6 ring-1 ring-accent/25 ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
             <p className="font-display text-[2.2rem] leading-none tracking-[0.02em] text-white uppercase">{cta.title}</p>
             {cta.description ? <p className="mt-2 text-sm text-muted">{cta.description}</p> : null}
