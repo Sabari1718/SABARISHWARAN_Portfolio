@@ -1,18 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Rocket, RotateCcw, Save } from "lucide-react";
+import { Eye, Rocket, RotateCcw, Save } from "lucide-react";
 import { useAdmin } from "./AdminProvider";
 import { api } from "./api";
+import { HeadingEditor } from "./HeadingEditor";
 import { Button, Card, SectionTitle, inputClass } from "./ui";
+import { serializeHeadingSegments } from "@/lib/content/text";
 
-const DEFAULT_TITLE = "THE STORY SO FAR";
+const DEFAULT_EYEBROW = "MY JOURNEY";
+const DEFAULT_HEADING = serializeHeadingSegments([
+  { text: "THE STORY", color: "white" },
+  { text: "SO FAR", color: "red" },
+]);
 const DEFAULT_SUBTITLE = "My journey from academic foundations to professional software development.";
 
 export function StorySoFarSettings() {
   const { toast, fail } = useAdmin();
-  const [saved, setSaved] = useState({ title: DEFAULT_TITLE, subtitle: DEFAULT_SUBTITLE });
-  const [title, setTitle] = useState(DEFAULT_TITLE);
+  const [saved, setSaved] = useState({
+    eyebrow: DEFAULT_EYEBROW,
+    title: DEFAULT_HEADING.text,
+    accent: DEFAULT_HEADING.accent,
+    subtitle: DEFAULT_SUBTITLE,
+  });
+  const [eyebrow, setEyebrow] = useState(DEFAULT_EYEBROW);
+  const [title, setTitle] = useState(DEFAULT_HEADING.text);
+  const [accent, setAccent] = useState(DEFAULT_HEADING.accent);
   const [subtitle, setSubtitle] = useState(DEFAULT_SUBTITLE);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -21,18 +34,22 @@ export function StorySoFarSettings() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api<{ items?: { key: string; title: string; subtitle: string }[] }>(
+      const res = await api<{ items?: { key: string; eyebrow: string; title: string; accent: string; subtitle: string }[] }>(
         "GET",
         "/api/admin/content/sections",
       );
       const row = res.items?.find((s) => s.key === "story-so-far");
       if (row) {
         const next = {
-          title: row.title || DEFAULT_TITLE,
+          eyebrow: row.eyebrow || DEFAULT_EYEBROW,
+          title: row.title || DEFAULT_HEADING.text,
+          accent: row.accent || DEFAULT_HEADING.accent,
           subtitle: row.subtitle || DEFAULT_SUBTITLE,
         };
         setSaved(next);
+        setEyebrow(next.eyebrow);
         setTitle(next.title);
+        setAccent(next.accent);
         setSubtitle(next.subtitle);
       }
     } catch {
@@ -46,13 +63,14 @@ export function StorySoFarSettings() {
     void load();
   }, [load]);
 
-  const dirty = title !== saved.title || subtitle !== saved.subtitle;
+  const dirty =
+    eyebrow !== saved.eyebrow || title !== saved.title || accent !== saved.accent || subtitle !== saved.subtitle;
 
   async function saveDraft() {
     setSaving(true);
     try {
-      await api("PUT", "/api/admin/content/sections/story-so-far", { title, subtitle });
-      setSaved({ title, subtitle });
+      await api("PUT", "/api/admin/content/sections/story-so-far", { eyebrow, title, accent, subtitle });
+      setSaved({ eyebrow, title, accent, subtitle });
       toast({ tone: "success", title: "Story So Far settings saved as draft" });
     } catch (e) {
       fail("Failed to save Story So Far settings", e);
@@ -65,8 +83,8 @@ export function StorySoFarSettings() {
     setPublishing(true);
     try {
       if (dirty) {
-        await api("PUT", "/api/admin/content/sections/story-so-far", { title, subtitle });
-        setSaved({ title, subtitle });
+        await api("PUT", "/api/admin/content/sections/story-so-far", { eyebrow, title, accent, subtitle });
+        setSaved({ eyebrow, title, accent, subtitle });
       }
       await api("POST", "/api/admin/publish", { note: "Updated The Story So Far settings" });
       toast({ tone: "success", title: "Published to live site!" });
@@ -84,18 +102,47 @@ export function StorySoFarSettings() {
       <SectionTitle>The Story So Far</SectionTitle>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-white/80">Timeline title</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+          <label className="mb-1.5 block text-xs font-semibold text-white/80">Section label</label>
+          <input type="text" value={eyebrow} onChange={(e) => setEyebrow(e.target.value)} className={inputClass} />
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-white/80">Timeline subtitle</label>
           <input type="text" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={inputClass} />
         </div>
       </div>
+      <HeadingEditor
+        label="Timeline heading"
+        help="Configure THE STORY (White) and SO FAR (Brand Red) or customize segments."
+        text={title}
+        accent={accent}
+        onChange={(nextText, nextAccent) => {
+          setTitle(nextText);
+          setAccent(nextAccent);
+        }}
+      />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={() => { setTitle(saved.title); setSubtitle(saved.subtitle); }} disabled={!dirty || saving || publishing}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setEyebrow(saved.eyebrow);
+            setTitle(saved.title);
+            setAccent(saved.accent);
+            setSubtitle(saved.subtitle);
+          }}
+          disabled={!dirty || saving || publishing}
+        >
           <RotateCcw className="size-3.5" /> Reset
         </Button>
+        <a
+          href="/api/admin/preview"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/[0.06] px-3 text-xs font-semibold text-white/85 ring-1 ring-white/10 transition hover:bg-white/10"
+        >
+          <Eye className="size-3.5" /> Preview
+        </a>
         <Button type="button" variant="secondary" size="sm" onClick={saveDraft} disabled={!dirty || saving || publishing}>
           <Save className="size-3.5" /> {saving ? "Saving..." : "Save Draft"}
         </Button>

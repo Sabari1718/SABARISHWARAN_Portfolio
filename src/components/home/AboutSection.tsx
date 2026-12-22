@@ -6,7 +6,7 @@ import { SlotImage } from "@/components/ui/SlotImage";
 import { SmileCurve } from "@/components/ui/SmileCurve";
 import { getSiteContent } from "@/lib/content/server";
 import { parseAboutProfileCard } from "@/lib/content/about-card";
-import { parseHeadingSegments } from "@/lib/content/text";
+import { parseHeadingSegments, serializeHeadingSegments } from "@/lib/content/text";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
@@ -190,49 +190,66 @@ export async function AboutSection() {
               </div>
             </Reveal>
           ) : null}
-
-          {/* ---------- the story so far (episodes) ---------- */}
-          <div className={cn("mt-14", !episodes.length && "hidden")}>
-            <Reveal>
-              <h3 className="font-display text-[2.2rem] leading-none tracking-[0.03em] text-white uppercase">
-                {content.sections["story-so-far"]?.title || "THE STORY SO FAR"}
-              </h3>
-              <p className="mt-1.5 text-sm text-muted">
-                {content.sections["story-so-far"]?.subtitle || "My journey from academic foundations to professional software development."}
-              </p>
-            </Reveal>
-            <ol className="mt-6 divide-y divide-white/[0.06] border-y border-white/[0.06]" data-testid="about-episodes">
-              {episodes.map((ep, i) => {
-                const Icon = ep.kind === "education" ? GraduationCap : Briefcase;
-                return (
-                  <li key={ep.key}>
-                    <Reveal delay={Math.min(i * 0.05, 0.25)} className="group flex gap-4 py-5 sm:gap-6">
-                      <span className="font-display w-8 shrink-0 text-[2rem] leading-none text-white/25 transition-colors group-hover:text-accent-2 sm:w-10 sm:text-[2.4rem]">{i + 1}</span>
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "hidden h-16 w-24 shrink-0 items-center justify-center rounded-md ring-1 ring-inset sm:flex",
-                          ep.current ? "bg-[linear-gradient(140deg,var(--brand-red),var(--color-burgundy))] ring-accent/40" : "bg-[linear-gradient(140deg,color-mix(in_srgb,_var(--brand-red)_18%,_black),#151316)] ring-white/10",
-                        )}
-                      >
-                        <Icon className="size-6 text-white/85" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-[0.12em] text-subtle uppercase">
-                          {ep.period}
-                          {ep.current ? <span className="rounded-[3px] bg-accent px-1.5 py-px text-[0.6rem] text-white">Now</span> : null}
-                        </p>
-                        <p className="mt-1 font-extrabold text-white sm:text-lg">{ep.title}</p>
-                        <p className="text-sm text-white/70">{ep.place}</p>
-                        {ep.note ? <p className="mt-1.5 text-[0.9rem] leading-relaxed text-muted">{ep.note}</p> : null}
-                      </div>
-                    </Reveal>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
         </div>
+      </div>
+
+      {/* ---------- the story so far (centered full-width subsection) ---------- */}
+      <div className={cn("gutter mt-16 sm:mt-20", !episodes.length && "hidden")}>
+        <div className="mx-auto max-w-4xl text-center">
+          <Reveal>
+            <p className="inline-flex items-center gap-3 text-[0.72rem] font-extrabold tracking-[0.3em] text-accent-2 uppercase">
+              <span aria-hidden="true" className="h-[2px] w-8 bg-accent" />
+              {content.sections["story-so-far"]?.eyebrow || "MY JOURNEY"}
+              <span aria-hidden="true" className="h-[2px] w-8 bg-accent" />
+            </p>
+            <CineTitle
+              text={content.sections["story-so-far"]?.title || "THE STORY SO FAR"}
+              segments={parseHeadingSegments(
+                content.sections["story-so-far"]?.title || "THE STORY SO FAR",
+                content.sections["story-so-far"]?.accent ||
+                  serializeHeadingSegments([
+                    { text: "THE STORY", color: "white" },
+                    { text: "SO FAR", color: "red" },
+                  ]).accent,
+              )}
+              split="chars"
+              className="mt-4 text-[clamp(2.4rem,7vw,4.8rem)] uppercase"
+            />
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+              {content.sections["story-so-far"]?.subtitle || "My journey from academic foundations to professional software development."}
+            </p>
+          </Reveal>
+        </div>
+        <ol className="mx-auto mt-8 max-w-4xl divide-y divide-white/[0.06] border-y border-white/[0.06] text-left" data-testid="about-episodes">
+          {episodes.map((ep, i) => {
+            const Icon = ep.kind === "education" ? GraduationCap : Briefcase;
+            return (
+              <li key={ep.key}>
+                <Reveal delay={Math.min(i * 0.05, 0.25)} className="group flex gap-4 py-5 sm:gap-6">
+                  <span className="font-display w-8 shrink-0 text-[2rem] leading-none text-white/25 transition-colors group-hover:text-accent-2 sm:w-10 sm:text-[2.4rem]">{i + 1}</span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "hidden h-16 w-24 shrink-0 items-center justify-center rounded-md ring-1 ring-inset sm:flex",
+                      ep.current ? "bg-[linear-gradient(140deg,var(--brand-red),var(--color-burgundy))] ring-accent/40" : "bg-[linear-gradient(140deg,color-mix(in_srgb,_var(--brand-red)_18%,_black),#151316)] ring-white/10",
+                    )}
+                  >
+                    <Icon className="size-6 text-white/85" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-[0.12em] text-subtle uppercase">
+                      {ep.period}
+                      {ep.current ? <span className="rounded-[3px] bg-accent px-1.5 py-px text-[0.6rem] text-white">Now</span> : null}
+                    </p>
+                    <p className="mt-1 font-extrabold text-white sm:text-lg">{ep.title}</p>
+                    <p className="text-sm text-white/70">{ep.place}</p>
+                    {ep.note ? <p className="mt-1.5 text-[0.9rem] leading-relaxed text-muted">{ep.note}</p> : null}
+                  </div>
+                </Reveal>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
