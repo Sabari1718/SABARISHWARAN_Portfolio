@@ -84,6 +84,8 @@ export const layoutSchema = z.object({
   hidden: z.array(z.enum(SECTION_IDS)).max(SECTION_IDS.length).default([]),
   /** extra space between home sections in px (negative = tighter); 0 = the design */
   gap: z.number().int().min(-48).max(160).default(0),
+  /** the small copyright / credit line under the footer ending (off = the design, which has none) */
+  footerCopyright: z.boolean().default(false),
 });
 export type LayoutSettings = z.infer<typeof layoutSchema>;
 export const DEFAULT_LAYOUT: LayoutSettings = layoutSchema.parse({});

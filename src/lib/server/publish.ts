@@ -43,11 +43,15 @@ export async function publishStatus() {
   const records = await loadDraftRecords();
   const latest = await db().publishedContent.findFirst({
     orderBy: { version: "desc" },
-    select: { version: true, publishedAt: true, note: true, content: true, publishedBy: { select: { name: true } } },
+    select: { version: true, publishedAt: true, note: true, content: true, records: true, publishedBy: { select: { name: true } } },
   });
   if (!records) return { hasContent: false, hasChanges: false, latest: null };
   const draft = await assembleRecords(records, { source: "draft", version: 0, publishedAt: null });
-  const hasChanges = !latest || withoutMeta(draft) !== withoutMeta(latest.content as unknown as SiteContent);
+  // compare like with like: the live version rebuilt by the same code as the draft (which is what the site shows)
+  const live = latest?.records
+    ? await assembleRecords(latest.records as unknown as DraftRecords, { source: "published", version: latest.version, publishedAt: null }).catch(() => null)
+    : null;
+  const hasChanges = !latest || withoutMeta(draft) !== withoutMeta(live ?? (latest.content as unknown as SiteContent));
   return {
     hasContent: true,
     hasChanges,

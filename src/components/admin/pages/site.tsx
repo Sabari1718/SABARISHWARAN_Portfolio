@@ -13,6 +13,7 @@ import {
   Images,
   LayoutList,
   MousePointer2,
+  PanelBottom,
   Palette,
   RotateCcw,
   Rocket,
@@ -22,11 +23,13 @@ import {
 } from "lucide-react";
 import { useAdmin, useResource } from "../AdminProvider";
 import { api, ApiError, formatBytes, timeAgo } from "../api";
-import { ImportNotice, SaveBar } from "../editors";
+import { ImportNotice, SaveBar, SingletonEditor } from "../editors";
 import { ColorInput, type Values } from "../fields";
 import { useUnsavedWarning } from "../form";
 import { MediaThumb, Uploader } from "../media";
 import { Badge, Button, Card, ErrorBlock, Field, inputClass, LoadingBlock, PageHeader, SectionTitle, Switch } from "../ui";
+import { MODULES } from "@/lib/admin/modules";
+import { FOOTER_ENDING_DEFAULTS, FOOTER_ENDING_KEY, type FooterEnding } from "@/lib/content/footer";
 import { isSafeColorValue } from "@/lib/content/project-config";
 import {
   DEFAULT_LAYOUT,
@@ -874,3 +877,124 @@ export function MediaPage() {
   );
 }
 
+
+/* ---------------------------------------------------------------- Footer */
+
+type SectionRow = { key: string; eyebrow: string; title: string; accent: string; subtitle: string; description: string };
+const FOOTER_SETTINGS_FIELDS = ["footerText", "copyrightText", "footerCredit"];
+
+function FooterEndingForm({ initial, onReload }: { initial: FooterEnding; onReload: () => void }) {
+  const { toast, fail, refreshStatus } = useAdmin();
+  const [saved, setSaved] = useState(initial);
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const formId = useId();
+  const dirty = JSON.stringify(value) !== JSON.stringify(saved);
+  useUnsavedWarning(dirty);
+  const set = (k: keyof FooterEnding) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue((v) => ({ ...v, [k]: e.target.value }));
+
+  const save = async () => {
+    if (!dirty || saving) return;
+    if (!value.line1.trim()) {
+      toast({ tone: "error", title: "Headline line 1 is required", message: "Nothing was saved." });
+      return;
+    }
+    setSaving(true);
+    try {
+      await api("PUT", `/api/admin/content/sections/${FOOTER_ENDING_KEY}`, {
+        data: { eyebrow: value.eyebrow.trim(), title: value.line1.trim(), accent: value.line2.trim(), description: value.paragraph.trim(), subtitle: value.closing.trim() },
+      });
+      setSaved(value);
+      toast({ tone: "success", title: "Footer ending saved", message: "Saved as a draft — publish when you want it live." });
+      refreshStatus();
+      onReload();
+    } catch (e) {
+      fail("Couldn’t save — nothing was changed", e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fields: { k: keyof FooterEnding; label: string; help?: string; max: number; area?: boolean }[] = [
+    { k: "eyebrow", label: "Small heading", max: 60 },
+    { k: "line1", label: "Headline line 1 (white)", max: 120 },
+    { k: "line2", label: "Headline line 2 (red)", max: 120 },
+    { k: "paragraph", label: "Paragraph", max: 600, area: true },
+    { k: "closing", label: "Closing tag", help: "e.g. TO BE CONTINUED...", max: 120 },
+  ];
+
+  return (
+    <>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <fieldset disabled={saving} className="min-w-0">
+          <Card className="p-5 sm:p-6">
+            <SectionTitle
+              aside={
+                <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} onClick={() => setValue(FOOTER_ENDING_DEFAULTS)}>
+                  Original text
+                </Button>
+              }
+            >
+              Cinematic ending
+            </SectionTitle>
+            <p className="mb-4 text-[0.83rem] text-white/55">The closing words at the very bottom of every page. Leave a line empty to hide it (line 1 is required).</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {fields.map(({ k, label, help, max, area }) => (
+                <Field key={k} label={label} help={help} htmlFor={`footer-${k}`}>
+                  {area ? (
+                    <textarea id={`footer-${k}`} className={cn(inputClass, "min-h-24")} maxLength={max} value={value[k]} onChange={set(k)} />
+                  ) : (
+                    <input id={`footer-${k}`} className={inputClass} maxLength={max} value={value[k]} onChange={set(k)} />
+                  )}
+                </Field>
+              ))}
+            </div>
+          </Card>
+        </fieldset>
+      </form>
+      <SaveBar dirty={dirty} saving={saving} onCancel={() => setValue(saved)} formId={formId} />
+    </>
+  );
+}
+
+function FooterEndingEditor() {
+  const { data, error, reload } = useResource<{ items: SectionRow[] }>("/api/admin/content/sections");
+  if (!data) return error ? <ErrorBlock message={error} onRetry={reload} /> : <LoadingBlock />;
+  const row = data.items.find((s) => s.key === FOOTER_ENDING_KEY);
+  const initial: FooterEnding = row
+    ? { eyebrow: row.eyebrow, line1: row.title, line2: row.accent, paragraph: row.description, closing: row.subtitle }
+    : FOOTER_ENDING_DEFAULTS;
+  return <FooterEndingForm key={JSON.stringify(initial)} initial={initial} onReload={reload} />;
+}
+
+export function FooterPage() {
+  const hide = MODULES.settings.fields.map((f) => f.name).filter((n) => !FOOTER_SETTINGS_FIELDS.includes(n));
+  return (
+    <>
+      <PageHeader icon={icon(PanelBottom)} title="Footer" description="The footer’s text, closing words and copyright line." actions={<PreviewDraftButton />} />
+      <Note>
+        Social icons in the footer are chosen in <A href="/admin/contact">Social & Contact</A> (“Show in footer”), and the logo comes from{" "}
+        <A href="/admin/navigation">Navigation & Logo</A>.
+      </Note>
+      <div className="space-y-5">
+        <FooterEndingEditor />
+        <SettingsJsonEditor<LayoutSettings> field="layout" read={readLayout} schema={layoutSchema} label="Copyright line">
+          {(layout, set) => (
+            <Card className="p-5 sm:p-6">
+              <LabelledSwitch checked={layout.footerCopyright} onChange={(v) => set((l) => ({ ...l, footerCopyright: v }))} label="Show the copyright and credit line under the ending" />
+              <p className="mt-2 text-xs text-white/50">Off = the current design (no copyright bar). The text itself is edited below.</p>
+            </Card>
+          )}
+        </SettingsJsonEditor>
+        <SingletonEditor moduleKey="settings" title="Footer text, copyright and credit" hide={hide} />
+      </div>
+    </>
+  );
+}

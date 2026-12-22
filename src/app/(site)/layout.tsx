@@ -10,6 +10,7 @@ import { ProjectTransitionLayer } from "@/components/transitions/ProjectTransiti
 import { ProfileSelection } from "@/components/profiles/ProfileSelection";
 import { InlineScript } from "@/components/ui/InlineScript";
 import { PreviewBanner } from "@/components/cms/PreviewBanner";
+import { ContentVersionWatcher } from "@/components/cms/ContentVersionWatcher";
 import { Maintenance } from "@/components/cms/Maintenance";
 import { introBootScript } from "@/lib/intro";
 import { ContentProvider } from "@/lib/content/context";
@@ -124,7 +125,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
           <Footer />
         </div>
       </Providers>
-      {preview ? <PreviewBanner /> : null}
+      {preview ? <PreviewBanner /> : content.meta.source === "published" ? <ContentVersionWatcher version={content.meta.version} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd(content)).replace(/</g, "\\u003c") }} />
     </ContentProvider>
   );

@@ -24,6 +24,7 @@ import {
   LayoutList,
   LogOut,
   Menu,
+  PanelBottom,
   MousePointer2,
   Palette,
   Rocket,
@@ -106,7 +107,8 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
     group: "Site",
     links: [
       { href: "/admin/contact", label: "Social & Contact", icon: AtSign },
-      { href: "/admin/settings", label: "Website Settings & Footer", icon: Settings },
+      { href: "/admin/settings", label: "Website Settings", icon: Settings },
+      { href: "/admin/footer", label: "Footer", icon: PanelBottom },
       { href: "/admin/seo", label: "SEO", icon: Search },
     ],
   },

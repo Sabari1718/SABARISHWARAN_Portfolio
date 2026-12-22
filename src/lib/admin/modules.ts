@@ -635,9 +635,10 @@ export const MODULES: Record<string, ModuleDef> = {
         label: "Poster style",
         type: "select",
         options: labelled([
-          ["emblem", "Emblem (logo or icon on the gradient)"],
+          ["emblem", "Automatic — the uploaded poster, or the emblem when there is no poster"],
           ["cover", "Cover photo (the poster key art image)"],
           ["device", "Phone mock-up (key art = the app screen)"],
+          ["emblemOnly", "Emblem only (ignore an uploaded poster)"],
         ]),
         default: "emblem",
       },

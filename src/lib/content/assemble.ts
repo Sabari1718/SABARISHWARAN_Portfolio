@@ -111,6 +111,9 @@ export function assembleProject(
   const coverPosition = (coverSource === artImage && artImage?.position) || legacyPosition || coverSource?.position || "";
   if (x.artKind === "cover" && coverSource) art = { kind: "cover", image: coverSource.src, alt: coverSource.alt, ...(coverPosition ? { position: coverPosition } : {}) };
   else if (x.artKind === "device" && coverSource) art = { kind: "device", image: coverSource.src, alt: coverSource.alt, ...(logo ? { logo } : {}) };
+  // "emblem" is the default style: an uploaded poster (Images & Media → Project poster) always wins over the emblem;
+  // only the explicit "emblemOnly" style keeps the emblem when a poster exists.
+  else if (x.artKind !== "emblemOnly" && artImage) art = { kind: "cover", image: artImage.src, alt: artImage.alt, ...(coverPosition ? { position: coverPosition } : {}) };
   else art = { kind: "emblem", ...(logo ? { logo } : {}), ...(isProjectIcon(x.artIcon) ? { icon: x.artIcon } : {}) };
 
   const settings = readLinkSettings(x.linkSettings);

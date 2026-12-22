@@ -6,7 +6,7 @@ import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { assemble } from "./assemble";
 import { resolveSeedMedia, seedRecords } from "./seed";
-import type { SiteContent } from "./types";
+import type { DraftRecords, SiteContent } from "./types";
 import { db, hasDatabase } from "@/lib/server/db";
 import { isAdminRequest } from "@/lib/server/auth";
 import { assembleRecords, loadDraftRecords } from "@/lib/server/records";
@@ -23,12 +23,40 @@ export const CONTENT_TAG = "site-content";
 
 const seedContent = cache((): SiteContent => assemble(seedRecords(), resolveSeedMedia, { source: "seed", version: 0, publishedAt: null }));
 
+/**
+ * The newest published version, rebuilt from the records it stored with the current code, so a fix to how content
+ * becomes pages reaches the live site without republishing, and a snapshot written by older code can never
+ * disagree with today's components. The pre-built snapshot is only a fallback if that rebuild fails.
+ */
 const readPublished = unstable_cache(
   async (): Promise<SiteContent | null> => {
-    const row = await db().publishedContent.findFirst({ orderBy: { version: "desc" }, select: { content: true } });
-    return row ? withSpecial(row.content as unknown as SiteContent) : null;
+    const row = await db().publishedContent.findFirst({
+      orderBy: { version: "desc" },
+      select: { version: true, publishedAt: true, content: true, records: true },
+    });
+    if (!row) return null;
+    if (row.records && typeof row.records === "object") {
+      try {
+        const meta = { source: "published" as const, version: row.version, publishedAt: row.publishedAt.toISOString() };
+        return withSpecial(await assembleRecords(row.records as unknown as DraftRecords, meta));
+      } catch (error) {
+        console.error(`[cms] Rebuilding published version ${row.version} failed; serving its stored snapshot.`, error);
+      }
+    }
+    return withSpecial(row.content as unknown as SiteContent);
   },
-  ["sabari-published-content", "special-episode-v2"],
+  ["sabari-published-content", "special-episode-v2", "from-records-v1"],
+  { tags: [CONTENT_TAG] },
+);
+
+/** The live version number only (one indexed row, cached and invalidated with the content) — for open tabs. */
+export const getPublishedVersion = unstable_cache(
+  async (): Promise<number> => {
+    if (!hasDatabase()) return 0;
+    const row = await db().publishedContent.findFirst({ orderBy: { version: "desc" }, select: { version: true } });
+    return row?.version ?? 0;
+  },
+  ["sabari-published-version"],
   { tags: [CONTENT_TAG] },
 );
 

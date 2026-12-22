@@ -601,7 +601,7 @@ function AppearanceTab({
         <Card className="p-5 sm:p-6">
           <h3 className="mb-4 text-[0.7rem] font-extrabold tracking-[0.2em] text-white/45 uppercase">Poster</h3>
           <div className="grid gap-x-5 gap-y-5 md:grid-cols-2">
-            {field("artKind", { help: "Cover and phone mock-up use the Project poster image (Images & Media)." })}
+            {field("artKind", { help: "Automatic shows the Project poster (Images & Media) as soon as one is uploaded. Cover photo and phone mock-up also fall back to the thumbnail or first gallery image." })}
             {field("artIcon", { label: "Emblem icon", help: "Shown on the emblem poster when there is no logo." })}
             <div className="md:col-span-2">
               <Field label="Image overlay opacity" htmlFor="overlay" help="How dark the poster art is under the title. 70 ≈ the design's own grade.">
