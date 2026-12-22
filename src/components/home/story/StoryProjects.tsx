@@ -8,6 +8,7 @@ import { GitHubIcon, GooglePlayIcon } from "@/components/ui/BrandIcons";
 import { Parallax } from "@/components/ui/Parallax";
 import { ProjectArt } from "@/components/ui/ProjectArt";
 import { TechIcon } from "@/components/ui/TechIcon";
+import { SegmentedText } from "@/components/ui/SegmentedText";
 import { useContent } from "@/lib/content/context";
 import type { ProjectContent as Project } from "@/lib/content/types";
 import { useTilt } from "@/lib/use-tilt";
@@ -19,6 +20,7 @@ type Vars = CSSProperties & Record<`--${string}`, string>;
 const statusLook: Record<Project["status"], { label: string; tone: string; live: boolean }> = {
   "Live on Google Play": { label: "On Google Play", tone: "#34d399", live: true },
   "Live on the web": { label: "Live on the web", tone: "var(--brand-red)", live: true },
+  "Developed — Play Store Release Pending": { label: "Play Store release pending", tone: "#fcd34d", live: false },
   "In development": { label: "In development", tone: "#fcd34d", live: false },
   "Portfolio project": { label: "Case study on request", tone: "#b8b2b5", live: false },
 };
@@ -100,7 +102,7 @@ function ProjectTile({ project, index }: { project: Project; index: number }) {
           </div>
           <h4 className="font-display mt-1 text-[clamp(2.2rem,3.5vw,3rem)] leading-[0.92] tracking-[0.015em] text-white uppercase">
             <Link href={`/projects/${project.slug}`} data-cursor="view" className="pj-link">
-              {project.title}
+              <SegmentedText segments={project.titleSegments} fallback={project.title} />
               <span className="sr-only">, view project</span>
             </Link>
           </h4>

@@ -19,13 +19,12 @@ import {
 import {
   ActivityPage,
   ImagesPage,
-  MediaPage,
   ProjectsPage,
-  PublishPage,
   ResumePage,
   SecurityPage,
   SkillsPage,
 } from "@/components/admin/pages/extra";
+import { MediaPage, MotionPage, PublishPage, SectionManagerPage, ThemePage } from "@/components/admin/pages/site";
 import { CoreStackPage } from "@/components/admin/pages/core-stack";
 import { requireAdminPage } from "@/lib/server/admin-page";
 
@@ -50,6 +49,9 @@ const SECTION_PAGES: Record<string, React.ComponentType> = {
   resume: ResumePage,
   contact: ContactPage,
   settings: SettingsPage,
+  theme: ThemePage,
+  animation: MotionPage,
+  layout: SectionManagerPage,
   seo: SeoPage,
   publish: PublishPage,
   security: SecurityPage,

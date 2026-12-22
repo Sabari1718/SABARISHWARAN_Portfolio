@@ -299,6 +299,9 @@ export function MediaPicker({ open, onClose, accept, onSelect, title = "Choose a
 const ASPECTS: { label: string; value: number | null }[] = [
   { label: "Free", value: null },
   { label: "1 : 1", value: 1 },
+  { label: "2 : 3", value: 2 / 3 },
+  { label: "9 : 19.5", value: 9 / 19.5 },
+  { label: "16 : 10", value: 16 / 10 },
   { label: "4 : 5", value: 4 / 5 },
   { label: "3 : 4", value: 3 / 4 },
   { label: "16 : 9", value: 16 / 9 },
@@ -320,7 +323,20 @@ function fitRect(W: number, H: number, aspect: number | null): Rect {
 }
 
 /** Crops an image into a NEW file (the original stays in the library, unchanged). */
-export function ImageCropper({ open, onClose, media, onCropped }: { open: boolean; onClose: () => void; media: MediaPreview | null; onCropped: (m: MediaPreview) => void }) {
+export function ImageCropper({
+  open,
+  onClose,
+  media,
+  onCropped,
+  initialAspect = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  media: MediaPreview | null;
+  onCropped: (m: MediaPreview) => void;
+  /** the frame the place needs, e.g. 2 / 3 for a poster (the admin can still pick another) */
+  initialAspect?: number | null;
+}) {
   const { toast, fail } = useAdmin();
   const W = media?.width ?? 1;
   const H = media?.height ?? 1;
@@ -336,8 +352,8 @@ export function ImageCropper({ open, onClose, media, onCropped }: { open: boolea
   if (openKey !== lastKey) {
     setLastKey(openKey);
     if (openKey && media) {
-      setAspect(null);
-      setRect(fitRect(media.width ?? 1, media.height ?? 1, null));
+      setAspect(initialAspect);
+      setRect(fitRect(media.width ?? 1, media.height ?? 1, initialAspect));
     }
   }
 

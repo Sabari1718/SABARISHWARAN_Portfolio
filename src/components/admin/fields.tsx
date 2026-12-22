@@ -98,7 +98,7 @@ function TagsInput({ id, value, onChange, max, invalid, placeholder }: { id: str
 
 /* ---------------------------------------------------------------- colour */
 
-function ColorInput({ id, value, onChange, invalid, placeholder }: { id: string; value: string; onChange: (v: string) => void; invalid: boolean; placeholder?: string }) {
+export function ColorInput({ id, value, onChange, invalid, placeholder }: { id: string; value: string; onChange: (v: string) => void; invalid: boolean; placeholder?: string }) {
   const hex = /^#[0-9a-f]{6}$/i.test(value) ? value : /^#[0-9a-f]{3}$/i.test(value) ? `#${value.slice(1).replace(/./g, "$&$&")}` : "#e50924";
   return (
     <div className="flex items-center gap-2">

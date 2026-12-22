@@ -241,7 +241,7 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   if (r.episodes.length) await tx.specialEpisode.createMany({ data: r.episodes });
   await tx.aboutContent.create({ data: r.about });
   await tx.contactSettings.create({ data: r.contact });
-  await tx.websiteSettings.create({ data: r.settings });
+  await tx.websiteSettings.create({ data: { ...r.settings, theme: json(r.settings.theme, {}), motion: json(r.settings.motion, {}), layout: json(r.settings.layout, {}) } });
   await tx.sEOSettings.create({ data: r.seo });
   if (r.images.length) await tx.profileImage.createMany({ data: r.images });
   if (r.viewers.length) await tx.profileSelection.createMany({ data: r.viewers });
@@ -253,7 +253,17 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   if (r.skillCategories.length) await tx.skillCategory.createMany({ data: r.skillCategories });
   if (r.skills.length) await tx.skill.createMany({ data: r.skills });
   if (r.strengths.length) await tx.strength.createMany({ data: r.strengths });
-  if (r.projects.length) await tx.project.createMany({ data: r.projects });
+  if (r.projects.length) {
+    await tx.project.createMany({
+      data: r.projects.map((x) => ({
+        ...x,
+        titleSegments: json(x.titleSegments, []),
+        appearance: json(x.appearance, {}),
+        linkSettings: json(x.linkSettings, {}),
+        customLinks: json(x.customLinks, []),
+      })),
+    });
+  }
   if (r.projectTechnologies.length) await tx.projectTechnology.createMany({ data: r.projectTechnologies });
   if (r.projectMedia.length) await tx.projectMedia.createMany({ data: r.projectMedia });
   if (r.certifications.length) await tx.certification.createMany({ data: r.certifications });
@@ -261,6 +271,11 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   await tx.resumeSettings.create({ data: r.resumeSettings });
   if (r.social.length) await tx.socialLink.createMany({ data: r.social });
   return { missingMedia };
+}
+
+/** A JSON column's value for a write (records saved before the column existed have none: use its default). */
+function json(value: unknown, fallback: Prisma.InputJsonValue): Prisma.InputJsonValue {
+  return value === null || value === undefined ? fallback : (value as Prisma.InputJsonValue);
 }
 
 export function isSingleton(key: string): key is (typeof SINGLETONS)[number] {

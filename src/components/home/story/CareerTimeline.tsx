@@ -3,7 +3,9 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { CalendarDays, MapPin, Trophy } from "lucide-react";
+import { CalendarDays, Globe, MapPin, Trophy } from "lucide-react";
+import { isSafeColorValue } from "@/lib/content/project-config";
+import { rgbChannels } from "@/lib/content/site-config";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { useContent } from "@/lib/content/context";
 import type { RoleContent as Role } from "@/lib/content/types";
@@ -48,7 +50,7 @@ function TimelineItem({ role, index, total }: { role: Role; index: number; total
       />
 
       <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={view} transition={{ duration: 0.85, ease }}>
-        <article {...tilt} data-current={role.current ? "" : undefined} className="tl-card group">
+        <article {...tilt} data-current={role.current ? "" : undefined} className="tl-card group" style={accentStyle(role.accentColor)}>
           <span aria-hidden="true" className="tl-spot" />
           {role.current ? <span aria-hidden="true" className="tl-now-line" /> : null}
 
@@ -83,6 +85,14 @@ function TimelineItem({ role, index, total }: { role: Role; index: number; total
                 <li className="inline-flex items-center gap-1.5">
                   <MapPin className="size-[15px] text-accent-2" aria-hidden="true" />
                   {role.location}
+                </li>
+              ) : null}
+              {role.website ? (
+                <li>
+                  <a href={role.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-white hover:underline">
+                    <Globe className="size-[15px] text-accent-2" aria-hidden="true" />
+                    Company website
+                  </a>
                 </li>
               ) : null}
             </ul>
@@ -164,4 +174,11 @@ export function CareerTimeline() {
       </ol>
     </div>
   );
+}
+
+/** A role's own accent colour (admin → Work Experience) recolours its card's highlights; empty = the brand red. */
+function accentStyle(color: string | undefined): React.CSSProperties | undefined {
+  if (!color || !isSafeColorValue(color)) return undefined;
+  const rgb = rgbChannels(color);
+  return { "--color-accent-2": color, "--brand-red": color, ...(rgb ? { "--brand-rgb": rgb } : {}) } as React.CSSProperties;
 }

@@ -5,6 +5,7 @@ import { useRef, type CSSProperties, type MouseEvent, type PointerEvent } from "
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { PosterArt } from "./PosterArt";
+import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
@@ -33,6 +34,8 @@ const isModified = (e: MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey |
  */
 export function ProjectPoster({ project, index, focused, returning, onOpen }: ProjectPosterProps) {
   const number = String(index + 1).padStart(2, "0");
+  const look = project.appearance;
+  const title = <SegmentedText segments={project.titleSegments} fallback={project.title} />;
   const reduce = usePrefersReducedMotion();
   const tiltRef = useRef<HTMLDivElement>(null);
   const rect = useRef<DOMRect | null>(null);
@@ -116,14 +119,24 @@ export function ProjectPoster({ project, index, focused, returning, onOpen }: Pr
               <span className="font-display text-[1.15rem] leading-none tracking-normal text-accent-2">S</span>
               Original
             </span>
+            {look?.badgeText ? (
+              <span
+                className="absolute top-3 right-3 rounded-[3px] bg-accent px-1.5 py-0.5 text-[0.56rem] font-extrabold tracking-[0.14em] text-white uppercase shadow-lg"
+                style={colorStyle(look.badgeColor, "backgroundColor")}
+              >
+                {look.badgeText}
+              </span>
+            ) : null}
             <span className="poster-caption absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
-              <span className="font-display block text-[clamp(1.55rem,5.4vw,2.2rem)] leading-[0.92] tracking-[0.02em] text-white">{project.title}</span>
-              <span className="mt-1.5 block text-[0.62rem] font-extrabold tracking-[0.16em] text-accent-2 uppercase">{project.category}</span>
+              <span className="font-display block text-[clamp(1.55rem,5.4vw,2.2rem)] leading-[0.92] tracking-[0.02em] text-white">{title}</span>
+              <span className="mt-1.5 block text-[0.62rem] font-extrabold tracking-[0.16em] text-accent-2 uppercase" style={colorStyle(look?.categoryColor)}>
+                {project.category}
+              </span>
             </span>
 
             {/* hover / keyboard-focus preview (mouse devices only; touch shows the caption above) */}
             <span aria-hidden="true" className="poster-preview absolute inset-x-0 bottom-0 flex flex-col rounded-b-md bg-gradient-to-t from-black via-black/90 to-transparent p-3.5 pt-14 sm:p-4 sm:pt-16">
-              <span className="pp-1 font-display block text-[1.65rem] leading-[0.92] tracking-[0.02em] text-white">{project.title}</span>
+              <span className="pp-1 font-display block text-[1.65rem] leading-[0.92] tracking-[0.02em] text-white">{title}</span>
               <span className="pp-2 mt-1.5 line-clamp-2 text-[0.76rem] leading-snug text-muted">{project.summary}</span>
               <span className="pp-3 mt-2.5 flex flex-wrap gap-1">
                 {project.stack.slice(0, 3).map((t) => (
@@ -139,7 +152,11 @@ export function ProjectPoster({ project, index, focused, returning, onOpen }: Pr
             </span>
 
             {/* frame */}
-            <span aria-hidden="true" className="poster-frame pointer-events-none absolute inset-0 rounded-md ring-1 ring-white/10 ring-inset" />
+            <span
+              aria-hidden="true"
+              className="poster-frame pointer-events-none absolute inset-0 rounded-md ring-1 ring-white/10 ring-inset"
+              style={look?.borderColor ? { boxShadow: `inset 0 0 0 1px ${look.borderColor}` } : undefined}
+            />
           </Link>
         </div>
       </motion.div>

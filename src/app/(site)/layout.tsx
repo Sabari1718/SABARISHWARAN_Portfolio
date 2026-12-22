@@ -16,6 +16,7 @@ import { ContentProvider } from "@/lib/content/context";
 import { getSiteContent } from "@/lib/content/server";
 import type { SiteContent } from "@/lib/content/types";
 import { siteUrl } from "@/lib/utils";
+import { DEFAULT_LAYOUT, DEFAULT_MOTION, DEFAULT_THEME, rgbChannels, themeCss } from "@/lib/content/site-config";
 
 /** Meta tags from the published SEO settings (admin → SEO). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,17 +61,24 @@ function personJsonLd({ profile, social, skills }: SiteContent) {
   };
 }
 
-/** Colours chosen in admin → Website Settings. Empty fields keep the design's own colours. */
+/**
+ * Colours chosen in admin → Website Settings (legacy fields) and admin → Theme & Appearance / Animation / Section
+ * Manager. Empty fields keep the design's own colours. The public palette is derived from --brand-red, so the
+ * primary colour is applied there (and its RGB channels for the glows).
+ */
 function themeOverrides({ settings }: SiteContent): string {
   const { primary, secondary, accent, background } = settings.colors;
   const safe = (v: string) => /^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\([\d\s.,%]+\)$/i.test(v);
+  const rgb = primary && safe(primary) ? rgbChannels(primary) : null;
   const vars = [
-    primary && safe(primary) ? `--color-accent:${primary};` : "",
+    primary && safe(primary) ? `--brand-red:${primary};--color-accent:${primary};${rgb ? `--brand-rgb:${rgb};` : ""}` : "",
     secondary && safe(secondary) ? `--color-accent-2:${secondary};` : "",
     accent && safe(accent) ? `--name-accent:${accent};` : "",
     background && safe(background) ? `--color-ink:${background};` : "",
   ].join("");
-  return vars ? `:root{${vars}}` : "";
+  const legacy = vars ? `:root:has(#site-shell),.public-palette{${vars}}` : "";
+  // the Theme & Appearance page comes second, so its colours win over the legacy fields
+  return legacy + themeCss(settings.theme ?? DEFAULT_THEME, settings.motion ?? DEFAULT_MOTION, settings.layout ?? DEFAULT_LAYOUT);
 }
 
 /** The public portfolio: opening, profile screen, navigation and footer around every page. */
@@ -94,7 +102,8 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       {settings.reduceMotion ? <InlineScript html={`document.documentElement.setAttribute("data-reduce-motion","")`} /> : null}
       {/* Runs before first paint: decides whether the series opening or the profile screen shows (see src/lib/intro.ts). */}
       <InlineScript html={introBootScript} />
-      {overrides ? <style>{overrides}</style> : null}
+      {/* built only from validated colours and numbers (src/lib/content/site-config.ts); "<" can never close the tag */}
+      {overrides ? <style dangerouslySetInnerHTML={{ __html: overrides.replace(/</g, "\\3C ") }} /> : null}
       <Providers reduceMotion={settings.reduceMotion}>
         {/* SABARISHWARAN — THE SERIES  ─PLAY▶  profile screen  ─choose▶  portfolio */}
         <SeriesOpening />

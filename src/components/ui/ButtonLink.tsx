@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "secondary" | "ghost" | "icon";
@@ -9,7 +9,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    "h-12 rounded-md bg-accent px-6 text-[0.85rem] font-extrabold uppercase tracking-[0.1em] text-white shadow-[0_14px_34px_-14px_rgba(var(--brand-rgb),0.95)] hover:bg-accent-2 hover:shadow-[0_18px_40px_-14px_rgba(var(--brand-rgb),0.95)] hover:-translate-y-0.5",
+    "btn-primary h-12 rounded-md bg-accent px-6 text-[0.85rem] font-extrabold uppercase tracking-[0.1em] text-white shadow-[0_14px_34px_-14px_rgba(var(--brand-rgb),0.95)] hover:bg-accent-2 hover:shadow-[0_18px_40px_-14px_rgba(var(--brand-rgb),0.95)] hover:-translate-y-0.5",
   secondary:
     "h-12 rounded-md bg-white/[0.12] px-6 text-[0.85rem] font-bold uppercase tracking-[0.1em] text-white ring-1 ring-inset ring-white/[0.16] backdrop-blur-md hover:bg-white/[0.2] hover:ring-white/30 hover:-translate-y-0.5",
   ghost: "h-10 rounded-md px-3 text-sm text-muted hover:text-white hover:bg-white/5",
@@ -33,6 +33,8 @@ interface ButtonLinkProps {
   ariaLabel?: string;
   title?: string;
   onClick?: () => void;
+  /** e.g. a button colour chosen in the admin */
+  style?: CSSProperties;
 }
 
 export function ButtonLink({
@@ -45,6 +47,7 @@ export function ButtonLink({
   ariaLabel,
   title,
   onClick,
+  style,
 }: ButtonLinkProps) {
   const classes = cn(base, variants[variant], className);
   const isPlainAnchor = external || download || href.startsWith("mailto:") || href.startsWith("http");
@@ -54,6 +57,7 @@ export function ButtonLink({
       <a
         href={href}
         className={classes}
+        style={style}
         aria-label={ariaLabel}
         title={title}
         onClick={onClick}
@@ -66,7 +70,7 @@ export function ButtonLink({
   }
 
   return (
-    <Link href={href} className={classes} aria-label={ariaLabel} title={title} onClick={onClick}>
+    <Link href={href} className={classes} style={style} aria-label={ariaLabel} title={title} onClick={onClick}>
       {children}
     </Link>
   );

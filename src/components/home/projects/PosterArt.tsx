@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import Image from "next/image";
-import { BriefcaseBusiness, LandPlot } from "lucide-react";
+import { LandPlot } from "lucide-react";
+import { emblemIcons } from "@/components/ui/ProjectArt";
+import { isSafeColorValue } from "@/lib/content/project-config";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { blurOf, cn } from "@/lib/utils";
 
@@ -101,14 +103,17 @@ const motifs: Record<string, () => ReactElement> = {
 export function PosterArt({ project, sizes = "(max-width: 640px) 46vw, 260px" }: { project: Project; sizes?: string }) {
   const { art, theme } = project;
   const Motif = motifs[project.slug];
+  const look = project.appearance;
+  const solid = look?.backgroundColor && isSafeColorValue(look.backgroundColor) ? look.backgroundColor : "";
+  const background =
+    look && !look.gradientEnabled
+      ? solid || theme.from
+      : `radial-gradient(120% 65% at 50% 0%, ${theme.accent}38, transparent 62%), radial-gradient(110% 55% at 50% 108%, rgba(229,9,36,0.38), transparent 68%), linear-gradient(180deg, ${solid || theme.from} 0%, ${theme.to || "#0b0b0d"} 72%)`;
+  const EmblemIcon = art.kind === "emblem" && art.icon ? emblemIcons[art.icon] : LandPlot;
+  const overlay = look?.overlayOpacity;
 
   return (
-    <div
-      className="absolute inset-0 overflow-hidden"
-      style={{
-        background: `radial-gradient(120% 65% at 50% 0%, ${theme.accent}38, transparent 62%), radial-gradient(110% 55% at 50% 108%, rgba(229,9,36,0.38), transparent 68%), linear-gradient(180deg, ${theme.from} 0%, #0b0b0d 72%)`,
-      }}
-    >
+    <div className="absolute inset-0 overflow-hidden" style={{ background }}>
       <div className={zoom}>
         {art.kind === "cover" ? (
           <>
@@ -148,10 +153,8 @@ export function PosterArt({ project, sizes = "(max-width: 640px) 46vw, 260px" }:
             >
               {art.logo ? (
                 <Image src={art.logo} alt="" fill sizes="120px" placeholder={blurOf(art.logo)} className="object-cover" />
-              ) : art.icon === "briefcase" ? (
-                <BriefcaseBusiness className="size-[52%] text-white drop-shadow-lg" strokeWidth={1.6} aria-hidden="true" />
               ) : (
-                <LandPlot className="size-[52%] text-white drop-shadow-lg" strokeWidth={1.6} aria-hidden="true" />
+                <EmblemIcon className="size-[52%] text-white drop-shadow-lg" strokeWidth={1.6} aria-hidden="true" />
               )}
             </div>
           </div>
@@ -159,7 +162,12 @@ export function PosterArt({ project, sizes = "(max-width: 640px) 46vw, 260px" }:
       </div>
 
       {/* poster grade + title legibility */}
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.35)_0%,transparent_22%,transparent_45%,rgba(5,5,5,0.92)_80%,#050505_100%)]" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.35)_0%,transparent_22%,transparent_45%,rgba(5,5,5,0.92)_80%,#050505_100%)]"
+        style={typeof overlay === "number" ? { opacity: Math.min(1, overlay / 70) } : undefined}
+      />
+      {typeof overlay === "number" && overlay > 70 ? <div aria-hidden="true" className="absolute inset-0 bg-black" style={{ opacity: (overlay - 70) / 100 }} /> : null}
     </div>
   );
 }

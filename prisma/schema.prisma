@@ -348,6 +348,8 @@ model Experience {
   responsibilities String[]
   technologies     String[]
   achievements     String[]
+  website          String   @default("")
+  accentColor      String   @default("")
   published        Boolean  @default(true)
   sortOrder        Int      @default(0)
   updatedAt        DateTime @updatedAt
@@ -374,6 +376,8 @@ model Education {
   imageCredit    String   @default("")
   imageCreditUrl String   @default("")
   details        String[]
+  specialization String   @default("")
+  website        String   @default("")
   published      Boolean  @default(true)
   sortOrder      Int      @default(0)
   updatedAt      DateTime @updatedAt
@@ -451,6 +455,17 @@ model Project {
   artPosition    String              @default("")
   startDate      String              @default("")
   completionDate String              @default("")
+  /// the title in coloured parts, e.g. [{"text":"VA","color":"#FFFFFF"},{"text":"GROUPS","color":"#E50914"}] (empty = title)
+  titleSegments  Json                @default("[]")
+  /// per-project look: colours, overlay, image positions, badge (src/lib/content/project-config.ts)
+  appearance     Json                @default("{}")
+  /// labels, colours and visibility of the built-in link buttons
+  linkSettings   Json                @default("{}")
+  /// extra buttons: [{ "label", "href", "color", "visible" }]
+  customLinks    Json                @default("[]")
+  contribution   String              @default("")
+  challenges     String[]            @default([])
+  outcomes       String[]            @default([])
   featured       Boolean             @default(false)
   published      Boolean             @default(true)
   sortOrder      Int                 @default(0)
@@ -471,7 +486,7 @@ model ProjectTechnology {
 }
 
 /// Each project's own images. role: art (poster key art) | logo | banner (detail hero) | thumbnail | gallery |
-/// mobile | desktop (screenshots).
+/// mobile | desktop (screenshots) | video (demo video file) | videoThumb (its poster frame).
 model ProjectMedia {
   id        String   @id @default(cuid())
   projectId String
@@ -481,6 +496,9 @@ model ProjectMedia {
   role      String
   alt       String   @default("")
   caption   String   @default("")
+  /// focal point in percent (CSS object-position)
+  focusX    Float    @default(50)
+  focusY    Float    @default(50)
   sortOrder Int      @default(0)
   updatedAt DateTime @updatedAt
 
@@ -581,6 +599,12 @@ model WebsiteSettings {
   showContact         Boolean  @default(true)
   maintenanceMode     Boolean  @default(false)
   maintenanceMessage  String   @default("")
+  /// Theme & Appearance (src/lib/content/site-config.ts); {} = the original design
+  theme               Json     @default("{}")
+  /// Animation & cursor settings; {} = the original effects
+  motion              Json     @default("{}")
+  /// Section Manager: order of the home sections and spacing; {} = the original order
+  layout              Json     @default("{}")
   updatedAt           DateTime @updatedAt
 }
 

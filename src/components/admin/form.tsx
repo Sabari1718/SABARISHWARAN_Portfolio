@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 /* Form state for one module item: values, dirty tracking, client-side checks (the server checks again). */
 
 export const defaultFor = (f: FieldDef): unknown =>
-  f.default !== undefined ? f.default : f.type === "boolean" ? false : f.type === "number" ? (f.min ?? 0) : f.type === "list" || f.type === "tags" ? [] : f.type === "media" ? null : f.type === "select" ? (f.options?.[0]?.value ?? "") : "";
+  f.default !== undefined ? structuredClone(f.default) : f.type === "boolean" ? false : f.type === "number" ? (f.min ?? 0) : f.type === "list" || f.type === "tags" ? [] : f.type === "media" ? null : f.type === "select" ? (f.options?.[0]?.value ?? "") : "";
 
 export function valuesFrom(def: ModuleDef, row: Values | null | undefined): Values {
   const out: Values = {};
@@ -37,6 +37,7 @@ export function validateClient(def: ModuleDef, values: Values): Record<string, s
   for (const f of def.fields) {
     const v = values[f.name];
     const s = typeof v === "string" ? v.trim() : "";
+    if (f.type === "json") continue; // checked by its own editor and on the server
     if (f.type === "boolean" || f.type === "list" || f.type === "tags") {
       if ((f.type === "list" || f.type === "tags") && Array.isArray(v) && v.filter((x) => String(x).trim()).length > (f.max ?? 50)) errors[f.name] = `At most ${f.max} entries.`;
       continue;
@@ -167,7 +168,7 @@ export function ModuleFields({
   return (
     <div className="grid gap-x-5 gap-y-5 md:grid-cols-2">
       {def.fields
-        .filter((f) => !hide.includes(f.name) && f.name !== skipAccent)
+        .filter((f) => !hide.includes(f.name) && f.name !== skipAccent && f.type !== "json")
         .map((f) => (
           <Fragment key={f.name}>
             {f.group ? <h3 className="border-t border-white/[0.06] pt-5 text-[0.7rem] font-extrabold tracking-[0.2em] text-white/45 uppercase first:border-t-0 first:pt-0 md:col-span-2">{f.group}</h3> : null}

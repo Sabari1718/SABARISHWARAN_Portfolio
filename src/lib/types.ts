@@ -41,7 +41,7 @@ export interface ProjectTheme {
   to: string;
 }
 
-export type ProjectStatus = "Live on Google Play" | "Live on the web" | "In development" | "Portfolio project";
+export type ProjectStatus = "Live on Google Play" | "Live on the web" | "Developed — Play Store Release Pending" | "In development" | "Portfolio project";
 
 export interface Project {
   slug: string;

@@ -1,3 +1,4 @@
+import { readLayout, sectionOrder } from "./site-config";
 import type { DraftRecords, MediaImage, SiteContent } from "./types";
 
 export const specialDefaults = {
@@ -152,10 +153,14 @@ export function withSpecial(site: SiteContent): SiteContent {
     ? { ...site.special, cards: curate(site.special.cards).filter(card => card.enabled) }
     : specialContent();
   const items = site.nav.items.filter(item => item.id !== "special-episode" && item.href !== "/#special-episode");
-  if (special.enabled) {
-    const about = items.findIndex(item => item.id === "about");
-    const contact = items.findIndex(item => item.id === "contact");
-    items.splice(about >= 0 ? about+1 : contact >= 0 ? contact : items.length, 0, {
+  const layout = readLayout(site.settings?.layout);
+  if (special.enabled && !layout.hidden.includes("special")) {
+    // the link sits where the section sits (admin → Section Manager): after the nearest earlier section that has a link
+    const order = sectionOrder(layout);
+    const at = order.indexOf("special");
+    const before = order.slice(0, at).reverse().map(id => items.findIndex(item => item.id === id)).find(i => i >= 0);
+    const after = order.slice(at + 1).map(id => items.findIndex(item => item.id === id)).find(i => i >= 0);
+    items.splice(before !== undefined ? before + 1 : after !== undefined ? after : items.length, 0, {
       id: "special-episode", key: "special-episode", label: "Special Episode", href: "/#special-episode",
       hint: "Cricket beyond development", icon: "Star", showInTabBar: false,
     });

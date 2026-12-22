@@ -7,6 +7,8 @@ import type { SiteContent } from "./types";
 /* The published (or previewed) site content, handed from the server layout to every client component. */
 
 const ContentContext = createContext<SiteContent | null>(null);
+/** For components that also render outside the public site (they read it with useContext and handle null). */
+export const ContentContextOptional = ContentContext;
 
 export function ContentProvider({ value, children }: { value: SiteContent; children: ReactNode }) {
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;

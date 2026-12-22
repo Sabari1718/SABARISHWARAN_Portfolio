@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CircleCheck, Code2, Lightbulb, MessageSquareText, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, Code2, Lightbulb, MessageSquareText, Mountain, Target, Trophy, UserRound } from "lucide-react";
 import { ProjectHero } from "@/components/project/ProjectHero";
 import { ProjectTabs, type TabItem } from "@/components/project/ProjectTabs";
 import { Gallery } from "@/components/project/Gallery";
@@ -13,6 +13,7 @@ import { ButtonLink, buttonClasses } from "@/components/ui/ButtonLink";
 import { BackToProjects } from "@/components/transitions/ProjectTransition";
 import { getPublishedSiteContent, getSiteContent } from "@/lib/content/server";
 import { projectEnquiryHref } from "@/lib/content/text";
+import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
 
 type Params = { slug: string };
 
@@ -77,6 +78,8 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
   const tabs: TabItem[] = [
     { id: "overview", label: "Overview" },
+    ...(project.contribution || project.challenges?.length || project.outcomes?.length ? [{ id: "journey", label: "Build Story" }] : []),
+    ...(project.video ? [{ id: "video", label: "Demo" }] : []),
     ...(project.features?.length ? [{ id: "features", label: "Features" }] : []),
     ...(project.stack.length ? [{ id: "tech", label: "Tech & Build" }] : []),
     ...(project.gallery.length ? [{ id: "gallery", label: "Gallery" }] : []),
@@ -166,6 +169,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                         target="_blank"
                         rel="noopener noreferrer"
                         className="group flex items-center justify-between rounded-lg bg-white/[0.05] px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/10 transition ring-inset hover:bg-white/10"
+                        style={colorStyle(l.color, "backgroundColor")}
                       >
                         <span>
                           {l.label}
@@ -180,6 +184,71 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </Reveal>
           </div>
         </section>
+
+        {/* ---------- Build story: contribution, challenges, outcomes ---------- */}
+        {project.contribution || project.challenges?.length || project.outcomes?.length ? (
+          <section id="journey" aria-labelledby="journey-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
+            <SectionTitle id="journey-title" eyebrow="Behind the build" title="Build story" />
+            {project.contribution ? (
+              <Reveal delay={0.05}>
+                <div className="mt-8 flex gap-4 rounded-2xl bg-card/60 p-6 ring-1 ring-white/[0.07] ring-inset">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent-2 ring-1 ring-accent/25 ring-inset">
+                    <UserRound className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">My contribution</h3>
+                    <p className="mt-2 leading-relaxed whitespace-pre-line text-muted">{project.contribution}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ) : null}
+            {project.challenges?.length || project.outcomes?.length ? (
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {[
+                  { key: "challenges", title: "Challenges", items: project.challenges ?? [], Icon: Mountain },
+                  { key: "outcomes", title: "Outcomes", items: project.outcomes ?? [], Icon: Trophy },
+                ]
+                  .filter((b) => b.items.length)
+                  .map((b, i) => (
+                    <Reveal key={b.key} delay={0.05 + i * 0.05} className="h-full">
+                      <div className="h-full rounded-2xl bg-card/60 p-6 ring-1 ring-white/[0.07] ring-inset">
+                        <span className="flex size-10 items-center justify-center rounded-lg bg-white/[0.08] text-white ring-1 ring-white/15 ring-inset">
+                          <b.Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <h3 className="font-display mt-4 text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">{b.title}</h3>
+                        <ul className="mt-3 space-y-2">
+                          {b.items.map((item) => (
+                            <li key={item} className="flex gap-2.5 leading-relaxed text-muted">
+                              <CircleCheck className="mt-1 size-4 shrink-0" style={{ color: project.theme.accent }} aria-hidden="true" />
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </Reveal>
+                  ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* ---------- Demo video (uploaded in admin → Projects → Images & Media) ---------- */}
+        {project.video ? (
+          <section id="video" aria-labelledby="video-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
+            <SectionTitle id="video-title" eyebrow="See it in action" title="Demo" />
+            <Reveal delay={0.05} className="mt-8">
+              <video
+                controls
+                preload="metadata"
+                playsInline
+                poster={project.video.poster?.src}
+                className="aspect-video w-full rounded-2xl bg-black ring-1 ring-white/10"
+              >
+                <source src={project.video.file.src} type={project.video.file.mimeType} />
+              </video>
+            </Reveal>
+          </section>
+        ) : null}
 
         {/* ---------- Features ---------- */}
         {project.features?.length ? (
@@ -309,7 +378,9 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                   <p className="text-xs font-bold tracking-[0.22em] text-white/70 uppercase">
                     Up next · Original {String(projects.indexOf(next) + 1).padStart(2, "0")}
                   </p>
-                  <p className="font-display mt-1 text-[2.2rem] leading-none tracking-[0.015em] text-white uppercase sm:text-[2.8rem]">{next.title}</p>
+                  <p className="font-display mt-1 text-[2.2rem] leading-none tracking-[0.015em] text-white uppercase sm:text-[2.8rem]">
+                    <SegmentedText segments={next.titleSegments} fallback={next.title} />
+                  </p>
                   <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85">
                     {next.category}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />

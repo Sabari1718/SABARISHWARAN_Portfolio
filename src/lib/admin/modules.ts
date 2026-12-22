@@ -4,7 +4,19 @@
  * not listed here cannot be written through the admin API.
  */
 
+import type { ZodType } from "zod";
+import {
+  appearanceSchema,
+  customLinksSchema,
+  linkSettingsSchema,
+  PROJECT_ICONS,
+  PROJECT_STATUS_LIST,
+  segmentsSchema,
+} from "@/lib/content/project-config";
+import { layoutSchema, motionSchema, themeSchema } from "@/lib/content/site-config";
+
 export type FieldType =
+  | "json"
   | "text"
   | "textarea"
   | "url"
@@ -46,6 +58,8 @@ export interface FieldDef {
   default?: unknown;
   /** cannot be changed after creation */
   fixed?: boolean;
+  /** json fields: the shape every saved value must match (edited by a dedicated editor, never as raw JSON) */
+  schema?: ZodType;
 }
 
 export interface ModuleDef {
@@ -90,7 +104,7 @@ export const SECTION_OPTIONS = labelled([
 
 export const NAV_ICON_NAMES = ["Home", "Clapperboard", "Cpu", "Briefcase", "User", "Mail", "GraduationCap", "Award", "FileText", "Star", "Sparkles", "Globe", "Link"];
 export const GROUP_ICON_NAMES = ["Smartphone", "ServerCog", "Workflow", "Database", "Wrench", "Globe", "LayoutGrid", "Cpu", "Code2", "Cloud", "Palette", "ShieldCheck", "Layers"];
-export const PROJECT_STATUS_OPTIONS = opt("Live on Google Play", "Live on the web", "In development", "Portfolio project");
+export const PROJECT_STATUS_OPTIONS = opt(...PROJECT_STATUS_LIST);
 export const PROJECT_MEDIA_ROLES = labelled([
   ["art", "Poster key art (cover / device screen)"],
   ["logo", "App logo / icon"],
@@ -99,6 +113,8 @@ export const PROJECT_MEDIA_ROLES = labelled([
   ["gallery", "Gallery image"],
   ["mobile", "Mobile screenshot"],
   ["desktop", "Desktop screenshot"],
+  ["video", "Demo video"],
+  ["videoThumb", "Video thumbnail"],
 ]);
 export const STRENGTH_VISUALS = labelled([
   ["", "Automatic (from the title)"],
@@ -339,7 +355,7 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "title", label: "Title", type: "text", required: true, max: 120, tokens: true },
       { name: "accent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "subtitle", label: "Subtitle", type: "text", max: 120, tokens: true },
-      { name: "description", label: "Description", type: "textarea", max: 600, wide: true, tokens: true },
+      { name: "description", label: "Description", type: "textarea", max: 4000, wide: true, tokens: true },
     ],
   },
 
@@ -444,7 +460,9 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "responsibilities", label: "Responsibilities", type: "list", max: 20, wide: true },
       { name: "achievements", label: "Achievements", type: "list", max: 12, wide: true },
       { name: "technologies", label: "Technologies", type: "tags", max: 30, wide: true, group: "Technologies used" },
-      { name: "published", label: "Published", type: "boolean", default: true, group: "Display settings" },
+      { name: "website", label: "Company website", type: "url", max: 500, group: "Display settings", placeholder: "https://…" },
+      { name: "accentColor", label: "Accent colour", type: "color", help: "Empty = the design's red." },
+      { name: "published", label: "Published", type: "boolean", default: true },
     ],
   },
 
@@ -465,7 +483,9 @@ export const MODULES: Record<string, ModuleDef> = {
     duplicable: true,
     fields: [
       { name: "degree", label: "Degree / course", type: "text", required: true, max: 160 },
+      { name: "specialization", label: "Specialization", type: "text", max: 160, placeholder: "Computer Science" },
       { name: "institution", label: "College name", type: "text", required: true, max: 160 },
+      { name: "website", label: "Institution website", type: "url", max: 500, placeholder: "https://…" },
       { name: "location", label: "Location", type: "text", max: 120 },
       { name: "startDate", label: "Start (month and year)", type: "month" },
       { name: "endDate", label: "End (month and year)", type: "month" },
@@ -587,7 +607,7 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "slug", label: "URL slug", type: "slug", required: true, max: 60, help: "The page address: /projects/<slug>." },
       { name: "tagline", label: "Tagline", type: "text", max: 160 },
       { name: "category", label: "Category", type: "text", required: true, max: 60, placeholder: "Flutter Application" },
-      { name: "platform", label: "Platform", type: "select", options: opt("Android", "iOS", "Mobile", "Web", "Desktop", "Cross-platform"), default: "Mobile" },
+      { name: "platform", label: "Platform", type: "text", required: true, max: 60, default: "Mobile", placeholder: "Android / Web Integration" },
       { name: "status", label: "Status", type: "select", options: PROJECT_STATUS_OPTIONS, required: true, default: "In development" },
       { name: "featured", label: "Featured", type: "boolean", default: false },
       { name: "published", label: "Published", type: "boolean", default: true },
@@ -595,6 +615,9 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "overview", label: "Full description", type: "textarea", required: true, max: 4000, wide: true },
       { name: "problem", label: "The problem", type: "textarea", max: 2000, wide: true },
       { name: "solution", label: "The solution", type: "textarea", max: 2000, wide: true },
+      { name: "contribution", label: "My contribution", type: "textarea", max: 3000, wide: true },
+      { name: "challenges", label: "Development challenges", type: "list", max: 20, wide: true },
+      { name: "outcomes", label: "Project outcomes", type: "list", max: 20, wide: true },
       { name: "features", label: "Main features", type: "list", max: 30, wide: true },
       { name: "technologies", label: "Technologies", type: "tags", max: 30, wide: true, group: "Technology" },
       { name: "development", label: "Development details", type: "list", max: 20, wide: true },
@@ -622,15 +645,14 @@ export const MODULES: Record<string, ModuleDef> = {
         name: "artIcon",
         label: "Emblem icon (no logo)",
         type: "select",
-        options: labelled([
-          ["", "None"],
-          ["briefcase", "Briefcase"],
-          ["land", "Land / map"],
-          ["bus", "Bus"],
-        ]),
+        options: PROJECT_ICONS.map(([value, label]) => ({ value, label })),
         default: "",
       },
       { name: "artPosition", label: "Cover focus (CSS object-position)", type: "text", max: 40, placeholder: "50% 30%" },
+      { name: "titleSegments", label: "Title parts and colours", type: "json", schema: segmentsSchema, default: [] },
+      { name: "appearance", label: "Appearance", type: "json", schema: appearanceSchema, default: {} },
+      { name: "linkSettings", label: "Link buttons", type: "json", schema: linkSettingsSchema, default: {} },
+      { name: "customLinks", label: "Extra buttons", type: "json", schema: customLinksSchema, default: [] },
     ],
   },
 
@@ -776,6 +798,9 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "scrollCueText", label: "Scroll cue text", type: "text", max: 20 },
       { name: "maintenanceMode", label: "Maintenance mode", type: "boolean", default: false, group: "Maintenance" },
       { name: "maintenanceMessage", label: "Maintenance message", type: "textarea", max: 400, wide: true },
+      { name: "theme", label: "Theme & Appearance", type: "json", schema: themeSchema, default: {} },
+      { name: "motion", label: "Animation & cursor", type: "json", schema: motionSchema, default: {} },
+      { name: "layout", label: "Section layout", type: "json", schema: layoutSchema, default: {} },
     ],
   },
 

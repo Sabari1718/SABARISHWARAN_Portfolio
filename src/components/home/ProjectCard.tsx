@@ -1,18 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProjectArt } from "@/components/ui/ProjectArt";
+import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
+import { statusMeta } from "@/lib/content/project-config";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
-const statusMeta: Record<Project["status"], { label: string; dot: string }> = {
-  "Live on Google Play": { label: "On Google Play", dot: "bg-emerald-400" },
-  "Live on the web": { label: "Live", dot: "bg-accent-2" },
-  "In development": { label: "In development", dot: "bg-amber-300" },
-  "Portfolio project": { label: "Case study on request", dot: "bg-subtle" },
-};
-
 export function StatusBadge({ status, className }: { status: Project["status"]; className?: string }) {
-  const s = statusMeta[status];
+  const s = statusMeta(status);
   return (
     <span
       className={cn(
@@ -39,7 +34,8 @@ interface ProjectCardProps {
  * Width comes from the carousel's --card-w custom property.
  */
 export function ProjectCard({ project, priority }: ProjectCardProps) {
-  const status = statusMeta[project.status];
+  const status = statusMeta(project.status);
+  const look = project.appearance;
   const stack = project.stack.slice(0, 3);
 
   return (
@@ -68,7 +64,7 @@ export function ProjectCard({ project, priority }: ProjectCardProps) {
               {status.label}
             </p>
             <h3 className="font-display mt-1.5 text-[1.9rem] leading-[0.95] tracking-[0.015em] text-white uppercase sm:text-[2.1rem]">
-              {project.title}
+              <SegmentedText segments={project.titleSegments} fallback={project.title} />
             </h3>
           </div>
 
@@ -76,11 +72,12 @@ export function ProjectCard({ project, priority }: ProjectCardProps) {
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-[0.9rem] ring-1 ring-white/[0.08] transition-[box-shadow] duration-500 ring-inset group-hover:ring-accent/55 group-focus-visible:ring-2 group-focus-visible:ring-accent"
+            style={look?.borderColor ? { boxShadow: `inset 0 0 0 1px ${look.borderColor}` } : undefined}
           />
         </div>
 
         <div className="px-0.5 pt-4">
-          <p className="text-[0.7rem] font-bold tracking-[0.16em] text-subtle uppercase">
+          <p className="text-[0.7rem] font-bold tracking-[0.16em] text-subtle uppercase" style={colorStyle(look?.categoryColor)}>
             {project.category}
             <span aria-hidden="true" className="mx-2 text-white/20">
               /

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { isEmail, isMonth, isSafeColor, isSafeUrl, isSlug, type FieldDef, type MediaAccept, type ModuleDef } from "@/lib/admin/modules";
+import { readSegments, segmentsText } from "@/lib/content/project-config";
 import type { Prisma } from "@/generated/prisma/client";
 import { HttpError } from "./auth";
 import { db } from "./db";
@@ -55,6 +56,9 @@ function fieldSchema(f: FieldDef): z.ZodType {
   const optionalOr = (check: (v: string) => boolean, message: string, max: number) =>
     str(max).refine((v) => (v === "" ? !f.required : check(v)), { message: v(f, message) });
   switch (f.type) {
+    case "json":
+      if (!f.schema) throw new Error(`Field ${f.name} has no schema.`);
+      return f.schema;
     case "text":
     case "textarea": {
       const s = str(f.max ?? (f.type === "textarea" ? 5000 : 200));
@@ -149,6 +153,11 @@ export function crossFieldRules(def: ModuleDef, merged: Record<string, unknown>,
     if (start && end && end < start) fail("endDate", "The end date is before the start date.");
   }
   if (def.key === "projects") {
+    // the plain title always matches the coloured title parts (lists, alt text and search use it)
+    if ("titleSegments" in data) {
+      const text = segmentsText(readSegments(data.titleSegments));
+      if (text) data.title = merged.title = text.slice(0, 80);
+    }
     const start = String(merged.startDate ?? "");
     const end = String(merged.completionDate ?? "");
     if (start && end && end < start) fail("completionDate", "The completion date is before the start date.");

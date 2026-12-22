@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { animate, motion, useInView, useScroll, useSpring } from "framer-motion";
-import { Award, CalendarRange, GraduationCap, Hourglass, Landmark, MapPin } from "lucide-react";
+import { Award, CalendarRange, Globe, GraduationCap, Hourglass, Landmark, MapPin } from "lucide-react";
 import { useContent } from "@/lib/content/context";
 import type { EducationContent as Education } from "@/lib/content/types";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -190,6 +190,7 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
           <div className="flex items-start justify-between gap-5 max-[420px]:flex-col max-[420px]:items-center">
             <div className="min-w-0">
               <h4 className="font-display text-[1.28rem] leading-tight text-balance text-white sm:text-[1.5rem]">{edu.degree}</h4>
+              {edu.specialization ? <p className="mt-1.5 text-[0.82rem] font-bold tracking-[0.08em] text-accent-2 uppercase">{edu.specialization}</p> : null}
               <p className="mt-3 flex items-start gap-2.5 text-[0.98rem] font-semibold text-white/80">
                 {edu.logo ? (
                   <span className="relative mt-0.5 size-6 shrink-0 overflow-hidden rounded bg-white/10">
@@ -200,6 +201,12 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
                 )}
                 {edu.institution}
               </p>
+              {edu.website ? (
+                <a href={edu.website} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[0.82rem] font-semibold text-muted underline-offset-4 hover:text-white hover:underline">
+                  <Globe className="size-[15px] text-accent-2" aria-hidden="true" />
+                  Institution website
+                </a>
+              ) : null}
             </div>
             {score ? <ScoreRing {...score} delay={delay} /> : null}
           </div>

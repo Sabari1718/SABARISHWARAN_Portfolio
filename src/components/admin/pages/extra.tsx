@@ -1,14 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Cpu, FileText, FolderKanban, History, ImageIcon, Images, Rocket, ShieldCheck, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Cpu, FileText, FolderKanban, History, ImageIcon, ShieldCheck } from "lucide-react";
 import { CollectionManager, SingletonEditor } from "../editors";
 import { useAdmin } from "../AdminProvider";
 import { api } from "../api";
-import { MediaThumb, Uploader } from "../media";
 import { Badge, Button, Card, PageHeader, SectionTitle } from "../ui";
-
-type MediaItem = NonNullable<React.ComponentProps<typeof MediaThumb>["media"]> & { id: string };
+import { statusMeta } from "@/lib/content/project-config";
 
 export function ImagesPage() {
   return (
@@ -40,20 +38,27 @@ export function SkillsPage() {
 export function ProjectsPage() {
   return (
     <>
-      <PageHeader icon={<FolderKanban className="size-5" aria-hidden="true" />} title="Projects" description="Add, edit, and reorder your portfolio projects and their media." />
-      <div className="mb-5 rounded-xl bg-white/[0.03] px-4 py-3 text-[0.83rem] leading-relaxed text-white/70 ring-1 ring-white/[0.06] ring-inset">
-        To upload or replace a project&apos;s <strong className="text-white">Poster (art)</strong>, <strong className="text-white">Cover Banner (banner)</strong>, <strong className="text-white">Logo (logo)</strong>, or <strong className="text-white">Gallery Screenshots (gallery)</strong>, use <strong className="text-white">Project Media</strong> below and click <strong className="text-white">Publish</strong>.
-      </div>
-      <div className="space-y-8">
-        <div>
-          <SectionTitle>Projects</SectionTitle>
-          <CollectionManager moduleKey="projects" />
-        </div>
-        <div>
-          <SectionTitle>Project Media</SectionTitle>
-          <CollectionManager moduleKey="projectMedia" />
-        </div>
-      </div>
+      <PageHeader
+        icon={<FolderKanban className="size-5" aria-hidden="true" />}
+        title="Projects"
+        description="Add, edit and reorder your projects. Each project's editor has every field — story, images and video, appearance, links and publishing — in one place."
+      />
+      <CollectionManager
+        moduleKey="projects"
+        listUrl="/api/admin/projects"
+        addHref="/admin/projects/new"
+        addLabel="Add project"
+        editHref={(r) => `/admin/projects/${encodeURIComponent(String(r.id))}`}
+        thumbOf={(r) => (typeof r.preview === "string" ? { kind: "image", url: r.preview, fileName: String(r.title ?? "") } : null)}
+        thumbClassName="h-14 w-10"
+        renderMeta={(r) => (
+          <span className="hidden items-center gap-1.5 md:flex">
+            {r.featured ? <Badge tone="accent">Featured</Badge> : null}
+            <Badge>{statusMeta(String(r.status ?? "")).label}</Badge>
+            <Badge>{Number(r.imageCount ?? 0)} media</Badge>
+          </span>
+        )}
+      />
     </>
   );
 }
@@ -63,135 +68,6 @@ export function ResumePage() {
     <>
       <PageHeader icon={<FileText className="size-5" aria-hidden="true" />} title="Resume" description="Configure your resume download settings." />
       <SingletonEditor moduleKey="resumeSettings" />
-    </>
-  );
-}
-
-export function MediaPage() {
-  const { toast, fail } = useAdmin();
-  const [items, setItems] = useState<MediaItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api<{ items?: MediaItem[] } | MediaItem[]>("GET", "/api/admin/media");
-      setItems(Array.isArray(res) ? res : (res.items ?? []));
-    } catch (e) {
-      fail("Failed to load media", e);
-    } finally {
-      setLoading(false);
-    }
-  }, [fail]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function remove(id: string) {
-    try {
-      await api("DELETE", `/api/admin/media/${id}`);
-      toast({ tone: "success", title: "Media deleted" });
-      await load();
-    } catch (e) {
-      fail("Delete failed", e);
-    }
-  }
-
-  return (
-    <>
-      <PageHeader icon={<Images className="size-5" aria-hidden="true" />} title="Media Library" description="Upload and manage images, videos, and documents." />
-      <div className="space-y-6">
-        <Card className="p-5">
-          <Uploader accept="image|video" onUploaded={() => void load()} />
-        </Card>
-        {loading ? (
-          <p className="text-sm text-white/50">Loading media...</p>
-        ) : items.length === 0 ? (
-          <Card className="p-6 text-sm text-white/60">No media files uploaded yet.</Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((m) => (
-              <Card key={m.id} className="flex items-center justify-between gap-3 p-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <MediaThumb media={m} className="size-14 shrink-0 rounded-lg" />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">{m.fileName}</p>
-                    <p className="text-xs text-white/50">{m.kind}</p>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => void remove(m.id)} aria-label={`Delete ${m.fileName}`}>
-                  <Trash2 className="size-4 text-red-400" />
-                </Button>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-
-export function PublishPage() {
-  const { toast, fail } = useAdmin();
-  const [versions, setVersions] = useState<{ version: number; createdAt: string; note?: string | null }[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await api<{ versions?: { version: number; createdAt: string; note?: string | null }[] }>("GET", "/api/admin/publish/versions");
-      setVersions(res.versions ?? []);
-    } catch (e) {
-      fail("Failed to load versions", e);
-    }
-  }, [fail]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function publishNow() {
-    setBusy(true);
-    try {
-      await api("POST", "/api/admin/publish", {});
-      toast({ tone: "success", title: "Published to live site!" });
-      window.location.reload();
-    } catch (e) {
-      fail("Publish failed", e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <PageHeader icon={<Rocket className="size-5" aria-hidden="true" />} title="Preview & Publish" description="Publish your saved draft changes to the live portfolio." />
-      <div className="space-y-6">
-        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <h2 className="text-base font-bold text-white">Publish Changes</h2>
-            <p className="text-sm text-white/60">Push all saved drafts to the live website.</p>
-          </div>
-          <Button onClick={publishNow} disabled={busy}>
-            {busy ? "Publishing..." : "Publish now"}
-          </Button>
-        </Card>
-        <Card className="p-5">
-          <SectionTitle>Published Versions</SectionTitle>
-          {versions.length === 0 ? (
-            <p className="text-sm text-white/50">No published versions yet.</p>
-          ) : (
-            <ul className="space-y-2">
-              {versions.map((v) => (
-                <li key={v.version} className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2 text-sm">
-                  <span className="font-semibold text-white">v{v.version}</span>
-                  <span className="text-xs text-white/50">{new Date(v.createdAt).toLocaleString()}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
     </>
   );
 }

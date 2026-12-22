@@ -21,8 +21,11 @@ import {
   ImageIcon,
   Images,
   LayoutDashboard,
+  LayoutList,
   LogOut,
   Menu,
+  MousePointer2,
+  Palette,
   Rocket,
   Search,
   Settings,
@@ -45,14 +48,15 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
     group: "Overview",
     links: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/admin/publish", label: "Preview & Publish", icon: Rocket },
+      { href: "/admin/publish", label: "Publish & Versions", icon: Rocket },
     ],
   },
   {
-    group: "Identity",
+    group: "Branding & Identity",
     links: [
       { href: "/admin/profile", label: "Personal Profile", icon: UserRound },
       { href: "/admin/images", label: "Profile Images", icon: ImageIcon },
+      { href: "/admin/navigation", label: "Navigation & Logo", icon: Menu },
       { href: "/admin/media", label: "Media Library", icon: Images },
     ],
   },
@@ -67,10 +71,10 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
     group: "Home page",
     links: [
       { href: "/admin/hero", label: "Hero", icon: Sparkles },
-      { href: "/admin/navigation", label: "Navigation", icon: Menu },
       { href: "/admin/about", label: "About", icon: BookUser },
       { href: "/admin/special-episode", label: "Special Episode", icon: Clapperboard },
       { href: "/admin/sections", label: "Section headings", icon: Heading },
+      { href: "/admin/layout", label: "Section Manager", icon: LayoutList },
     ],
   },
   {
@@ -92,10 +96,17 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
     ],
   },
   {
+    group: "Design",
+    links: [
+      { href: "/admin/theme", label: "Theme & Appearance", icon: Palette },
+      { href: "/admin/animation", label: "Animation & Cursor", icon: MousePointer2 },
+    ],
+  },
+  {
     group: "Site",
     links: [
       { href: "/admin/contact", label: "Social & Contact", icon: AtSign },
-      { href: "/admin/settings", label: "Website Settings", icon: Settings },
+      { href: "/admin/settings", label: "Website Settings & Footer", icon: Settings },
       { href: "/admin/seo", label: "SEO", icon: Search },
     ],
   },

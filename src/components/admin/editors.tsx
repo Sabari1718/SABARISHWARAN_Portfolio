@@ -378,6 +378,7 @@ export function CollectionManager({
   thumbOf,
   thumbClassName,
   editHref,
+  addHref,
   createHide,
   onCreated,
   renderToolbar,
@@ -390,6 +391,8 @@ export function CollectionManager({
   thumbClassName?: string;
   /** edit on a page of its own instead of in a dialog */
   editHref?: (row: Values) => string;
+  /** "Add" opens this page instead of a dialog */
+  addHref?: string;
   /** fields left out of the “add” dialog (they keep their defaults) */
   createHide?: string[];
   /** after an item was added (e.g. to open its page) */
@@ -567,7 +570,7 @@ export function CollectionManager({
         {description !== null ? <p className="mt-0.5 text-[0.82rem] text-muted">{description ?? def.description}</p> : null}
       </div>
       {def.creatable && url ? (
-        <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => openEditor(null)}>
+        <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => (addHref ? router.push(addHref) : openEditor(null))}>
           {addLabel ?? `Add ${def.singular}`}
         </Button>
       ) : null}
@@ -601,7 +604,7 @@ export function CollectionManager({
           title={emptyText ?? `No ${def.singular}s yet`}
           action={
             def.creatable ? (
-              <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => openEditor(null)}>
+              <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => (addHref ? router.push(addHref) : openEditor(null))}>
                 {addLabel ?? `Add ${def.singular}`}
               </Button>
             ) : undefined

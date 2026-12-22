@@ -1,6 +1,8 @@
 import { specialContent, withSpecial } from "./special";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import { fillTokens, formatMonth, formatPeriod, mailto } from "./text";
+import { BUILT_IN_LINKS, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments } from "./project-config";
+import { readLayout, readMotion, readTheme } from "./site-config";
 import type {
   DraftRecords,
   ImageSlotContent,
@@ -55,9 +57,122 @@ export const PROJECT_LINK_LABELS: Record<ProjectLinkKind, string> = {
   playstore: "Get it on Google Play",
   appstore: "Download on the App Store",
   github: "View source",
+  video: "Watch the demo",
+  custom: "Open link",
 };
 
-export const PROJECT_STATUSES: ProjectStatus[] = ["Live on Google Play", "Live on the web", "In development", "Portfolio project"];
+export const PROJECT_STATUSES: ProjectStatus[] = [...PROJECT_STATUS_LIST];
+
+type ProjectRecord = DraftRecords["projects"][number];
+type ProjectMediaRecord = DraftRecords["projectMedia"][number];
+
+/** "50% 30%" from a focal point, or "" when it is the centre. */
+const focusPosition = (m: { focusX?: number; focusY?: number }) => {
+  const fx = typeof m.focusX === "number" ? m.focusX : 50;
+  const fy = typeof m.focusY === "number" ? m.focusY : 50;
+  return fx === 50 && fy === 50 ? "" : `${Math.round(fx)}% ${Math.round(fy)}%`;
+};
+
+/**
+ * One project row (+ its technologies and images) → what the public components render. Exported so the admin's
+ * live preview shows exactly what the site will.
+ */
+export function assembleProject(
+  x: ProjectRecord,
+  ctx: {
+    stack: string[];
+    media: ProjectMediaRecord[];
+    image: (id: string | null | undefined, alt?: string) => MediaImage | null;
+    resolve: MediaResolver;
+    t: (text: string | null | undefined) => string;
+    flutter: boolean;
+  },
+): ProjectContent {
+  const { image, resolve, t } = ctx;
+  const media = byOrder(ctx.media);
+  const ofRole = (role: string): ProjectImageContent[] =>
+    media
+      .filter((m) => m.role === role)
+      .map((m) => {
+        const src = image(m.mediaId, t(m.alt) || x.title);
+        const position = focusPosition(m);
+        return src ? { src, alt: t(m.alt) || x.title, caption: t(m.caption), ...(position ? { position } : {}) } : null;
+      })
+      .filter((m): m is ProjectImageContent => m !== null);
+  const artImage = ofRole("art")[0];
+  const logo = ofRole("logo")[0]?.src;
+  const thumbnail = ofRole("thumbnail")[0];
+  const banner = ofRole("banner")[0];
+  const gallery = ofRole("gallery");
+
+  let art: ProjectArtContent;
+  const coverSource = artImage ?? thumbnail ?? gallery[0];
+  const legacyPosition = OBJECT_POSITION.test((x.artPosition ?? "").trim()) ? x.artPosition.trim() : "";
+  const coverPosition = (coverSource === artImage && artImage?.position) || legacyPosition || coverSource?.position || "";
+  if (x.artKind === "cover" && coverSource) art = { kind: "cover", image: coverSource.src, alt: coverSource.alt, ...(coverPosition ? { position: coverPosition } : {}) };
+  else if (x.artKind === "device" && coverSource) art = { kind: "device", image: coverSource.src, alt: coverSource.alt, ...(logo ? { logo } : {}) };
+  else art = { kind: "emblem", ...(logo ? { logo } : {}), ...(isProjectIcon(x.artIcon) ? { icon: x.artIcon } : {}) };
+
+  const settings = readLinkSettings(x.linkSettings);
+  const builtIn = BUILT_IN_LINKS.map((l) => {
+    const style = settings[l.kind];
+    const href = (l.column ? String(x[l.column] ?? "") : settings.video.href).trim();
+    return { kind: l.kind as ProjectLinkKind, label: t(style.label) || PROJECT_LINK_LABELS[l.kind], href, visible: style.visible, color: style.color };
+  });
+  const custom = readCustomLinks(x.customLinks).map((c) => ({ kind: "custom" as const, label: t(c.label), href: c.href, visible: c.visible, color: c.color }));
+  const links = [...builtIn, ...custom]
+    .filter((l) => l.visible && l.href)
+    .map(({ kind, label, href, color }) => ({ kind, label, href, ...(color ? { color } : {}) }));
+
+  const collections: Collection["id"][] = [];
+  if (x.featured) collections.push("featured");
+  if (ctx.flutter) collections.push("flutter");
+  if (x.platform === "Web") collections.push("fullstack");
+  if (x.status.startsWith("Live")) collections.push("published");
+
+  const segments = readSegments(x.titleSegments);
+  const videoRow = media.find((m) => m.role === "video");
+  const videoFile = videoRow ? resolve(videoRow.mediaId) : null;
+  const videoPoster = ofRole("videoThumb")[0]?.src ?? null;
+  const list = (xs: string[] | null | undefined) => (xs ?? []).map(t).filter(Boolean);
+  const challenges = list(x.challenges);
+  const outcomes = list(x.outcomes);
+  const contribution = t(x.contribution);
+
+  return {
+    id: x.id,
+    slug: x.slug,
+    title: x.title,
+    tagline: t(x.tagline),
+    category: x.category,
+    platform: x.platform,
+    status: (PROJECT_STATUSES.includes(x.status as ProjectStatus) ? x.status : "Portfolio project") as ProjectStatus,
+    summary: t(x.summary),
+    overview: t(x.overview) || t(x.summary),
+    ...(x.problem.trim() ? { problem: t(x.problem) } : {}),
+    ...(x.solution.trim() ? { solution: t(x.solution) } : {}),
+    ...(x.features.length ? { features: x.features.map(t).filter(Boolean) } : {}),
+    stack: ctx.stack,
+    ...(x.development.length ? { development: x.development.map(t).filter(Boolean) } : {}),
+    ...(contribution ? { contribution } : {}),
+    ...(challenges.length ? { challenges } : {}),
+    ...(outcomes.length ? { outcomes } : {}),
+    links,
+    gallery,
+    screenshots: { mobile: ofRole("mobile"), desktop: ofRole("desktop") },
+    thumbnail: thumbnail?.src ?? artImage?.src ?? null,
+    collections,
+    theme: { accent: x.accent || "#E50924", from: x.themeFrom || "#31070D", to: x.themeTo || "#0B0B0D" },
+    art,
+    ...(banner ? { heroImage: { src: banner.src, alt: banner.alt, ...(banner.position ? { position: banner.position } : {}) } } : {}),
+    titleSegments: segments.length ? segments : [{ text: x.title, color: "", weight: "" }],
+    appearance: readAppearance(x.appearance),
+    video: videoFile && videoFile.kind === "video" ? { file: videoFile, poster: videoPoster } : null,
+    featured: x.featured,
+    startDate: x.startDate,
+    completionDate: x.completionDate,
+  };
+}
 
 export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteContent["meta"]): SiteContent {
   /* ---------- media ---------- */
@@ -163,77 +278,16 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
     });
 
   /* ---------- projects ---------- */
-  const projects: ProjectContent[] = projectsRows.map((x) => {
-    const media = byOrder(r.projectMedia.filter((m) => m.projectId === x.id));
-    const ofRole = (role: string): ProjectImageContent[] =>
-      media
-        .filter((m) => m.role === role)
-        .map((m) => {
-          const src = image(m.mediaId, t(m.alt) || x.title);
-          return src ? { src, alt: t(m.alt) || x.title, caption: t(m.caption) } : null;
-        })
-        .filter((m): m is ProjectImageContent => m !== null);
-    const artImage = ofRole("art")[0];
-    const logo = ofRole("logo")[0]?.src;
-    const thumbnail = ofRole("thumbnail")[0];
-    const banner = ofRole("banner")[0];
-    const gallery = ofRole("gallery");
-
-    let art: ProjectArtContent;
-    const coverSource = artImage ?? thumbnail ?? gallery[0];
-    if (x.artKind === "cover" && coverSource) art = { kind: "cover", image: coverSource.src, alt: coverSource.alt, ...(x.artPosition ? { position: x.artPosition } : {}) };
-    else if (x.artKind === "device" && coverSource) art = { kind: "device", image: coverSource.src, alt: coverSource.alt, ...(logo ? { logo } : {}) };
-    else {
-      const icon = (["briefcase", "land", "bus"] as const).find((i) => i === x.artIcon);
-      art = { kind: "emblem", ...(logo ? { logo } : {}), ...(icon ? { icon } : {}) };
-    }
-
-    const stack = techOf(x.id);
-    const links = (
-      [
-        ["live", x.demoUrl],
-        ["playstore", x.playStoreUrl],
-        ["appstore", x.appStoreUrl],
-        ["github", x.githubUrl],
-      ] as [ProjectLinkKind, string][]
-    )
-      .filter(([, href]) => href.trim())
-      .map(([kind, href]) => ({ kind, label: PROJECT_LINK_LABELS[kind], href: href.trim() }));
-
-    const collections: Collection["id"][] = [];
-    if (x.featured) collections.push("featured");
-    if (usesSkill(x, "Flutter")) collections.push("flutter");
-    if (x.platform === "Web") collections.push("fullstack");
-    if (x.status.startsWith("Live")) collections.push("published");
-
-    return {
-      id: x.id,
-      slug: x.slug,
-      title: x.title,
-      tagline: t(x.tagline),
-      category: x.category,
-      platform: x.platform,
-      status: (PROJECT_STATUSES.includes(x.status as ProjectStatus) ? x.status : "Portfolio project") as ProjectStatus,
-      summary: t(x.summary),
-      overview: t(x.overview) || t(x.summary),
-      ...(x.problem.trim() ? { problem: t(x.problem) } : {}),
-      ...(x.solution.trim() ? { solution: t(x.solution) } : {}),
-      ...(x.features.length ? { features: x.features.map(t).filter(Boolean) } : {}),
-      stack,
-      ...(x.development.length ? { development: x.development.map(t).filter(Boolean) } : {}),
-      links,
-      gallery,
-      screenshots: { mobile: ofRole("mobile"), desktop: ofRole("desktop") },
-      thumbnail: thumbnail?.src ?? artImage?.src ?? null,
-      collections,
-      theme: { accent: x.accent || "#E50924", from: x.themeFrom || "#31070D", to: x.themeTo || "#0B0B0D" },
-      art,
-      ...(banner ? { heroImage: { src: banner.src, alt: banner.alt } } : {}),
-      featured: x.featured,
-      startDate: x.startDate,
-      completionDate: x.completionDate,
-    };
-  });
+  const projects: ProjectContent[] = projectsRows.map((x) =>
+    assembleProject(x, {
+      stack: techOf(x.id),
+      media: r.projectMedia.filter((m) => m.projectId === x.id),
+      image,
+      resolve,
+      t,
+      flutter: usesSkill(x, "Flutter"),
+    }),
+  );
 
   /* ---------- experience & education ---------- */
   const experience: RoleContent[] = roles.map((e) => ({
@@ -251,6 +305,8 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
     technologies: e.technologies.filter((s) => s.trim()),
     achievements: e.achievements.map(t).filter(Boolean),
     logo: image(e.logoMediaId, e.company),
+    website: (e.website ?? "").trim(),
+    accentColor: (e.accentColor ?? "").trim(),
   }));
 
   // records restored from before the college-photo fields existed simply have none
@@ -270,6 +326,8 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       endDate: e.endDate,
       description: t(e.description),
       details: e.details.map(t).filter(Boolean),
+      specialization: t(e.specialization),
+      website: (e.website ?? "").trim(),
       logo: image(e.logoMediaId, e.institution),
       photo: image(e.imageMediaId, alt || `${e.institution} campus`),
       photoPosition: OBJECT_POSITION.test(position) ? position : "",
@@ -285,8 +343,10 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
   const s = r.settings;
   const seo = r.seo;
   const description = t(seo.description) || `${name}, ${title}. ${p.shortIntro}`;
+  const hiddenSections = new Set<string>(readLayout(s.layout).hidden);
   const sectionShown = (id: string) =>
-    ({ projects: s.showProjects, skills: s.showSkills, experience: s.showStory, education: s.showStory, about: s.showAbout, contact: s.showContact })[id] ?? true;
+    !hiddenSections.has(id) &&
+    (({ projects: s.showProjects, skills: s.showSkills, experience: s.showStory, education: s.showStory, about: s.showAbout, contact: s.showContact } as Record<string, boolean>)[id] ?? true);
 
   return withSpecial({
     special: specialContent(r.special, r.episodes, image),
@@ -470,6 +530,9 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       sections: { projects: s.showProjects, skills: s.showSkills, story: s.showStory, about: s.showAbout, contact: s.showContact },
       maintenanceMode: s.maintenanceMode,
       maintenanceMessage: t(s.maintenanceMessage),
+      theme: readTheme(s.theme),
+      motion: readMotion(s.motion),
+      layout: readLayout(s.layout),
     },
     seo: {
       title: t(seo.title) || `${name} | ${brand}`,

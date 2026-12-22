@@ -1,5 +1,7 @@
 import type * as M from "@/generated/prisma/client";
 import type { Collection, ProjectStatus } from "@/lib/types";
+import type { ProjectAppearance, ProjectIcon, TextSegment } from "./project-config";
+import type { LayoutSettings, MotionSettings, ThemeSettings } from "./site-config";
 
 /*
  * THE CONTENT CONTRACT
@@ -233,6 +235,8 @@ export interface RoleContent {
   technologies: string[];
   achievements: string[];
   logo: MediaImage | null;
+  website: string;
+  accentColor: string;
 }
 
 export interface EducationContent {
@@ -246,6 +250,8 @@ export interface EducationContent {
   endDate: string;
   description: string;
   details: string[];
+  specialization: string;
+  website: string;
   logo: MediaImage | null;
   /** the college photograph (admin → Education → College photo); alt is always set */
   photo: MediaImage | null;
@@ -281,18 +287,28 @@ export interface StrengthContent {
   category: string;
 }
 
-export type ProjectLinkKind = "github" | "live" | "playstore" | "appstore";
+export type ProjectLinkKind = "github" | "live" | "playstore" | "appstore" | "video" | "custom";
+
+export interface ProjectLinkContent {
+  kind: ProjectLinkKind;
+  label: string;
+  href: string;
+  /** button colour chosen in the admin ("" = the design's) */
+  color?: string;
+}
 
 export interface ProjectImageContent {
   src: MediaImage;
   alt: string;
   caption: string;
+  /** CSS object-position from the image's focal point ("" = centred) */
+  position?: string;
 }
 
 export type ProjectArtContent =
   | { kind: "cover"; image: MediaImage; alt: string; position?: string }
   | { kind: "device"; image: MediaImage; alt: string; logo?: MediaImage }
-  | { kind: "emblem"; logo?: MediaImage; icon?: "briefcase" | "land" | "bus" };
+  | { kind: "emblem"; logo?: MediaImage; icon?: ProjectIcon };
 
 export interface ProjectContent {
   id: string;
@@ -309,14 +325,22 @@ export interface ProjectContent {
   features?: string[];
   stack: string[];
   development?: string[];
-  links: { kind: ProjectLinkKind; label: string; href: string }[];
+  links: ProjectLinkContent[];
   gallery: ProjectImageContent[];
+  /** the title in coloured parts (always at least one part) */
+  titleSegments: TextSegment[];
+  appearance: ProjectAppearance;
+  /** an uploaded demo video, played on the project page */
+  video: { file: MediaFile; poster: MediaImage | null } | null;
+  contribution?: string;
+  challenges?: string[];
+  outcomes?: string[];
   screenshots: { mobile: ProjectImageContent[]; desktop: ProjectImageContent[] };
   thumbnail: MediaImage | null;
   collections: Collection["id"][];
   theme: { accent: string; from: string; to: string };
   art: ProjectArtContent;
-  heroImage?: { src: MediaImage; alt: string };
+  heroImage?: { src: MediaImage; alt: string; position?: string };
   featured: boolean;
   startDate: string;
   completionDate: string;
@@ -378,6 +402,9 @@ export interface SettingsContent {
   sections: { projects: boolean; skills: boolean; story: boolean; about: boolean; contact: boolean };
   maintenanceMode: boolean;
   maintenanceMessage: string;
+  theme: ThemeSettings;
+  motion: MotionSettings;
+  layout: LayoutSettings;
 }
 
 export interface SeoContent {
@@ -424,5 +451,5 @@ export type MediaResolver = (id: string | null | undefined) => MediaFile | null;
  * What the shared project components (posters, cards, art, hero, gallery) need. Both the CMS content
  * (ProjectContent) and the original data objects (src/data/projects.ts, still used by legacy components) fit it.
  */
-export type ProjectView = Omit<ProjectContent, "id" | "screenshots" | "thumbnail" | "featured" | "startDate" | "completionDate"> &
-  Partial<Pick<ProjectContent, "id" | "screenshots" | "thumbnail" | "featured" | "startDate" | "completionDate">>;
+type ProjectExtras = "id" | "screenshots" | "thumbnail" | "featured" | "startDate" | "completionDate" | "titleSegments" | "appearance" | "video" | "contribution" | "challenges" | "outcomes";
+export type ProjectView = Omit<ProjectContent, ProjectExtras> & Partial<Pick<ProjectContent, ProjectExtras>>;

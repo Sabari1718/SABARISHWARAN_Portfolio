@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode , useContext } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useContent } from "@/lib/content/context";
 import { scrollToSection } from "@/lib/smooth-scroll";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { ContentContextOptional } from "@/lib/content/context";
 
 /*
  * Cinematic hand-off between a project poster and its full-screen detail page (/projects/<slug>):
@@ -54,13 +55,14 @@ const isModified = (e: MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey |
 /** "Back to Projects" link with the curtain transition (a normal link for new-tab clicks and reduced motion). */
 export function BackToProjects({ slug, className, children }: { slug: string | null; className?: string; children: ReactNode }) {
   const reduce = usePrefersReducedMotion();
+  const off = useContext(ContentContextOptional)?.settings.motion?.projectTransition === false;
   return (
     <Link
       href="/#projects"
       className={className}
       data-testid="back-to-projects"
       onClick={(e) => {
-        if (reduce || isModified(e)) return;
+        if (reduce || off || isModified(e)) return;
         e.preventDefault();
         backToProjectsCinematic(slug);
       }}

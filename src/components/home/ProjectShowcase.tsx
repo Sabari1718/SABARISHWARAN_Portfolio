@@ -22,7 +22,8 @@ const ease = [0.22, 1, 0.36, 1] as const;
  * the poster you left from glows. (The older inline details panel, ProjectDetails.tsx, is no longer used.)
  */
 export function ProjectShowcase() {
-  const { projects, sections } = useContent();
+  const { projects, sections, settings } = useContent();
+  const transitionOff = settings.motion?.projectTransition === false;
   const copy = sections.projects ?? { eyebrow: "", title: "Projects", accent: "", subtitle: "", description: "" };
   const ghost = (accentWords(copy.accent).join(" ") || copy.title.split(" ").pop() || "").toUpperCase();
   const reduce = usePrefersReducedMotion();
@@ -85,7 +86,7 @@ export function ProjectShowcase() {
   const opening = useRef(false);
   const open = (slug: string, el: HTMLElement) => {
     if (opening.current) return;
-    if (reduce) {
+    if (reduce || transitionOff) {
       router.push(`/projects/${slug}`);
       return;
     }

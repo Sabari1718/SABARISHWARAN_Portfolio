@@ -175,7 +175,7 @@ export function seedRecords(): DraftRecords {
     let order = 0;
     const addMedia = (image: StaticImageData | undefined, role: string, alt = "", caption = "") => {
       const ref = seedRef(image);
-      if (ref) projectMedia.push({ id: `${id}-${role}-${order}`, projectId: id, mediaId: ref, role, alt, caption, sortOrder: order++ });
+      if (ref) projectMedia.push({ id: `${id}-${role}-${order}`, projectId: id, mediaId: ref, role, alt, caption, focusX: 50, focusY: 50, sortOrder: order++ });
     };
     if (p.art.kind === "cover") addMedia(p.art.image, "art", p.art.alt);
     if (p.art.kind === "device") {
@@ -212,6 +212,13 @@ export function seedRecords(): DraftRecords {
       artPosition: p.art.kind === "cover" ? (p.art.position ?? "") : "",
       startDate: "",
       completionDate: "",
+      titleSegments: [],
+      appearance: {},
+      linkSettings: {},
+      customLinks: [],
+      contribution: "",
+      challenges: [],
+      outcomes: [],
       featured: p.collections.includes("featured"),
       published: true,
       sortOrder: i,
@@ -375,6 +382,8 @@ export function seedRecords(): DraftRecords {
         responsibilities: r.highlights,
         technologies: resumeSkills.filter((s) => skillEvidence(s).companies.includes(r.company)),
         achievements: [],
+        website: "",
+        accentColor: "",
         published: true,
         sortOrder: i,
       };
@@ -398,6 +407,8 @@ export function seedRecords(): DraftRecords {
         imageCredit: campus?.credit ?? "",
         imageCreditUrl: campus?.creditUrl ?? "",
         details: [],
+        specialization: "",
+        website: "",
         published: true,
         sortOrder: i,
       };
@@ -437,6 +448,9 @@ export function seedRecords(): DraftRecords {
       faviconMediaId: null,
       logoMediaId: null,
       defaultImageMediaId: null,
+      theme: {},
+      motion: {},
+      layout: {},
       primaryColor: "",
       secondaryColor: "",
       accentColor: "",

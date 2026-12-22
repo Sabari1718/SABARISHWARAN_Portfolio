@@ -1,12 +1,18 @@
 import Image from "next/image";
-import { BriefcaseBusiness, Bus, LandPlot, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, Bus, Code2, Cpu, Globe, LandPlot, ShoppingCart, Smartphone, type LucideIcon } from "lucide-react";
+import type { ProjectIcon } from "@/lib/content/project-config";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { blurOf, cn } from "@/lib/utils";
 
-const emblemIcons: Record<"briefcase" | "land" | "bus", LucideIcon> = {
+export const emblemIcons: Record<ProjectIcon, LucideIcon> = {
   briefcase: BriefcaseBusiness,
   land: LandPlot,
   bus: Bus,
+  cart: ShoppingCart,
+  smartphone: Smartphone,
+  globe: Globe,
+  code: Code2,
+  cpu: Cpu,
 };
 
 interface ProjectArtProps {
