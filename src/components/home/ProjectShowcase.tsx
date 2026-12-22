@@ -34,6 +34,8 @@ export function ProjectShowcase() {
   const [returnSlug, setReturnSlug] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLUListElement>(null);
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startScroll: 0, lastX: 0, lastTime: 0, velocity: 0, raf: 0 });
+  const [dragging, setDragging] = useState(false);
 
   // big outlined "ORIGINALS" drifting behind the heading
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
@@ -53,8 +55,21 @@ export function ProjectShowcase() {
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
     ro.observe(el);
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.deltaY === 0) return;
+      const atStart = el.scrollLeft <= 1;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+
     return () => {
       el.removeEventListener("scroll", update);
+      el.removeEventListener("wheel", onWheel);
       ro.disconnect();
     };
   }, [update]);
@@ -82,9 +97,80 @@ export function ProjectShowcase() {
     scroller.current?.scrollBy({ left: dir * scroller.current.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
   };
 
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const d = dragRef.current;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      cancelAnimationFrame(d.raf);
+      d.active = true;
+      d.moved = false;
+      d.startX = e.clientX;
+      d.lastX = e.clientX;
+      d.lastTime = performance.now();
+      d.velocity = 0;
+      d.startScroll = el.scrollLeft;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!d.active) return;
+      const dx = e.clientX - d.startX;
+      if (!d.moved && Math.abs(dx) > 6) {
+        d.moved = true;
+        setDragging(true);
+      }
+      if (!d.moved) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - d.lastTime);
+      d.velocity = (d.lastX - e.clientX) / dt;
+      d.lastX = e.clientX;
+      d.lastTime = now;
+      el.scrollLeft = d.startScroll - dx;
+    };
+
+    const stopDrag = () => {
+      if (!d.active) return;
+      d.active = false;
+      if (!d.moved) return;
+      setDragging(false);
+      let v = d.velocity * 16;
+      const step = () => {
+        if (Math.abs(v) < 0.4) {
+          d.moved = false;
+          return;
+        }
+        el.scrollLeft += v;
+        v *= 0.93;
+        d.raf = requestAnimationFrame(step);
+      };
+      if (!reduce && Math.abs(v) > 0.8) {
+        d.raf = requestAnimationFrame(step);
+      } else {
+        window.setTimeout(() => {
+          d.moved = false;
+        }, 60);
+      }
+    };
+
+    el.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", stopDrag);
+    window.addEventListener("pointercancel", stopDrag);
+    return () => {
+      cancelAnimationFrame(d.raf);
+      el.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", stopDrag);
+      window.removeEventListener("pointercancel", stopDrag);
+    };
+  }, [reduce]);
+
   /** Poster chosen: it steps forward while the others dim, then expands into the project page. */
   const opening = useRef(false);
   const open = (slug: string, el: HTMLElement) => {
+    if (dragRef.current.moved) return;
     if (opening.current) return;
     if (reduce || transitionOff) {
       router.push(`/projects/${slug}`);
@@ -182,7 +268,11 @@ export function ProjectShowcase() {
           whileInView="show"
           viewport={{ once: true, margin: "0px 0px -10% 0px" }}
           variants={{ show: { transition: { staggerChildren: 0.08 } } }}
-          className="posters no-scrollbar gutter flex snap-x snap-mandatory scroll-px-[clamp(1rem,4vw,3.5rem)] gap-2 overflow-x-auto overscroll-x-contain pt-10 pb-12 sm:gap-4"
+          onDragStart={(e) => e.preventDefault()}
+          className={cn(
+            "posters no-scrollbar gutter flex scroll-px-[clamp(1rem,4vw,3.5rem)] gap-2 overflow-x-auto overscroll-x-contain pt-10 pb-12 select-none sm:gap-4",
+            dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory",
+          )}
         >
           {projects.map((p, i) => (
             <ProjectPoster key={p.slug} project={p} index={i} focused={focusSlug === p.slug} returning={returnSlug === p.slug} onOpen={open} />
