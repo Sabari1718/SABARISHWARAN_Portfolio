@@ -174,13 +174,14 @@ export async function EducationSection() {
         <div className="gutter">
           <SectionHeader
             id="education-heading"
-            eyebrow={c.eyebrow}
-            title={c.title || "Education"}
+            eyebrow={c.eyebrow || "ACADEMICS"}
+            title={c.title || "EDUCATION"}
             accent={accentWords(c.accent)}
+            segments={parseHeadingSegments(c.title || "EDUCATION", c.accent)}
             className="[&_h2]:uppercase"
             description={
-              !c.description || /Flutter roles, newest first/i.test(c.description)
-                ? "My professional journey in mobile and full-stack development, delivering real-world applications, solving technical challenges, and continuously evolving as a software engineer."
+              !c.description || /Two degrees, both in computing/i.test(c.description)
+                ? "A strong academic foundation in computer science, backed by practical software development experience."
                 : c.description
             }
           />

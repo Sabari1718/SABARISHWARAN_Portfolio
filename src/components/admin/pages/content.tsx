@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AtSign, Award, BookUser, Briefcase, Clapperboard, Gem, GraduationCap, Heading, Info, Menu, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules";
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
+import { EducationSectionSettings } from "../EducationSectionSettings";
 import { ExperienceSectionSettings } from "../ExperienceSectionSettings";
 import { SummaryHeadingCard } from "../SummaryHeadingCard";
 import type { ModuleFormState } from "../form";
@@ -162,6 +163,7 @@ export function EducationPage() {
   return (
     <>
       <PageHeader icon={icon(GraduationCap)} title="Education" description={MODULES.education.description} />
+      <EducationSectionSettings />
       <CollectionManager moduleKey="education" thumbField="imageMediaId" renderMeta={(r) => (r.score ? <Badge className="hidden md:inline-flex">{String(r.score)}</Badge> : null)} />
     </>
   );
