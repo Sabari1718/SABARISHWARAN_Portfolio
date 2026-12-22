@@ -5,6 +5,7 @@ import { Parallax } from "@/components/ui/Parallax";
 import { SlotImage } from "@/components/ui/SlotImage";
 import { SmileCurve } from "@/components/ui/SmileCurve";
 import { getSiteContent } from "@/lib/content/server";
+import { parseAboutProfileCard } from "@/lib/content/about-card";
 import { parseHeadingSegments } from "@/lib/content/text";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export async function AboutSection() {
   const photo = content.images.about;
   const episodes = about.showStory ? episodesOf(content) : [];
   const initial = (profile.shortName || profile.name).charAt(0).toUpperCase();
+  const card = parseAboutProfileCard(content.sections.about_profile_card?.description);
   return (
     <section id="about" aria-labelledby="about-heading" data-testid="about" className="relative isolate overflow-hidden py-10 sm:py-14">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(45%_50%_at_18%_35%,rgba(var(--brand-rgb),0.209),transparent_70%)]" />
@@ -97,7 +99,11 @@ export async function AboutSection() {
               )}
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
               <Corners />
-              <span className="absolute top-6 left-6 z-10 text-[0.62rem] font-extrabold tracking-[0.24em] text-white/85 uppercase">Episode 01</span>
+              {card.showEpisode && card.episodeLabel ? (
+                <span className="absolute top-6 left-6 z-10 text-[0.62rem] font-extrabold tracking-[0.24em] uppercase" style={{ color: card.episodeColor }}>
+                  {card.episodeLabel}
+                </span>
+              ) : null}
             </div>
             <figcaption className="absolute inset-x-0 bottom-0 z-10 p-6">
               {profile.openToWork ? (
@@ -106,8 +112,24 @@ export async function AboutSection() {
                   {profile.availability || "Open to work"}
                 </span>
               ) : null}
-              <p className="font-display mt-3 text-[2.4rem] leading-none tracking-[0.02em] text-white uppercase">{profile.name}</p>
-              <p className="mt-1 text-sm font-semibold text-white/85">{profile.title}</p>
+              <p className="font-display mt-3 text-[2.4rem] leading-none tracking-[0.02em] uppercase">
+                <span style={{ color: card.primaryNameColor }}>{card.primaryName}</span>
+                {card.highlightName ? (
+                  <>
+                    {" "}
+                    <span style={{ color: card.highlightNameColor }}>{card.highlightName}</span>
+                  </>
+                ) : null}
+              </p>
+              <p className="mt-1 text-sm font-semibold">
+                <span style={{ color: card.primaryTitleColor }}>{card.primaryTitle}</span>
+                {card.secondaryTitle ? (
+                  <>
+                    <span style={{ color: card.separatorColor }}> {card.separator} </span>
+                    <span style={{ color: card.secondaryTitleColor }}>{card.secondaryTitle}</span>
+                  </>
+                ) : null}
+              </p>
               {profile.location ? (
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                   <MapPin className="size-4" aria-hidden="true" />

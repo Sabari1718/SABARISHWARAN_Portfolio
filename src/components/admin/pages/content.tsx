@@ -6,6 +6,7 @@ import { AtSign, Award, BookUser, Briefcase, Clapperboard, Gem, GraduationCap, H
 import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules";
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
 import { EducationSectionSettings } from "../EducationSectionSettings";
+import { AboutProfileCardSettings } from "../AboutProfileCardSettings";
 import { ExperienceSectionSettings } from "../ExperienceSectionSettings";
 import { StorySoFarSettings } from "../StorySoFarSettings";
 import { SummaryHeadingCard } from "../SummaryHeadingCard";
@@ -126,9 +127,11 @@ export function AboutPage() {
         The About photo is its own slot: <A href="/admin/images#slot-about">Profile Images → About Me portrait</A> — independent of the hero photo.
       </Hint>
       <SingletonEditor moduleKey="about" title="About section" />
+      <AboutProfileCardSettings />
       <div className="mt-8">
         <CollectionManager moduleKey="aboutBlocks" />
       </div>
+      <StorySoFarSettings />
     </>
   );
 }
