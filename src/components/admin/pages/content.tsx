@@ -166,7 +166,10 @@ export function EducationPage() {
 export function StrengthsPage() {
   return (
     <>
-      <PageHeader icon={icon(Gem)} title="What I Bring" description="The capability cards of the “What I Bring” section. The animated picture can follow the title automatically." />
+      <PageHeader icon={icon(Gem)} title="What I Bring" description="Manage the capability cards, order, and visibility of the “What I Bring” section." />
+      <Hint>
+        Edit the section label (STRENGTHS), heading (WHAT I BRING), segment colors, and description in <A href="/admin/sections">Section headings → What I Bring</A>.
+      </Hint>
       <CollectionManager moduleKey="strengths" />
     </>
   );

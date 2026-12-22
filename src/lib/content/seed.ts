@@ -332,7 +332,7 @@ export function seedRecords(): DraftRecords {
       { key: "story-experience", eyebrow: "Career", title: "Work Experience", accent: "Experience", subtitle: "", description: "{Roles} Flutter roles, newest first." },
       { key: "story-education", eyebrow: "Academics", title: "Education", accent: "", subtitle: "", description: "Two degrees, both in computing: an MCA and a B.Sc. in Computer Science." },
       { key: "story-skills", eyebrow: "Toolkit", title: "Technical Skills", accent: "Skills", subtitle: "", description: "Every technology on my resume, in the groups the resume uses." },
-      { key: "story-strengths", eyebrow: "Strengths", title: "What I Bring", accent: "Bring", subtitle: "", description: "What I take on in a team, from building the app to publishing it on Google Play." },
+      { key: "story-strengths", eyebrow: "Strengths", title: "What I Bring", accent: "Bring", subtitle: "", description: "From concept to deployment, I bring technical expertise, problem-solving skills, and end-to-end ownership to build reliable, scalable, and impactful digital products." },
       { key: "story-projects", eyebrow: "Selected work", title: "Projects", accent: "", subtitle: "", description: "{Projects} projects: {play_word} live on Google Play, {web_word} live on the web." },
       { key: "story-certifications", eyebrow: "Recognition", title: "Certifications & Achievements", accent: "Achievements", subtitle: "", description: "Certificates, awards and milestones." },
       { key: "story-cta", eyebrow: "", title: "Take the full resume with you", accent: "", subtitle: "", description: "Two pages, PDF — experience, projects and education." },
