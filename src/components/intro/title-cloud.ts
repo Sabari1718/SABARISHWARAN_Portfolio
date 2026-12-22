@@ -1,5 +1,3 @@
-import { palette } from "@/data/theme";
-
 // Both point clouds use the same indices, sorted left-to-right to keep each
 // letter's grains local as they peel off one word and gather into the next.
 function sample(name: HTMLElement, count: number, portfolio: boolean) {
@@ -72,7 +70,7 @@ export function titleCloud(canvas: HTMLCanvasElement, name: HTMLElement, softwar
   fit();
   const observer = new ResizeObserver(fit);
   observer.observe(canvas);
-  const groups = 6;
+  const colors = ["#ffcab0", "#fff1d6", "#fd936d", "#ffd5be", "#ff785a", "#fff4dc"];
   return {
     target,
     draw(time: number) {
@@ -83,9 +81,9 @@ export function titleCloud(canvas: HTMLCanvasElement, name: HTMLElement, softwar
       const red = clamp((time - 2.26) / 0.4);
       const d = Math.max(1, wordWidth / Math.sqrt(count) * 0.255);
       ctx.globalAlpha = clamp((time - 0.18) / 0.48);
-      for (let k = 0; k < groups; k++) {
-        ctx.fillStyle = red > k / groups ? palette.red : palette.text;
-        for (let i = k; i < count; i += groups) {
+      for (let k = 0; k < colors.length; k++) {
+        ctx.fillStyle = red > k / colors.length ? (k % 2 ? "#ff3531" : "#d60918") : colors[k];
+        for (let i = k; i < count; i += colors.length) {
           const a = random[3*i], b = random[3*i+1], z = random[3*i+2];
           const loose = (1 - clamp((time - 0.34 - z * 0.35) / 0.83)) ** 2;
           const t = clamp(mix * 1.4 - 0.2 + z * 0.4);
