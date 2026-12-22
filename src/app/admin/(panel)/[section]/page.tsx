@@ -26,6 +26,7 @@ import {
   SecurityPage,
   SkillsPage,
 } from "@/components/admin/pages/extra";
+import { CoreStackPage } from "@/components/admin/pages/core-stack";
 import { requireAdminPage } from "@/lib/server/admin-page";
 
 const SECTION_PAGES: Record<string, React.ComponentType> = {
@@ -42,6 +43,7 @@ const SECTION_PAGES: Record<string, React.ComponentType> = {
   experience: ExperiencePage,
   education: EducationPage,
   skills: SkillsPage,
+  "core-stack": CoreStackPage,
   strengths: StrengthsPage,
   projects: ProjectsPage,
   certifications: CertificationsPage,

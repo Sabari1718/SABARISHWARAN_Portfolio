@@ -79,6 +79,7 @@ export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
       { href: "/admin/experience", label: "Work Experience", icon: Briefcase },
       { href: "/admin/education", label: "Education", icon: GraduationCap },
       { href: "/admin/skills", label: "Technical Skills", icon: Cpu },
+      { href: "/admin/core-stack", label: "Core Stack", icon: Cpu },
       { href: "/admin/strengths", label: "What I Bring", icon: Gem },
     ],
   },

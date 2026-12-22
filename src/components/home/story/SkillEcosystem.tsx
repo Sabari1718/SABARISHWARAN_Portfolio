@@ -7,6 +7,7 @@ import { GROUP_ICONS } from "./group-icons";
 import { uiAccent } from "@/data/theme";
 import { TechIcon, techColor } from "@/components/ui/TechIcon";
 import { useContent, useEvidence } from "@/lib/content/context";
+import { coreStackColorClass, parseCoreStackConfig, type CoreStackConfig } from "@/lib/content/core-stack";
 import { spotlightMove } from "@/lib/use-tilt";
 import { cn } from "@/lib/utils";
 
@@ -68,10 +69,10 @@ const onTilesMove = spotlightMove(".sk-tile");
  * where the skill is used — projects and roles — instead of a made-up level.
  */
 export function SkillEcosystem() {
-  const { skills, experience: roles, projects } = useContent();
+  const { skills, experience: roles, projects, sections } = useContent();
   const skillEvidence = useEvidence();
 
-  const { categories, tiles, core, innerOrbit, outerOrbit, coreTitle, coreLine, coreStats, flutterApps } = useMemo(() => {
+  const { categories, tiles, coreConfig } = useMemo(() => {
     const categories = skills.story.map((c) => ({
       id: c.id,
       label: c.title,
@@ -119,8 +120,31 @@ export function SkillEcosystem() {
       { value: flutterApps.filter((p) => p.status === "Live on Google Play").length, label: "On Google Play" },
     ];
     const coreTitle = skills.core.find((c) => c.id === "core")?.title || "Core stack";
-    return { categories, tiles, core, innerOrbit: group("orbit-inner"), outerOrbit: group("orbit-outer"), coreTitle, coreLine, coreStats, flutterApps };
-  }, [skills, roles, projects, skillEvidence]);
+    const fallbackConfig: CoreStackConfig = {
+      enabled: core.length > 0,
+      label: coreTitle,
+      labelColor: "white",
+      headingSegments: core.slice(0, 2).flatMap((name, i) =>
+        i > 0 ? [{ text: "&", color: "red" as const }, { text: name, color: "white" as const }] : [{ text: name, color: "white" as const }],
+      ),
+      description: coreLine,
+      descriptionColor: "muted",
+      technologies: core.slice(0, 2).map((name, i) => ({ id: `t${i}`, name, icon: name })),
+      innerOrbit: group("orbit-inner"),
+      outerOrbit: group("orbit-outer"),
+      stats: coreStats.map((s, i) => ({
+        id: `s${i}`,
+        value: String(s.value),
+        label: s.label,
+        valueColor: "white" as const,
+        labelColor: "muted" as const,
+        enabled: true,
+      })),
+      projects: flutterApps.map((p) => ({ id: p.slug, title: p.title, status: p.status, enabled: true })),
+    };
+    const coreConfig = parseCoreStackConfig(sections.core_stack?.description, fallbackConfig);
+    return { categories, tiles, coreConfig };
+  }, [skills, roles, projects, sections, skillEvidence]);
 
   const [active, setActive] = useState("all");
   const current = categories.find((c) => c.id === active);
@@ -132,7 +156,7 @@ export function SkillEcosystem() {
   return (
     <div className="mt-10 sm:mt-12">
       {/* ---------- core stack ---------- */}
-      {core.length ? (
+      {coreConfig.enabled && coreConfig.technologies.length > 0 ? (
       <motion.div
         initial={{ opacity: 0, y: 36 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -143,39 +167,32 @@ export function SkillEcosystem() {
         <span aria-hidden="true" className="sk-spot-grid" />
         <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-14">
           <div className="min-w-0">
-            <p className="flex items-center gap-2.5 text-[0.68rem] font-extrabold tracking-[0.3em] text-[#7fd4fa] uppercase">
+            <p className={cn("flex items-center gap-2.5 text-[0.68rem] font-extrabold tracking-[0.3em] uppercase", coreStackColorClass(coreConfig.labelColor, "text-[#7fd4fa]"))}>
               <span aria-hidden="true" className="sk-core-ping" />
-              {coreTitle}
+              {coreConfig.label}
             </p>
             <h4 className="font-display mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[clamp(3rem,7.4vw,5.6rem)] leading-[0.86] tracking-[0.01em] text-white uppercase">
-              {core.slice(0, 2).map((name, i) => (
-                <Fragment key={name}>
-                  {i > 0 ? (
-                    <span aria-hidden="true" className="text-white/25">
-                      &amp;
-                    </span>
-                  ) : null}
-                  <span className="inline-flex items-center gap-3">
-                    <TechIcon name={name} size={46} className="sk-core-mark size-[0.62em]" />
-                    {name}
-                  </span>
-                </Fragment>
+              {coreConfig.headingSegments.map((seg, i) => (
+                <span key={i} className={cn("inline-flex items-center gap-3", seg.color === "red" ? "text-accent-2" : "text-white")}>
+                  {coreConfig.technologies[i] ? <TechIcon name={coreConfig.technologies[i].icon || coreConfig.technologies[i].name} size={46} className="sk-core-mark size-[0.62em]" /> : null}
+                  {seg.text}
+                </span>
               ))}
             </h4>
-            <p className="mt-5 max-w-xl text-[1.02rem] leading-relaxed text-pretty text-muted">{coreLine}</p>
+            <p className={cn("mt-5 max-w-xl text-[1.02rem] leading-relaxed text-pretty", coreStackColorClass(coreConfig.descriptionColor, "text-muted"))}>{coreConfig.description}</p>
 
             <dl className="mt-7 grid max-w-lg grid-cols-3 gap-2.5 sm:gap-3">
-              {coreStats.map((s) => (
-                <div key={s.label} className="sk-stat flex flex-col">
-                  <dt className="order-2 mt-1.5 text-[0.62rem] leading-snug font-extrabold tracking-[0.16em] text-subtle uppercase sm:text-[0.66rem]">{s.label}</dt>
-                  <dd className="font-display order-1 text-[2.5rem] leading-none text-white sm:text-[2.9rem]">{s.value}</dd>
+              {coreConfig.stats.filter((s) => s.enabled).map((s) => (
+                <div key={s.id} className="sk-stat flex flex-col">
+                  <dt className={cn("order-2 mt-1.5 text-[0.62rem] leading-snug font-extrabold tracking-[0.16em] uppercase sm:text-[0.66rem]", coreStackColorClass(s.labelColor, "text-subtle"))}>{s.label}</dt>
+                  <dd className={cn("font-display order-1 text-[2.5rem] leading-none sm:text-[2.9rem]", s.valueColor === "red" ? "text-accent-2" : "text-white")}>{s.value}</dd>
                 </div>
               ))}
             </dl>
 
-            <ul aria-label={`${core[0]} projects`} className="mt-6 flex flex-wrap gap-2">
-              {flutterApps.map((p) => (
-                <li key={p.slug} className="sk-app" title={p.status}>
+            <ul aria-label={`${coreConfig.technologies[0]?.name ?? "Core"} projects`} className="mt-6 flex flex-wrap gap-2">
+              {coreConfig.projects.filter((p) => p.enabled).map((p) => (
+                <li key={p.id} className="sk-app" title={p.status}>
                   <span aria-hidden="true" className={cn("size-1.5 rounded-full", p.status === "Live on Google Play" ? "bg-emerald-400" : "bg-amber-300")} />
                   {p.title}
                   <span className="sr-only"> ({p.status})</span>
@@ -183,7 +200,7 @@ export function SkillEcosystem() {
               ))}
             </ul>
           </div>
-          <Orbit core={core} innerOrbit={innerOrbit} outerOrbit={outerOrbit} />
+          <Orbit core={coreConfig.technologies.map((t) => t.icon || t.name)} innerOrbit={coreConfig.innerOrbit} outerOrbit={coreConfig.outerOrbit} />
         </div>
       </motion.div>
       ) : null}
