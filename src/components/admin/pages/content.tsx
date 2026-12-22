@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AtSign, Award, BookUser, Briefcase, Clapperboard, Gem, GraduationCap, Heading, Info, Menu, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules";
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
+import { ExperienceSectionSettings } from "../ExperienceSectionSettings";
 import { SummaryHeadingCard } from "../SummaryHeadingCard";
 import type { ModuleFormState } from "../form";
 import { Badge, Card, PageHeader, SectionTitle } from "../ui";
@@ -147,6 +148,7 @@ export function ExperiencePage() {
   return (
     <>
       <PageHeader icon={icon(Briefcase)} title="Work Experience" description="Every role in the Experience section, in the order shown. Only real roles — nothing is added automatically." />
+      <ExperienceSectionSettings />
       <CollectionManager
         moduleKey="experience"
         thumbField="logoMediaId"

@@ -140,7 +140,11 @@ export async function ResumeExperience() {
             accent={accentWords(c.accent || "EXPERIENCE")}
             segments={parseHeadingSegments(c.title || "WORK EXPERIENCE", c.accent || "EXPERIENCE")}
             className="[&_h2]:uppercase"
-            description={c.description || undefined}
+            description={
+              !c.description || /Flutter roles, newest first/i.test(c.description)
+                ? "My professional journey in mobile and full-stack development, delivering real-world applications, solving technical challenges, and continuously evolving as a software engineer."
+                : c.description
+            }
             aside={<ResumeButtons content={content} />}
           />
           <CareerTimeline />
@@ -174,7 +178,11 @@ export async function EducationSection() {
             title={c.title || "Education"}
             accent={accentWords(c.accent)}
             className="[&_h2]:uppercase"
-            description={c.description || undefined}
+            description={
+              !c.description || /Flutter roles, newest first/i.test(c.description)
+                ? "My professional journey in mobile and full-stack development, delivering real-world applications, solving technical challenges, and continuously evolving as a software engineer."
+                : c.description
+            }
           />
           {education.length ? <EducationShowcase /> : null}
         </div>
@@ -246,7 +254,11 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
             title={c.title || "What I Bring"}
             accent={accentWords(c.accent)}
             className="[&_h2]:uppercase"
-            description={c.description || undefined}
+            description={
+              !c.description || /Flutter roles, newest first/i.test(c.description)
+                ? "My professional journey in mobile and full-stack development, delivering real-world applications, solving technical challenges, and continuously evolving as a software engineer."
+                : c.description
+            }
           />
           {strengths.length ? <StrengthShowcase /> : null}
         </div>
