@@ -7,6 +7,7 @@ import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules"
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
 import { EducationSectionSettings } from "../EducationSectionSettings";
 import { ExperienceSectionSettings } from "../ExperienceSectionSettings";
+import { StorySoFarSettings } from "../StorySoFarSettings";
 import { SummaryHeadingCard } from "../SummaryHeadingCard";
 import type { ModuleFormState } from "../form";
 import { Badge, Card, PageHeader, SectionTitle } from "../ui";

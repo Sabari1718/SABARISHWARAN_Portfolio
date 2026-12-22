@@ -172,8 +172,12 @@ export async function AboutSection() {
           {/* ---------- the story so far (episodes) ---------- */}
           <div className={cn("mt-14", !episodes.length && "hidden")}>
             <Reveal>
-              <h3 className="font-display text-[2.2rem] leading-none tracking-[0.03em] text-white uppercase">The story so far</h3>
-              <p className="mt-1.5 text-sm text-muted">{episodes.length} episodes · education and roles, oldest first</p>
+              <h3 className="font-display text-[2.2rem] leading-none tracking-[0.03em] text-white uppercase">
+                {content.sections["story-so-far"]?.title || "THE STORY SO FAR"}
+              </h3>
+              <p className="mt-1.5 text-sm text-muted">
+                {content.sections["story-so-far"]?.subtitle || "My journey from academic foundations to professional software development."}
+              </p>
             </Reveal>
             <ol className="mt-6 divide-y divide-white/[0.06] border-y border-white/[0.06]" data-testid="about-episodes">
               {episodes.map((ep, i) => {
