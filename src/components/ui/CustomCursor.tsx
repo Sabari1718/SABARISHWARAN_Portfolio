@@ -282,7 +282,10 @@ export function CustomCursor() {
         dots.forEach((d) => Object.assign(d, mouse));
         if (hit.mode !== "text") delete root.dataset.hidden;
       }
-      setTarget(e.target as Element);
+      // an element holding the pointer (the projects row while it is dragged) receives every move: look at
+      // what is actually under the pointer instead, so the cursor keeps its look over the posters
+      const target = e.target as Element;
+      setTarget(target.hasPointerCapture?.(e.pointerId) ? document.elementFromPoint(e.clientX, e.clientY) : target);
       kick();
     };
     const onDown = (e: PointerEvent) => {
