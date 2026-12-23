@@ -92,10 +92,10 @@ export function ProjectShowcase() {
   //
   //  - Vertical wheel (mouse or trackpad) scrolls the page wherever the pointer is: the row never turns it into
   //    sideways movement, and cannot take it either (overflow-y: hidden), so neither Lenis nor the browser treats
-  //    it as a nested scroller. One native catch: the browser hands a whole wheel gesture to the first scroller
-  //    that can take any part of it, so a trackpad's vertical swipe with a pixel of sideways wobble would go to
-  //    the row, which takes the wobble and drops the rest. Without Lenis (which scrolls the page itself), such a
-  //    swipe is put on the page here, delta for delta.
+  //    it as a nested scroller. One native catch: the browser hands a whole wheel gesture to the row as soon as
+  //    it has any sideways part (the row can take it, or, at either end, overscroll-behavior-x: contain keeps it
+  //    there), so a trackpad's vertical swipe with a pixel of sideways wobble would be swallowed by the row.
+  //    Without Lenis (which scrolls the page itself), such a swipe is put on the page here, delta for delta.
   //  - Sideways wheel (trackpad swipe, tilt wheel) is scrolled by the browser, with its own physics and momentum,
   //    and kept from Lenis, which would scroll the page with the gesture's vertical wobble. When it stops, the row
   //    glides on to the next poster that way.
@@ -206,8 +206,7 @@ export function ProjectShowcase() {
       if (!sideways && !e.shiftKey) {
         // vertical: the page's (see above for the wobble)
         const html = document.documentElement;
-        const rowWouldTakeIt = e.deltaX < 0 ? el.scrollLeft > 0.5 : e.deltaX > 0 && el.scrollLeft < el.scrollWidth - el.clientWidth - 0.5;
-        if (rowWouldTakeIt && !html.classList.contains("lenis") && !html.hasAttribute("data-scroll-lock")) {
+        if (e.deltaX !== 0 && !html.classList.contains("lenis") && !html.hasAttribute("data-scroll-lock")) {
           e.preventDefault();
           window.scrollBy({ top: e.deltaY * unit(e, window.innerHeight), behavior: "instant" });
         }
