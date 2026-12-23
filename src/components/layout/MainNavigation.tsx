@@ -114,12 +114,6 @@ function NavLink({
       ) : null}
       <motion.span style={magnetic ? { x, y } : undefined} className="relative inline-flex items-center gap-1.5">
         {item.label}
-        {emphasised ? (
-          <>
-            <span aria-hidden="true" data-testid="nav-emphasis" className="size-1.5 rounded-full bg-accent-2 shadow-[0_0_8px_rgba(var(--brand-rgb),0.95)]" />
-            <span className="sr-only">(suggested for your profile)</span>
-          </>
-        ) : null}
       </motion.span>
       {/* hover underline */}
       <span aria-hidden="true" className="absolute inset-x-2 bottom-1.5 h-[2px] origin-left scale-x-0 rounded-full bg-white/35 transition-transform duration-300 ease-[var(--ease-cinema)] group-hover/nav:scale-x-100 xl:inset-x-3.5" />
@@ -445,7 +439,6 @@ export function MainNavigation() {
                     >
                       <span className="w-7 font-sans text-xs font-bold tracking-normal text-subtle tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                       {item.label}
-                      {viewer?.focus === item.id ? <span className="size-1.5 rounded-full bg-accent-2" aria-hidden="true" /> : null}
                       {isActive ? <span className="ml-auto h-[3px] w-8 rounded-full bg-accent" aria-hidden="true" /> : null}
                     </Link>
                   </motion.li>

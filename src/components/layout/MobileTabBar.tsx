@@ -56,7 +56,6 @@ export function MobileTabBar({ items: all, active, focus = null, onNavigate }: M
                 ) : null}
                 <span className="relative">
                   <Icon className={cn("size-5 transition-transform duration-300", isActive && "-translate-y-px")} aria-hidden="true" />
-                  {focus === item.id ? <span aria-hidden="true" className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-accent-2" /> : null}
                 </span>
                 <span>{item.label}</span>
               </Link>
