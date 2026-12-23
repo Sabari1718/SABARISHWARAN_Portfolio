@@ -3,19 +3,25 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
 import { registerLenis, scrollToSection } from "@/lib/smooth-scroll";
+import { PERF_ATTR } from "@/lib/perf-tier";
 
 /**
  * Lenis smooth scrolling for wheel/trackpad input. Touch keeps native scrolling (Lenis default),
- * and Lenis is never created when the user prefers reduced motion. Nested scrollers (drawer,
+ * and Lenis is never created when the user prefers reduced motion or on the lighter performance tier. Nested scrollers (drawer,
  * palette, carousels) scroll natively.
  */
 export function SmoothScroll() {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const html = document.documentElement;
+    // Lighter tier (src/lib/perf-tier.ts): Lenis drives every scroll frame from the main thread, which on a slow
+    // device competes with the page's own animation; the browser's native (compositor-threaded, OS-smoothed)
+    // scrolling stays fluid there.
+    const lite = () => html.getAttribute(PERF_ATTR) === "lite";
     let lenis: Lenis | null = null;
 
     const start = () => {
-      if (lenis || mq.matches) return;
+      if (lenis || mq.matches || lite()) return;
       lenis = new Lenis({ autoRaf: true, lerp: 0.09, allowNestedScroll: true, stopInertiaOnNavigate: true });
       registerLenis(lenis);
     };
@@ -28,8 +34,12 @@ export function SmoothScroll() {
 
     start();
     mq.addEventListener("change", onChange);
+    // the frame-rate check can move this device to the lighter tier after load
+    const tier = new MutationObserver(() => (lite() ? stop() : start()));
+    tier.observe(html, { attributes: true, attributeFilter: [PERF_ATTR] });
     return () => {
       mq.removeEventListener("change", onChange);
+      tier.disconnect();
       stop();
     };
   }, []);
