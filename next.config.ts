@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
     // 75 = default; 90 = the personal portrait (opening poster, hero, About), where faces need the extra detail
     qualities: [75, 90],
   },
+  async redirects() {
+    return [
+      { source: "/projects/va-groups", destination: "/projects/circuit-pointcare", permanent: true },
+      { source: "/projects/va-groups-ecommerce", destination: "/projects/circuit-pointcare", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: baseHeaders },

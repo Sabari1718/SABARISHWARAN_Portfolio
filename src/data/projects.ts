@@ -25,9 +25,9 @@ const roadbuddyPosterImage = {
 
 export const projects: Project[] = [
   {
-    slug: "va-groups-ecommerce",
-    title: "VA Groups – Electronics E-Commerce",
-    tagline: "Connected Web & Mobile Commerce",
+    slug: "circuit-pointcare",
+    title: "Circuit PointCare",
+    tagline: "Connected Commerce. Seamless Experience.",
     category: "Flutter Application",
     platform: "Mobile",
     status: "In development",
