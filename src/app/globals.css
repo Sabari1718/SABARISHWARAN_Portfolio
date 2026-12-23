@@ -1675,15 +1675,18 @@ html[data-intro] .wm-deferred .smile-draw {
   background: linear-gradient(180deg, rgba(var(--brand-rgb),0.28), rgba(var(--brand-rgb),0.06) 55%, transparent 80%);
   filter: blur(26px);
   transform-origin: 50% 0;
+  /* the beam's own angle sits in the static rotate property (applied before transform), so the keyframes hold no
+     variables and the swing runs on the compositor: rotate(--r) · rotate(-9deg) · translateX = the original motion */
+  rotate: var(--r, 24deg);
   animation: hero-beam 14s ease-in-out infinite alternate;
 }
 @keyframes hero-beam {
   0% {
-    transform: rotate(var(--r, 24deg)) translateX(0);
+    transform: rotate(0deg) translateX(0);
     opacity: 0.55;
   }
   100% {
-    transform: rotate(calc(var(--r, 24deg) - 9deg)) translateX(6%);
+    transform: rotate(-9deg) translateX(6%);
     opacity: 1;
   }
 }
@@ -1737,14 +1740,19 @@ html[data-intro] .wm-deferred .smile-draw {
     transform: translateY(64px);
   }
 }
+/* Each ember climbs 46vh while drifting --x sideways, glowing at --o. Written so the keyframes hold no variables
+   (variables in keyframes keep an animation on the main thread, re-styling every ember every frame): the drift is
+   a static tilt of the path (rotate by atan2(x, 46vh); a straight climb along it is the same straight line) and
+   the peak brightness lives in the colours, while the animated opacity only fades 0 → 1 → 0. */
 .ember {
   position: absolute;
   width: 3px;
   height: 3px;
   border-radius: 9999px;
-  background: var(--brand-red);
-  box-shadow: 0 0 8px 2px rgba(var(--brand-rgb),0.7);
+  background: rgba(var(--brand-rgb), var(--o, 0.8));
+  box-shadow: 0 0 8px 2px rgba(var(--brand-rgb), calc(0.7 * var(--o, 0.8)));
   opacity: 0;
+  rotate: atan2(var(--x, 20px), 46vh);
   animation: ember var(--d, 9s) linear var(--delay, 0s) infinite;
 }
 @keyframes ember {
@@ -1752,14 +1760,12 @@ html[data-intro] .wm-deferred .smile-draw {
     transform: translate3d(0, 0, 0);
     opacity: 0;
   }
-  15% {
-    opacity: var(--o, 0.8);
-  }
+  15%,
   85% {
-    opacity: var(--o, 0.8);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(var(--x, 20px), -46vh, 0);
+    transform: translate3d(0, -46vh, 0);
     opacity: 0;
   }
 }
@@ -1768,21 +1774,19 @@ html[data-intro] .wm-deferred .smile-draw {
 .scroll-cue-line {
   animation: scroll-cue 1.8s ease-in-out infinite;
 }
+/* Grows down from the top, then shrinks into the bottom. Written as translate + scale around the centre (the same
+   picture as animating transform-origin top → bottom) so it runs on the compositor: an animated transform-origin
+   re-ran style, layout and paint for the whole page every frame while the hero was on screen. */
 @keyframes scroll-cue {
   0% {
-    transform: scaleY(0);
-    transform-origin: top;
+    transform: translateY(-50%) scaleY(0);
   }
-  50% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
+  50%,
   51% {
-    transform-origin: bottom;
+    transform: translateY(0) scaleY(1);
   }
   100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
+    transform: translateY(50%) scaleY(0);
   }
 }
 
@@ -2189,6 +2193,9 @@ html[data-intro] .wm-deferred .smile-draw {
   .ember {
     display: none;
   }
+  .hero-beam {
+    rotate: none;
+  }
 }
 html[data-gate="leaving"] .profile-gate {
   pointer-events: none;
@@ -2307,7 +2314,7 @@ html[data-opening] body {
 .so-particle {
   width: 2px;
   height: 2px;
-  box-shadow: 0 0 6px 1px rgba(var(--brand-rgb),0.55);
+  box-shadow: 0 0 6px 1px rgba(var(--brand-rgb), calc(0.55 * var(--o, 0.8)));
 }
 
 /* ---------- PLAY (PlayButton.tsx): a crimson-and-black launch control ---------- */
@@ -6209,4 +6216,35 @@ html[data-reduce-motion] .edx-comet {
     -webkit-mask-image: radial-gradient(48% 62% at 72% 48%, #000 15%, transparent 72%);
     mask-image: radial-gradient(48% 62% at 72% 48%, #000 15%, transparent 72%);
   }
+}
+
+/* ============================================================
+   Performance: looping CSS animations pause where nobody can see them (they continue from where they stopped).
+   - page sections scrolled off screen (data-offscreen, set by src/components/layout/OffscreenPause.tsx);
+   - the profile screen standing ready (warm) behind the opaque opening (its CSS animations are all loops).
+   ============================================================ */
+[data-offscreen],
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after,
+html[data-gate-warm]:not([data-gate]) .profile-gate *,
+html[data-gate-warm]:not([data-gate]) .profile-gate *::before,
+html[data-gate-warm]:not([data-gate]) .profile-gate *::after {
+  animation-play-state: paused !important;
+}
+
+/* Performance: lite tier (html[data-perf="lite"], src/lib/perf-tier.ts) — a slower device keeps every effect's look
+   but draws less of it: half the drifting embers and motes, a cursor without the particle trail and glow, and
+   profile artwork that animates only on the card being hovered. */
+html[data-perf="lite"] .cursor-trail,
+html[data-perf="lite"] .cursor-aura,
+html[data-perf="lite"] .ember:nth-child(even of .ember),
+html[data-perf="lite"] .pf-mote:nth-child(even of .pf-mote),
+html[data-perf="lite"] .pf-fx-ember:nth-child(even of .pf-fx-ember) {
+  display: none;
+}
+/* the artwork's small SVG loops run on the main thread: on a slower device only the card under the pointer plays
+   them, the others hold their current frame like a still */
+html[data-perf="lite"] .pf-card:not(:hover) [class*="pfa-"] {
+  animation-play-state: paused;
 }

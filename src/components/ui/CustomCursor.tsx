@@ -223,24 +223,30 @@ export function CustomCursor() {
       }
       dot.style.transform = `translate3d(${dotPos.x}px, ${dotPos.y}px, 0) translate(-50%, -50%) scale(${pressed ? (theme === "inner" ? 0.82 : 0.6) : 1})`;
 
-      // aura
-      auraPos.x += (mouse.x - auraPos.x) * ease(0.09, dt);
-      auraPos.y += (mouse.y - auraPos.y) * ease(0.09, dt);
-      const energy = Math.min(1, speed / 26);
-      aura.style.transform = `translate3d(${auraPos.x}px, ${auraPos.y}px, 0) translate(-50%, -50%) scale(${0.8 + energy * 0.35})`;
-      aura.style.opacity = String(0.3 + energy * 0.5);
-
-      // trail: each particle chases the one in front of it
+      // lighter tier (src/lib/perf-tier.ts): the aura and the particle trail are hidden by CSS and not moved
       let tail = 0;
-      for (let i = 0; i < TRAIL; i++) {
-        const lead = i === 0 ? mouse : dots[i - 1];
-        const d = dots[i];
-        d.x += (lead.x - d.x) * ease(0.42, dt);
-        d.y += (lead.y - d.y) * ease(0.42, dt);
-        const fade = 1 - i / TRAIL;
-        trail[i].style.transform = `translate3d(${d.x}px, ${d.y}px, 0) translate(-50%, -50%) scale(${0.35 + fade * 0.75})`;
-        trail[i].style.opacity = String(energy * fade * 0.85);
-        tail = Math.max(tail, Math.abs(lead.x - d.x) + Math.abs(lead.y - d.y));
+      if (html.getAttribute("data-perf") !== "lite") {
+        // aura
+        auraPos.x += (mouse.x - auraPos.x) * ease(0.09, dt);
+        auraPos.y += (mouse.y - auraPos.y) * ease(0.09, dt);
+        const energy = Math.min(1, speed / 26);
+        aura.style.transform = `translate3d(${auraPos.x}px, ${auraPos.y}px, 0) translate(-50%, -50%) scale(${0.8 + energy * 0.35})`;
+        aura.style.opacity = String(0.3 + energy * 0.5);
+
+        // trail: each particle chases the one in front of it
+        for (let i = 0; i < TRAIL; i++) {
+          const lead = i === 0 ? mouse : dots[i - 1];
+          const d = dots[i];
+          d.x += (lead.x - d.x) * ease(0.42, dt);
+          d.y += (lead.y - d.y) * ease(0.42, dt);
+          const fade = 1 - i / TRAIL;
+          trail[i].style.transform = `translate3d(${d.x}px, ${d.y}px, 0) translate(-50%, -50%) scale(${0.35 + fade * 0.75})`;
+          trail[i].style.opacity = String(energy * fade * 0.85);
+          tail = Math.max(tail, Math.abs(lead.x - d.x) + Math.abs(lead.y - d.y));
+        }
+      } else {
+        auraPos.x = mouse.x;
+        auraPos.y = mouse.y;
       }
 
       const busy =

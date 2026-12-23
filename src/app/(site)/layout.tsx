@@ -1,5 +1,6 @@
 import "./mobile.css";
 import { TouchFeedback } from "@/components/layout/TouchFeedback";
+import { OffscreenPause } from "@/components/layout/OffscreenPause";
 import type { Metadata } from "next";
 import { MainNavigation } from "@/components/layout/MainNavigation";
 import { Footer } from "@/components/layout/Footer";
@@ -13,6 +14,7 @@ import { PreviewBanner } from "@/components/cms/PreviewBanner";
 import { ContentVersionWatcher } from "@/components/cms/ContentVersionWatcher";
 import { Maintenance } from "@/components/cms/Maintenance";
 import { introBootScript } from "@/lib/intro";
+import { perfBootScript } from "@/lib/perf-tier";
 import { ContentProvider } from "@/lib/content/context";
 import { getSiteContent } from "@/lib/content/server";
 import type { SiteContent } from "@/lib/content/types";
@@ -103,6 +105,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       {settings.reduceMotion ? <InlineScript html={`document.documentElement.setAttribute("data-reduce-motion","")`} /> : null}
       {/* Runs before first paint: decides whether the series opening or the profile screen shows (see src/lib/intro.ts). */}
       <InlineScript html={introBootScript} />
+      <InlineScript html={perfBootScript} />
       {/* built only from validated colours and numbers (src/lib/content/site-config.ts); "<" can never close the tag */}
       {overrides ? <style dangerouslySetInnerHTML={{ __html: overrides.replace(/</g, "\\3C ") }} /> : null}
       <Providers reduceMotion={settings.reduceMotion}>
@@ -120,6 +123,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
             Skip to content
           </a>
           <TouchFeedback />
+          <OffscreenPause />
           <MainNavigation />
           <main id="main">{children}</main>
           <Footer />
