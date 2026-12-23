@@ -181,7 +181,7 @@ export function SkillEcosystem() {
             </h4>
             <p className={cn("mt-5 max-w-xl text-[1.02rem] leading-relaxed text-pretty", coreStackColorClass(coreConfig.descriptionColor, "text-muted"))}>{coreConfig.description}</p>
 
-            <dl className="mt-7 grid max-w-lg grid-cols-3 gap-2.5 sm:gap-3">
+            <dl className="mt-7 grid max-w-lg grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
               {coreConfig.stats.filter((s) => s.enabled).map((s) => (
                 <div key={s.id} className="sk-stat flex flex-col">
                   <dt className={cn("order-2 mt-1.5 text-[0.62rem] leading-snug font-extrabold tracking-[0.16em] uppercase sm:text-[0.66rem]", coreStackColorClass(s.labelColor, "text-subtle"))}>{s.label}</dt>

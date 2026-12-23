@@ -20,7 +20,13 @@ export function ImagesPage() {
 export function SkillsPage() {
   return (
     <>
-      <PageHeader icon={<Cpu className="size-5" aria-hidden="true" />} title="Technical Skills" description="Manage skill categories and individual skills." />
+      <PageHeader icon={<Cpu className="size-5" aria-hidden="true" />} title="Technical Skills" description="Manage skill categories, individual skills, and Core Stack statistics." />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-4 py-3 text-sm text-white/75 ring-1 ring-white/[0.06]">
+        <span>Edit Core Stack Statistics (Flutter Roles, Flutter Projects, On Google Play, custom stats, colors &amp; order):</span>
+        <a href="/admin/core-stack" className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90">
+          Open Core Stack Statistics
+        </a>
+      </div>
       <div className="space-y-8">
         <div>
           <SectionTitle>Skill Categories</SectionTitle>
