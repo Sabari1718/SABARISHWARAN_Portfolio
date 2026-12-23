@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProjectArt } from "@/components/ui/ProjectArt";
 import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
-import { statusMeta } from "@/lib/content/project-config";
+import { statusMeta } from "@/lib/content/display";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 

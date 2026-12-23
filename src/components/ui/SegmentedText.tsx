@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { isSafeColorValue, type TextSegment } from "@/lib/content/project-config";
+import { isSafeColorValue, type TextSegment } from "@/lib/content/display";
 
 /**
  * Text in coloured parts (e.g. "VA" white + "GROUPS" red), rendered as plain text — never HTML. A part without a

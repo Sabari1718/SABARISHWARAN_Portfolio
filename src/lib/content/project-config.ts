@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { isSafeColorValue, SEGMENT_WEIGHTS, type TextSegment } from "./display";
+
+export { isSafeColorValue, SEGMENT_WEIGHTS, segmentsText, STATUS_META, statusMeta } from "./display";
+export type { SegmentWeight, TextSegment } from "./display";
 
 /*
  * Structured per-project settings stored as JSON columns on Project (prisma/schema.prisma):
@@ -11,7 +15,6 @@ import { z } from "zod";
  * rendered as plain text and colours only as validated CSS colour values — never as HTML or script.
  */
 
-export const isSafeColorValue = (v: string) => /^#[0-9a-f]{3,8}$/i.test(v) || /^(rgb|hsl)a?\([\d\s.,%/]+\)$/i.test(v);
 const isSafeHref = (v: string) => /^(https?:\/\/[^\s<>"]+|mailto:[^\s<>"]+|tel:[+\d\s()-]+|\/(?!\/)[^\s<>"]*|#[\w-]*)$/i.test(v);
 
 const color = z
@@ -27,16 +30,12 @@ const href = z
 
 /* ---------------------------------------------------------------- text segments */
 
-export const SEGMENT_WEIGHTS = ["", "400", "500", "600", "700", "800", "900"] as const;
-export type SegmentWeight = (typeof SEGMENT_WEIGHTS)[number];
-
 export const segmentSchema = z.object({
   text: z.string().max(120, "Each part: at most 120 characters."),
   color: color.default(""),
   weight: z.enum(SEGMENT_WEIGHTS).default(""),
 });
 export const segmentsSchema = z.array(segmentSchema).max(12, "At most 12 parts.");
-export type TextSegment = z.infer<typeof segmentSchema>;
 
 /** Stored segments (any JSON) → clean segments; empty parts are dropped. Invalid input gives []. */
 export function readSegments(raw: unknown): TextSegment[] {
@@ -44,12 +43,6 @@ export function readSegments(raw: unknown): TextSegment[] {
   return parsed.success ? parsed.data.filter((s) => s.text.trim()) : [];
 }
 
-/** The plain text of segments (used for the title column, alt text and search). */
-export const segmentsText = (segments: TextSegment[]) =>
-  segments
-    .map((s) => s.text.trim())
-    .filter(Boolean)
-    .join(" ");
 
 /* ---------------------------------------------------------------- appearance */
 
@@ -151,16 +144,6 @@ export const PROJECT_STATUS_LIST = [
   "Portfolio project",
 ] as const;
 
-/** How a status is shown on badges (unknown statuses are shown as written). */
-export const STATUS_META: Record<string, { label: string; dot: string }> = {
-  "Live on Google Play": { label: "On Google Play", dot: "bg-emerald-400" },
-  "Live on the web": { label: "Live", dot: "bg-accent-2" },
-  "Web Live — Mobile App Release Pending": { label: "Web live · App release pending", dot: "bg-emerald-400" },
-  "Developed — Play Store Release Pending": { label: "Play Store release pending", dot: "bg-amber-300" },
-  "In development": { label: "In development", dot: "bg-amber-300" },
-  "Portfolio project": { label: "Case study on request", dot: "bg-subtle" },
-};
-export const statusMeta = (status: string) => STATUS_META[status] ?? { label: status, dot: "bg-subtle" };
 
 /* ---------------------------------------------------------------- media roles */
 

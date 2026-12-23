@@ -1572,7 +1572,8 @@ html[data-intro] .wm-deferred .smile-draw {
   --poster-edges:
     radial-gradient(ellipse 28% 31% at 51% 28%, black 76%, transparent),
     radial-gradient(ellipse 50% 68% at 50% 68%, black 72%, transparent);
-  --outdoor-edges: url("/images/sabari-portrait-cutout.png");
+  /* the cut-out PNG reduced to its alpha channel (a mask reads alpha only): same edges, 17 KB instead of 2.7 MB */
+  --outdoor-edges: url("/images/sabari-portrait-cutout-mask.webp");
   -webkit-mask-image: var(--portrait-edges);
   mask-image: var(--portrait-edges);
   -webkit-mask-size: 100% 100%;
@@ -2318,11 +2319,6 @@ html[data-opening] body {
 }
 
 /* ---------- PLAY (PlayButton.tsx): a crimson-and-black launch control ---------- */
-@property --so-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
 .so-play-frame {
   position: relative;
   display: inline-flex;
@@ -2479,9 +2475,18 @@ html[data-opening] body {
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-.so-play-ring {
+/* the travelling light: a square (142% of the width covers the pill's diagonal) turns behind the rim mask, so the
+   compositor animates it; the same gradient as before, rotated instead of re-drawn from a new angle every frame */
+.so-play-ring::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 142%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
   background: conic-gradient(
-    from var(--so-angle),
+    from 0deg,
     rgba(var(--brand-rgb),0.2) 0deg,
     rgba(var(--brand-rgb),0.2) 30deg,
     rgba(var(--brand-rgb),0.6) 96deg,
@@ -2494,6 +2499,8 @@ html[data-opening] body {
     rgba(var(--brand-rgb),0.2) 360deg
   );
   animation: so-orbit 6.5s linear infinite;
+}
+.so-play-ring {
   transition: filter 0.35s ease;
 }
 .so-play[data-hot] .so-play-ring {
@@ -2683,7 +2690,7 @@ html[data-opening="intro"] .so-play-wrap {
 }
 @keyframes so-orbit {
   to {
-    --so-angle: 360deg;
+    rotate: 360deg;
   }
 }
 @keyframes so-spin {

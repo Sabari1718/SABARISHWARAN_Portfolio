@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import Image from "next/image";
 import { LandPlot } from "lucide-react";
 import { emblemIcons } from "@/components/ui/ProjectArt";
-import { isSafeColorValue } from "@/lib/content/project-config";
+import { isSafeColorValue } from "@/lib/content/display";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { blurOf, cn } from "@/lib/utils";
 

@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { CINE, gsap } from "@/lib/gsap";
+import { OPENING_WORDMARK_SRC } from "@/lib/intro";
 import { drawDroplet, smooth } from "./blood-droplet";
 import { drawTitle, impactLine, INK, makeFeather, prepareArtwork, type Frame } from "./distressed-title";
 
@@ -12,8 +12,6 @@ export function CinematicBloodIntro() {
       </div>
       <h2 id="opening-title" className="so-name-layer pointer-events-none absolute inset-0">
         <span className="sr-only">SABARISHWARAN</span>
-        <Image src="/cinema/sabarishwaran-distressed.png" alt="" width={2172} height={724}
-          loading="eager" fetchPriority="high" unoptimized className="hidden" />
         <canvas aria-hidden="true" className="so-blood block size-full" />
       </h2>
     </>
@@ -24,7 +22,12 @@ export function CinematicBloodIntro() {
 // schedules a second frame loop, so seeking and resizing share the same pose.
 export function addBloodIntro(stage: HTMLElement, timeline: gsap.core.Timeline, start: number) {
   const el = (selector: string) => stage.querySelector<HTMLElement>(selector)!;
-  const image = stage.querySelector<HTMLImageElement>(".so-name-layer img")!;
+  // The title artwork (a lossless WebP of the original PNG: identical pixels inside the ART box, the only part read).
+  // Loaded here, only when the opening shows; on a first visit the boot script has already preloaded it (src/lib/intro.ts).
+  const image = new window.Image();
+  image.decoding = "async";
+  image.setAttribute("fetchpriority", "high");
+  image.src = OPENING_WORDMARK_SRC;
   const canvas = stage.querySelector<HTMLCanvasElement>(".so-blood")!;
   const c = canvas.getContext("2d")!;
   const actor = el(".so-photo");
@@ -75,6 +78,9 @@ export function addBloodIntro(stage: HTMLElement, timeline: gsap.core.Timeline, 
     stage.style.setProperty("--pt", `${actorTop}px`);
     stage.style.setProperty("--ps", `${size}px`);
     stage.style.setProperty("--play-top", `${actorTop + size + gap}px`);
+    // the actors are placed now: they may be shown (opening.css keeps them hidden until here, so the first
+    // placement after hydration is not a layout shift)
+    stage.closest("#series-opening")?.setAttribute("data-measured", "");
     frame = {
       x: w / 2, y: top + height / 2, width, height, settledScale,
       settledY: nameTop + (INK.mid - INK.top) * settledScale,
@@ -88,8 +94,8 @@ export function addBloodIntro(stage: HTMLElement, timeline: gsap.core.Timeline, 
     draw(time);
   }
 
-  // The eager image is preloaded in the server HTML. Its response can still
-  // be in flight when PORTFOLIO ends, especially on a first mobile visit.
+  // Its response can still be in flight when PORTFOLIO ends, especially on a
+  // first mobile visit or a replay over a slow connection.
   async function decodeArtwork() {
     let source = image;
     try {

@@ -1,4 +1,6 @@
-import { specialContent, withSpecial } from "./special";
+import { specialContent } from "./special";
+import { withSpecial } from "./special-nav";
+import { skillMatcher } from "./skill-match";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import { fillTokens, formatMonth, formatPeriod, mailto } from "./text";
 import { BUILT_IN_LINKS, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments, segmentsText } from "./project-config";
@@ -27,17 +29,12 @@ import type {
  * {tokens} in copy are filled with live values, so counts like "three roles" stay true as content changes.
  */
 
+export { skillMatcher };
+
 const byOrder = <T extends { sortOrder: number }>(rows: T[]) => [...rows].sort((a, b) => a.sortOrder - b.sortOrder);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 /** A CSS object-position the admin may type: "50% 30%", "left", "center top"… (anything else falls back to centred). */
 const OBJECT_POSITION = /^(\d{1,3}(\.\d+)?%|left|center|right)( (\d{1,3}(\.\d+)?%|top|center|bottom))?$/;
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Case-sensitive whole-word matcher ("Provider" must not match "service providers"; "REST APIs" also matches "REST API"). */
-export function skillMatcher(skill: string): RegExp {
-  const names = skill === "REST APIs" ? ["REST API", "REST APIs"] : [skill];
-  return new RegExp(`(^|[^A-Za-z0-9])(${names.map(escapeRe).join("|")})(?![A-Za-z0-9])`);
-}
 
 /** Which small animated picture goes with a "What I Bring" item, matched on its words (used when none is chosen). */
 export function strengthVisual(text: string): string {

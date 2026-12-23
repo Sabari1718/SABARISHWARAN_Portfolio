@@ -86,20 +86,22 @@ export function CoreStackPage() {
   const [newInner, setNewInner] = useState("");
   const [newOuter, setNewOuter] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api<{ config: CoreStackConfig | null }>("GET", "/api/admin/core-stack");
-      if (res.config) {
-        setSaved(res.config);
-        setConfig(res.config);
-      }
-    } catch (e) {
-      fail("Failed to load Core Stack", e);
-    } finally {
-      setLoading(false);
-    }
-  }, [fail]);
+  /* state is set in the promise callbacks (`loading` starts true and this only runs on mount) */
+  const load = useCallback(
+    () =>
+      api<{ config: CoreStackConfig | null }>("GET", "/api/admin/core-stack")
+        .then((res) => {
+          if (res.config) {
+            setSaved(res.config);
+            setConfig(res.config);
+          }
+        })
+        .catch((e) => {
+          fail("Failed to load Core Stack", e);
+        })
+        .finally(() => setLoading(false)),
+    [fail],
+  );
 
   useEffect(() => {
     void load();

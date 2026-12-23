@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { spring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -60,6 +60,11 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
   const artRef = useRef<HTMLSpanElement>(null);
   const movers = useRef<Record<"rx" | "ry" | "x" | "y" | "ax" | "ay", gsap.QuickToFunc> | null>(null);
   const hot = useRef(false);
+  /** the card's box, measured once per hover (reading it on every pointer event forced a style + layout pass each time) */
+  const box = useRef<DOMRect | null>(null);
+  /** the latest pointer position, applied once per frame (mice can report up to 1000 moves a second) */
+  const pending = useRef<{ x: number; y: number } | null>(null);
+  const frame = useRef(0);
   const { nav } = useContent();
   const start = nav.items.find((n) => n.id === profile.start)?.label ?? "Home";
   const { accent, accent2, tint, glow } = profileTheme(profile.theme);
@@ -90,6 +95,20 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
     { scope: cardRef, dependencies: [interactive], revertOnUpdate: true },
   );
 
+  // the cached box is stale once the screen scrolls (short windows) or the window resizes; a pending frame never
+  // outlives the card
+  useEffect(() => {
+    const forget = () => (box.current = null);
+    const gate = cardRef.current?.closest(".profile-gate");
+    gate?.addEventListener("scroll", forget, { passive: true });
+    window.addEventListener("resize", forget);
+    return () => {
+      gate?.removeEventListener("scroll", forget);
+      window.removeEventListener("resize", forget);
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
+
   const scaleTo = (scale: number, press = false) => {
     const card = cardRef.current;
     if (!card || (!interactive && !press)) return;
@@ -102,6 +121,10 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
   };
 
   const settle = (el: HTMLElement) => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    pending.current = null;
+    box.current = null;
     const m = movers.current;
     m?.rx(0);
     m?.ry(0);
@@ -120,15 +143,22 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
     onHover(profile.id);
     if (locked || !interactive || e.pointerType !== "mouse") return;
     hot.current = true;
+    box.current = null;
     scaleTo(1.032);
   };
-  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+  const applyPointer = () => {
+    frame.current = 0;
     const m = movers.current;
-    if (locked || cardRef.current?.closest("[data-moving]") || !m || e.pointerType !== "mouse") return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const px = gsap.utils.clamp(0, 1, (e.clientX - r.left) / r.width);
-    const py = gsap.utils.clamp(0, 1, (e.clientY - r.top) / r.height);
+    const el = cardRef.current;
+    const p = pending.current;
+    pending.current = null;
+    if (!m || !el || !p || locked || el.closest("[data-moving]")) return;
+    // measured at the start of a frame, before this frame's writes; re-read after the screen scrolls or resizes
+    // (the effect above clears it)
+    const r = (box.current ??= el.getBoundingClientRect());
+    const e = p;
+    const px = gsap.utils.clamp(0, 1, (e.x - r.left) / r.width);
+    const py = gsap.utils.clamp(0, 1, (e.y - r.top) / r.height);
     const nx = px - 0.5;
     const ny = py - 0.5;
     m.rx(-ny * 7);
@@ -143,6 +173,11 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
     el.style.setProperty("--ny", ny.toFixed(3));
     el.style.setProperty("--sx", `${(-nx * 30).toFixed(1)}px`);
     el.style.setProperty("--sy", `${(-ny * 22).toFixed(1)}px`);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    if (locked || !movers.current || e.pointerType !== "mouse") return;
+    pending.current = { x: e.clientX, y: e.clientY };
+    if (!frame.current) frame.current = requestAnimationFrame(applyPointer);
   };
   const onPointerLeave = (e: PointerEvent<HTMLButtonElement>) => {
     onHover(null);

@@ -1,4 +1,4 @@
-import { skillMatcher } from "./assemble";
+import { skillMatcher } from "./skill-match";
 import type { ProjectContent, SiteContent } from "./types";
 
 export interface SkillEvidence {

@@ -68,6 +68,8 @@ html[data-opening="intro"]:not([data-gate-warm]) #site-shell[inert] {
 }
 #series-opening .so-atmosphere .grain { opacity: .4; }
 #series-opening[data-playing] .so-atmosphere { visibility: hidden; }
+/* not yet placed by measure() (CinematicBloodIntro.tsx): nothing in them is drawn or revealed yet either */
+#series-opening:not([data-measured]) .so-actor { visibility: hidden; }
 #series-opening .so-actor {
   z-index: 3;
   top: var(--pt, 24svh);
@@ -147,7 +149,7 @@ html[data-opening="intro"]:not([data-gate-warm]) #site-shell[inert] {
   background: linear-gradient(161deg,rgba(var(--brand-rgb),0.327),rgba(var(--brand-rgb),0.132) 53%,#0b0204f0);
   backdrop-filter: blur(12px) saturate(125%);
 }
-#series-opening .so-play-ring { animation-duration: 10s; }
+#series-opening .so-play-ring::before { animation-duration: 10s; }
 #series-opening .so-play-aura { opacity: .4; }
 #profile-gate { background-color: #030303; }
 #profile-gate .pg-mist { opacity: .15; }

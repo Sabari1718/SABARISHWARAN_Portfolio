@@ -46,6 +46,9 @@ export const HANDOFF_ATTR = "data-handoff";
  */
 export const GATE_WARM_ATTR = "data-gate-warm";
 
+/** The distressed SABARISHWARAN title artwork the opening draws (src/components/intro/CinematicBloodIntro.tsx). */
+export const OPENING_WORDMARK_SRC = "/cinema/sabarishwaran-distressed.webp";
+
 /**
  * Runs before first paint (inline in <body>), on the home page only:
  *  - "/#profiles"                         → profile screen;
@@ -53,8 +56,10 @@ export const GATE_WARM_ATTR = "data-gate-warm";
  *                                         → series opening ("intro" plays the title sequence, "show" is static
  *                                           for reduced motion);
  *  - any other hash (deep link to a section) or a later page view in the same visit → straight to the portfolio.
+ * Only when the opening plays does it fetch the title artwork, at once and first in line (a preload); every other page
+ * leaves the bandwidth to its own pictures and warms the artwork later (SeriesOpening.tsx).
  */
-export const introBootScript = `(function(){try{var d=document.documentElement;if(location.pathname!=="/")return;var h=location.hash;if(h==="${PROFILES_HASH}"){d.setAttribute("data-gate","open");return;}if(h)return;var s=history.state;var own=s&&s.${STAGE_KEY}==="opening";if(!own&&sessionStorage.getItem("${GATE_SESSION_KEY}"))return;d.setAttribute("data-opening",window.matchMedia("(prefers-reduced-motion: reduce)").matches||d.hasAttribute("data-reduce-motion")?"show":"intro");}catch(e){}})();`;
+export const introBootScript = `(function(){try{var d=document.documentElement;if(location.pathname!=="/")return;var h=location.hash;if(h==="${PROFILES_HASH}"){d.setAttribute("data-gate","open");return;}if(h)return;var s=history.state;var own=s&&s.${STAGE_KEY}==="opening";if(!own&&sessionStorage.getItem("${GATE_SESSION_KEY}"))return;d.setAttribute("data-opening",window.matchMedia("(prefers-reduced-motion: reduce)").matches||d.hasAttribute("data-reduce-motion")?"show":"intro");var l=document.createElement("link");l.rel="preload";l.as="image";l.href="${OPENING_WORDMARK_SRC}";l.setAttribute("fetchpriority","high");document.head.appendChild(l);}catch(e){}})();`;
 
 const subscribeTo = (event: string) => (cb: () => void) => {
   window.addEventListener(event, cb);

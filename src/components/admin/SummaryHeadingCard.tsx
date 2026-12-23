@@ -21,23 +21,25 @@ export function SummaryHeadingCard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api<{ items?: { key: string; title: string; accent: string }[] }>("GET", "/api/admin/content/sections");
-      const row = res.items?.find((s) => s.key === "summary");
-      if (row && row.title) {
-        const next = { text: row.title, accent: row.accent || "" };
-        setSaved(next);
-        setText(next.text);
-        setAccent(next.accent);
-      }
-    } catch {
-      /* fall back to default */
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  /* state is set in the promise callbacks (`loading` starts true and this only runs on mount) */
+  const load = useCallback(
+    () =>
+      api<{ items?: { key: string; title: string; accent: string }[] }>("GET", "/api/admin/content/sections")
+        .then((res) => {
+          const row = res.items?.find((s) => s.key === "summary");
+          if (row && row.title) {
+            const next = { text: row.title, accent: row.accent || "" };
+            setSaved(next);
+            setText(next.text);
+            setAccent(next.accent);
+          }
+        })
+        .catch(() => {
+          /* fall back to default */
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   useEffect(() => {
     void load();

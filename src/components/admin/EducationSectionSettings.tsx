@@ -29,33 +29,35 @@ export function EducationSectionSettings() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api<{ items?: { key: string; eyebrow: string; title: string; accent: string; description: string }[] }>(
+  /* state is set in the promise callbacks (`loading` starts true and this only runs on mount) */
+  const load = useCallback(
+    () =>
+      api<{ items?: { key: string; eyebrow: string; title: string; accent: string; description: string }[] }>(
         "GET",
         "/api/admin/content/sections",
-      );
-      const row = res.items?.find((s) => s.key === "story-education");
-      if (row) {
-        const next = {
-          eyebrow: row.eyebrow || "ACADEMICS",
-          title: row.title || DEFAULT_HEADING.text,
-          accent: row.accent || DEFAULT_HEADING.accent,
-          description: row.description || DEFAULT_DESCRIPTION,
-        };
-        setSaved(next);
-        setEyebrow(next.eyebrow);
-        setTitle(next.title);
-        setAccent(next.accent);
-        setDescription(next.description);
-      }
-    } catch {
-      /* fall back to defaults */
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      )
+        .then((res) => {
+          const row = res.items?.find((s) => s.key === "story-education");
+          if (row) {
+            const next = {
+              eyebrow: row.eyebrow || "ACADEMICS",
+              title: row.title || DEFAULT_HEADING.text,
+              accent: row.accent || DEFAULT_HEADING.accent,
+              description: row.description || DEFAULT_DESCRIPTION,
+            };
+            setSaved(next);
+            setEyebrow(next.eyebrow);
+            setTitle(next.title);
+            setAccent(next.accent);
+            setDescription(next.description);
+          }
+        })
+        .catch(() => {
+          /* fall back to defaults */
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   useEffect(() => {
     void load();

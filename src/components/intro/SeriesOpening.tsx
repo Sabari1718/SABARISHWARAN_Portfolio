@@ -14,7 +14,7 @@ import type { MediaImage } from "@/lib/content/types";
 import { cancelShot, nudgeCursor } from "@/lib/cinema/shot";
 import { playToProfiles } from "@/lib/cinema/to-profiles";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { GATE_WARM_ATTR, HANDOFF_ATTR, PROFILES_HASH, STAGE_KEY, hideOpening, showOpening, tagOpeningEntry, useOpeningVisible } from "@/lib/intro";
+import { GATE_WARM_ATTR, HANDOFF_ATTR, OPENING_WORDMARK_SRC, PROFILES_HASH, STAGE_KEY, hideOpening, showOpening, tagOpeningEntry, useOpeningVisible } from "@/lib/intro";
 import { inertShell, lockScroll, releaseShell, unlockScroll } from "@/lib/smooth-scroll";
 import { useFinePointer, usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { hideGate, openGate, pushProfilesEntry } from "@/lib/viewer";
@@ -221,6 +221,38 @@ export function SeriesOpening() {
     if (visible && pathname === "/") tagOpeningEntry();
   }, [visible, pathname]);
 
+  // This load skipped the opening (a deep link, a project page, or a later page view in the visit): its pictures are not
+  // fetched up front, so they never compete with this page's own. Once the page has loaded and gone idle they are warmed
+  // in the background, so a replay (the hero's PLAY, Back) finds them ready. Skipped on Save-Data and slow connections,
+  // where a replay simply loads them (the sequence already waits for its artwork).
+  useEffect(() => {
+    if (document.documentElement.hasAttribute("data-opening")) return;
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /(^|-)(2g|3g)$/.test(net?.effectiveType ?? "")) return;
+    let timer = 0;
+    let idle = 0;
+    const warm = () => {
+      if (document.documentElement.hasAttribute("data-opening")) return; // showing loads them anyway
+      const art = new window.Image();
+      art.decoding = "async";
+      art.src = OPENING_WORDMARK_SRC;
+      sectionRef.current?.querySelectorAll<HTMLImageElement>("img[loading=lazy]").forEach((img) => (img.loading = "eager"));
+    };
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if ("requestIdleCallback" in window) idle = window.requestIdleCallback(warm, { timeout: 5000 });
+        else warm();
+      }, 3000);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, []);
+
   // leaving the site mid-transition: stop it
   useEffect(
     () => () => {
@@ -387,7 +419,7 @@ export function SeriesOpening() {
                 <div className="so-portrait-mask absolute inset-0">
                   {portrait?.image ? (
                     <SlotImage
-                      slot={portrait} fill loading="eager" fetchPriority="high" quality={90} sizes={PORTRAIT_SIZES} className="object-contain"
+                      slot={portrait} fill loading="lazy" fetchPriority="high" quality={90} sizes={PORTRAIT_SIZES} className="object-contain"
                       style={{
                         "--portrait-size": portraitMaskSize(portrait.image),
                         "--portrait-phone-size": portrait.mobile ? portraitMaskSize(portrait.mobile) : undefined,

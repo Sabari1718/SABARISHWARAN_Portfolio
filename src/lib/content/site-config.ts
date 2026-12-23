@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { isSafeColorValue } from "./project-config";
+import { isSafeColorValue, rgbChannels } from "./display";
+
+export { rgbChannels } from "./display";
 
 /*
  * Site-wide settings stored as JSON on WebsiteSettings (theme, motion, layout). Every field is optional: an empty
@@ -108,16 +110,6 @@ export function sectionOrder(layout: LayoutSettings): HomeSectionId[] {
 
 /* ---------------------------------------------------------------- CSS */
 
-/** "#E50914" / "#e09" / "rgb(229, 9, 20)" → "229, 9, 20" (null when it can't be read). */
-export function rgbChannels(value: string): string | null {
-  const v = value.trim();
-  let m = /^#([0-9a-f]{3})$/i.exec(v);
-  if (m) return [...m[1]].map((c) => parseInt(c + c, 16)).join(", ");
-  m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
-  if (m) return [0, 2, 4].map((i) => parseInt(m![1].slice(i, i + 2), 16)).join(", ");
-  const r = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/i.exec(v);
-  return r ? [r[1], r[2], r[3]].join(", ") : null;
-}
 
 const safe = (v: string) => (v && isSafeColorValue(v) ? v : "");
 

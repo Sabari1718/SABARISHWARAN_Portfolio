@@ -5,6 +5,9 @@ import Lenis from "lenis";
 import { registerLenis, scrollToSection } from "@/lib/smooth-scroll";
 import { PERF_ATTR } from "@/lib/perf-tier";
 
+/** sessionStorage: this visit scrolls natively because Lenis was measured too slow on this device. */
+const NATIVE_SCROLL_KEY = "sabari-native-scroll";
+
 /**
  * Lenis smooth scrolling for wheel/trackpad input. Touch keeps native scrolling (Lenis default),
  * and Lenis is never created when the user prefers reduced motion or on the lighter performance tier. Nested scrollers (drawer,
@@ -17,12 +20,43 @@ export function SmoothScroll() {
     // Lighter tier (src/lib/perf-tier.ts): Lenis drives every scroll frame from the main thread, which on a slow
     // device competes with the page's own animation; the browser's native (compositor-threaded, OS-smoothed)
     // scrolling stays fluid there.
-    const lite = () => html.getAttribute(PERF_ATTR) === "lite";
+    // A device whose Lenis scrolling is measured below ~42 fps (median frame of a smooth-scroll run) also switches
+    // to native scrolling for the rest of the visit; its other effects keep their full quality.
+    const nativeChosen = () => {
+      try {
+        return sessionStorage.getItem(NATIVE_SCROLL_KEY) === "1";
+      } catch {
+        return false;
+      }
+    };
+    const lite = () => html.getAttribute(PERF_ATTR) === "lite" || nativeChosen();
     let lenis: Lenis | null = null;
+    let frames: number[] = [];
+    let last = 0;
+
+    const onLenisScroll = () => {
+      const now = performance.now();
+      const dt = now - last;
+      last = now;
+      if (dt > 120) return; // a new gesture, not a frame
+      frames.push(dt);
+      if (frames.length < 60) return;
+      const median = [...frames].sort((a, b) => a - b)[frames.length >> 1];
+      frames = [];
+      if (median <= 24) return;
+      try {
+        sessionStorage.setItem(NATIVE_SCROLL_KEY, "1");
+      } catch {}
+      // hand over where it stands: Lenis stops at the current position and the browser carries on from there.
+      // After this frame: Lenis emits from inside its own frame callback, which schedules the next frame after this
+      // listener returns; destroying it a microtask later cancels that frame instead of the one already running.
+      queueMicrotask(stop);
+    };
 
     const start = () => {
       if (lenis || mq.matches || lite()) return;
       lenis = new Lenis({ autoRaf: true, lerp: 0.09, allowNestedScroll: true, stopInertiaOnNavigate: true });
+      lenis.on("scroll", onLenisScroll);
       registerLenis(lenis);
     };
     const stop = () => {

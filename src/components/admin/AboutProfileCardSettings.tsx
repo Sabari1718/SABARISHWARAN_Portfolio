@@ -43,22 +43,24 @@ export function AboutProfileCardSettings() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api<{ items?: { key: string; description: string }[] }>("GET", "/api/admin/content/sections");
-      const row = res.items?.find((s) => s.key === "about_profile_card");
-      if (row?.description) {
-        const parsed = parseAboutProfileCard(row.description);
-        setSaved(parsed);
-        setCfg(parsed);
-      }
-    } catch {
-      /* use defaults */
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  /* state is set in the promise callbacks (`loading` starts true and this only runs on mount) */
+  const load = useCallback(
+    () =>
+      api<{ items?: { key: string; description: string }[] }>("GET", "/api/admin/content/sections")
+        .then((res) => {
+          const row = res.items?.find((s) => s.key === "about_profile_card");
+          if (row?.description) {
+            const parsed = parseAboutProfileCard(row.description);
+            setSaved(parsed);
+            setCfg(parsed);
+          }
+        })
+        .catch(() => {
+          /* use defaults */
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   useEffect(() => {
     void load();

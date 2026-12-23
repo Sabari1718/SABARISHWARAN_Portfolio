@@ -131,6 +131,8 @@ export function CustomCursor() {
     let size = { w: 0, h: 0, r: 0 };
     /** keep tracking a wrapped element for a moment after sticking (it may lift / scale on hover) */
     let trackUntil = 0;
+    /** the wrapped element's box: re-read only while it may still be moving (trackUntil), not on every frame */
+    let elBox: DOMRect | null = null;
     const themeOf = (): Theme => (html.hasAttribute("data-opening") || html.hasAttribute("data-gate") ? "intro" : "inner");
     let theme = themeOf();
     root.dataset.theme = theme;
@@ -151,7 +153,10 @@ export function CustomCursor() {
       if (next.accent) root.style.setProperty("--cursor-accent", next.accent);
       else root.style.removeProperty("--cursor-accent");
       if (!next.el) clearSize();
-      else trackUntil = performance.now() + 700;
+      else {
+        trackUntil = performance.now() + 700;
+        elBox = null;
+      }
       if (next.mode === "text") root.dataset.hidden = "true";
       else if (seen) delete root.dataset.hidden;
     };
@@ -185,7 +190,8 @@ export function CustomCursor() {
         if (!hit.el.isConnected) {
           apply(NONE);
         } else {
-          const r = hit.el.getBoundingClientRect();
+          if (!elBox || now < trackUntil) elBox = hit.el.getBoundingClientRect();
+          const r = elBox;
           const cx = r.left + r.width / 2;
           const cy = r.top + r.height / 2;
           tx = cx + (mouse.x - cx) * 0.14;
@@ -341,6 +347,8 @@ export function CustomCursor() {
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    // a resize moves things under a still pointer too (and re-measures the wrapped element)
+    window.addEventListener("resize", onScroll, { passive: true });
     html.addEventListener("pointerleave", onLeave);
     html.addEventListener("pointerenter", onEnter);
     return () => {
@@ -351,6 +359,7 @@ export function CustomCursor() {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", onScroll);
       html.removeEventListener("pointerleave", onLeave);
       html.removeEventListener("pointerenter", onEnter);
       ripples.forEach((rp) => rp.getAnimations().forEach((a) => a.cancel()));

@@ -58,12 +58,6 @@ function HeroArtwork({ background }: { background: { src: string } | null }) {
  * those facts still appear in About / Experience.) The portrait and the
  * atmosphere parallax on scroll. Starts once the series opening and the profile screen are out of the way.
  */
-/** "Building Digital Experiences." + accent "Experiences." → the accent part in red. */
-function splitAccent(text: string, accent: string): [string, string, string] {
-  const i = accent ? text.lastIndexOf(accent) : -1;
-  return i === -1 ? [text, "", ""] : [text.slice(0, i), accent, text.slice(i + accent.length)];
-}
-
 export function HeroSection() {
   const { hero, resume, social, settings } = useContent();
   const headingSegments = parseHeadingSegments(hero.heading, hero.headingAccent);
