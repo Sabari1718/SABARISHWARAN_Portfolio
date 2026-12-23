@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { ProjectImageContent as ProjectImage } from "@/lib/content/types";
 import { blurOf } from "@/lib/utils";
 
@@ -17,16 +17,21 @@ const LAYOUTS = {
 export function Gallery({ images, title, layout = "default" }: { images: ProjectImage[]; title: string; layout?: keyof typeof LAYOUTS }) {
   const look = LAYOUTS[layout];
   const [index, setIndex] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(1);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const lastIndex = useRef(0);
 
   const close = useCallback(() => {
     setIndex(null);
+    setZoom(1);
     triggerRefs.current[lastIndex.current]?.focus();
   }, []);
   const step = useCallback(
-    (dir: 1 | -1) => setIndex((i) => (i === null ? i : (i + dir + images.length) % images.length)),
+    (dir: 1 | -1) => {
+      setZoom(1);
+      setIndex((i) => (i === null ? i : (i + dir + images.length) % images.length));
+    },
     [images.length],
   );
 
@@ -45,6 +50,8 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
       if (e.key === "Escape") close();
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "+" || e.key === "=") setZoom(2);
+      if (e.key === "-" || e.key === "_") setZoom(1);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -66,9 +73,12 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
                   triggerRefs.current[i] = el;
                 }}
                 type="button"
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  setZoom(1);
+                  setIndex(i);
+                }}
                 aria-label={`Open image: ${img.alt}`}
-                className={`group relative block ${look.frame} w-full overflow-hidden rounded-2xl bg-card ring-1 ring-white/10 transition hover:ring-white/30`}
+                className={`group relative block ${look.frame} w-full overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10 transition hover:ring-[rgba(var(--brand-rgb),0.55)] hover:shadow-[0_14px_40px_-22px_rgba(var(--brand-rgb),0.9)]`}
               >
                 <Image
                   src={img.src}
@@ -76,9 +86,9 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
                   fill
                   placeholder={blurOf(img.src)}
                   sizes={look.sizes}
-                  className="object-cover object-top transition-transform duration-700 ease-[var(--ease-cinema)] group-hover:scale-105"
+                  className="object-contain object-center p-1.5"
                 />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                 <span className="absolute right-3 bottom-3 flex size-10 items-center justify-center rounded-full bg-black/50 text-white opacity-90 backdrop-blur-md transition group-hover:opacity-100">
                   <Expand className="size-4" aria-hidden="true" />
                 </span>
@@ -106,6 +116,16 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
               <p className="text-sm font-semibold text-white/80">
                 {(index ?? 0) + 1} / {images.length}
               </p>
+              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => (z > 1 ? 1 : 2))}
+                aria-label={zoom > 1 ? "Zoom out" : "Zoom in"}
+                aria-pressed={zoom > 1}
+                className="inline-flex size-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 transition ring-inset hover:bg-white/20"
+              >
+                {zoom > 1 ? <ZoomOut className="size-5" aria-hidden="true" /> : <ZoomIn className="size-5" aria-hidden="true" />}
+              </button>
               <button
                 ref={closeRef}
                 type="button"
@@ -115,8 +135,9 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
               >
                 <X className="size-5" aria-hidden="true" />
               </button>
+              </div>
             </div>
-            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20" onClick={(e) => e.stopPropagation()}>
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 sm:px-20" onClick={(e) => e.stopPropagation()}>
               <motion.div
                 key={index}
                 initial={{ opacity: 0, scale: 0.97 }}
@@ -124,7 +145,17 @@ export function Gallery({ images, title, layout = "default" }: { images: Project
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 className="relative h-full w-full"
               >
-                <Image src={current.src} alt={current.alt} fill sizes="100vw" className="object-contain" />
+                <motion.div
+                  className={`relative h-full w-full ${zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"}`}
+                  animate={zoom > 1 ? { scale: zoom } : { scale: 1, x: 0, y: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  drag={zoom > 1}
+                  dragMomentum={false}
+                  dragElastic={0.08}
+                  onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2))}
+                >
+                  <Image src={current.src} alt={current.alt} fill sizes="100vw" quality={90} draggable={false} className="object-contain select-none" />
+                </motion.div>
               </motion.div>
               {images.length > 1 ? (
                 <>

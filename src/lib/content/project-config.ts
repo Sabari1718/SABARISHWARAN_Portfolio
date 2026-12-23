@@ -145,6 +145,7 @@ export function readCustomLinks(raw: unknown): CustomLink[] {
 export const PROJECT_STATUS_LIST = [
   "Live on Google Play",
   "Live on the web",
+  "Web Live — Mobile App Release Pending",
   "Developed — Play Store Release Pending",
   "In development",
   "Portfolio project",
@@ -154,6 +155,7 @@ export const PROJECT_STATUS_LIST = [
 export const STATUS_META: Record<string, { label: string; dot: string }> = {
   "Live on Google Play": { label: "On Google Play", dot: "bg-emerald-400" },
   "Live on the web": { label: "Live", dot: "bg-accent-2" },
+  "Web Live — Mobile App Release Pending": { label: "Web live · App release pending", dot: "bg-emerald-400" },
   "Developed — Play Store Release Pending": { label: "Play Store release pending", dot: "bg-amber-300" },
   "In development": { label: "In development", dot: "bg-amber-300" },
   "Portfolio project": { label: "Case study on request", dot: "bg-subtle" },

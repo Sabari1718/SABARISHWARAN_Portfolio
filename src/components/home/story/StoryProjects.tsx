@@ -20,6 +20,7 @@ type Vars = CSSProperties & Record<`--${string}`, string>;
 const statusLook: Record<Project["status"], { label: string; tone: string; live: boolean }> = {
   "Live on Google Play": { label: "On Google Play", tone: "#34d399", live: true },
   "Live on the web": { label: "Live on the web", tone: "var(--brand-red)", live: true },
+  "Web Live — Mobile App Release Pending": { label: "Web live · App release pending", tone: "#34d399", live: true },
   "Developed — Play Store Release Pending": { label: "Play Store release pending", tone: "#fcd34d", live: false },
   "In development": { label: "In development", tone: "#fcd34d", live: false },
   "Portfolio project": { label: "Case study on request", tone: "#b8b2b5", live: false },

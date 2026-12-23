@@ -100,13 +100,14 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
       <ProjectTabs items={tabs} />
 
       <div className="gutter">
+        <div className="mx-auto max-w-[1440px]">
         {/* ---------- Overview ---------- */}
         <section id="overview" aria-labelledby="overview-title" className="scroll-mt-32 py-16 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
             <div>
               <SectionTitle id="overview-title" eyebrow="The story" title="Overview" />
               <Reveal delay={0.05}>
-                <p className="mt-5 text-lg leading-relaxed text-pretty text-white/85 sm:text-xl">{project.overview}</p>
+                <p className="mt-5 max-w-[60rem] text-[1.0625rem] leading-relaxed text-pretty text-white/85 sm:text-lg">{project.overview}</p>
               </Reveal>
 
               {project.problem || project.solution ? (
@@ -149,9 +150,6 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
             <Reveal delay={0.1} className="lg:pt-10">
               <aside aria-label="Project facts" className="overflow-hidden rounded-2xl bg-card/70 ring-1 ring-white/[0.08] ring-inset">
-                <div className="relative aspect-video">
-                  <ProjectArt project={project} sizes="340px" />
-                </div>
                 <dl className="divide-y divide-white/[0.06] px-5">
                   {facts.map((f) => (
                     <div key={f.label} className="flex items-center justify-between gap-4 py-3.5">
@@ -391,6 +389,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             ) : null}
           </div>
         </section>
+        </div>
       </div>
 
       {/* ---------- More titles ---------- */}

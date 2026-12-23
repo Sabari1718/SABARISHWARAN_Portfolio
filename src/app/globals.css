@@ -6185,3 +6185,28 @@ html[data-reduce-motion] .wbx-visual *::after {
 html[data-reduce-motion] .edx-comet {
   display: none;
 }
+
+/* ---------------------------------------------------------------- project detail hero (src/components/project/ProjectHero.tsx)
+ * The foreground artwork is sized from the image's own aspect ratio (--pd-ratio = width / height), so the frame always
+ * matches the picture and the whole picture shows: as tall as the space allows, never wider than its column. */
+.pd-art {
+  --pd-max-h: min(460px, 62svh);
+  width: min(100%, calc(var(--pd-max-h) * var(--pd-ratio, 0.6667)));
+  aspect-ratio: var(--pd-ratio, 0.6667);
+}
+@media (min-width: 1024px) {
+  .pd-art {
+    --pd-max-h: clamp(360px, calc(100svh - 12rem), 540px);
+  }
+}
+/* the decorative blurred copy fades out on every side, so it never shows a rectangular edge */
+.pd-backdrop {
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 32%, #000 15%, transparent 72%);
+  mask-image: radial-gradient(70% 55% at 50% 32%, #000 15%, transparent 72%);
+}
+@media (min-width: 1024px) {
+  .pd-backdrop {
+    -webkit-mask-image: radial-gradient(48% 62% at 72% 48%, #000 15%, transparent 72%);
+    mask-image: radial-gradient(48% 62% at 72% 48%, #000 15%, transparent 72%);
+  }
+}

@@ -157,6 +157,11 @@ export function crossFieldRules(def: ModuleDef, merged: Record<string, unknown>,
     if ("titleSegments" in data) {
       const text = segmentsText(readSegments(data.titleSegments));
       if (text) data.title = merged.title = text.slice(0, 80);
+    } else if ("title" in data) {
+      // a renamed title drops coloured parts that spell the old name (otherwise the old name would keep showing)
+      const parts = readSegments(merged.titleSegments);
+      const words = (v: string) => v.replace(/\s+/g, " ").trim().toLowerCase();
+      if (parts.length && words(segmentsText(parts)) !== words(String(data.title ?? ""))) data.titleSegments = merged.titleSegments = [];
     }
     const start = String(merged.startDate ?? "");
     const end = String(merged.completionDate ?? "");

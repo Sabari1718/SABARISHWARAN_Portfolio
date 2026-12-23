@@ -1,7 +1,7 @@
 import { specialContent, withSpecial } from "./special";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import { fillTokens, formatMonth, formatPeriod, mailto } from "./text";
-import { BUILT_IN_LINKS, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments } from "./project-config";
+import { BUILT_IN_LINKS, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments, segmentsText } from "./project-config";
 import { readLayout, readMotion, readTheme } from "./site-config";
 import type {
   DraftRecords,
@@ -67,6 +67,8 @@ type ProjectRecord = DraftRecords["projects"][number];
 type ProjectMediaRecord = DraftRecords["projectMedia"][number];
 
 /** "50% 30%" from a focal point, or "" when it is the centre. */
+const sameWords = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+
 const focusPosition = (m: { focusX?: number; focusY?: number }) => {
   const fx = typeof m.focusX === "number" ? m.focusX : 50;
   const fy = typeof m.focusY === "number" ? m.focusY : 50;
@@ -168,7 +170,8 @@ export function assembleProject(
     theme: { accent: x.accent || "#E50924", from: x.themeFrom || "#31070D", to: x.themeTo || "#0B0B0D" },
     art,
     ...(banner ? { heroImage: { src: banner.src, alt: banner.alt, ...(banner.position ? { position: banner.position } : {}) } } : {}),
-    titleSegments: segments.length ? segments : [{ text: x.title, color: "", weight: "" }],
+    // coloured parts only while they spell the title: parts left over from an old name never replace a renamed title
+    titleSegments: segments.length && sameWords(segmentsText(segments), x.title) ? segments : [{ text: x.title, color: "", weight: "" }],
     appearance: readAppearance(x.appearance),
     video: videoFile && videoFile.kind === "video" ? { file: videoFile, poster: videoPoster } : null,
     featured: x.featured,
