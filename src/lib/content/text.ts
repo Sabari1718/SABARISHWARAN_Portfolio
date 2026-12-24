@@ -79,7 +79,35 @@ export function accentWords(accent: string): string[] {
 }
 
 export type HeadingColor = "white" | "red";
-export type HeadingSegment = { text: string; color: HeadingColor };
+export type HeadingWeight = "" | "400" | "500" | "600" | "700" | "800" | "900";
+/**
+ * One coloured part of a heading. `color` is the design's white or brand red (red follows the theme's accent);
+ * `hex` — when set — is an exact colour chosen in the admin and wins over `color`; `weight` "" = the font's own.
+ */
+export type HeadingSegment = { text: string; color: HeadingColor; hex?: string; weight?: HeadingWeight };
+
+const HEADING_WEIGHTS: readonly string[] = ["400", "500", "600", "700", "800", "900"];
+/** Only plain #RGB / #RRGGBB colours are accepted in headings (nothing that could carry CSS or markup). */
+export const isHeadingHex = (v: unknown): v is string => typeof v === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
+
+/** Inline style of a segment: its exact colour and weight, when chosen (undefined = the design's). */
+export function headingSegmentStyle(seg: HeadingSegment): { color?: string; fontWeight?: number } | undefined {
+  const color = isHeadingHex(seg.hex) ? seg.hex : undefined;
+  const weight = seg.weight && HEADING_WEIGHTS.includes(seg.weight) ? Number(seg.weight) : undefined;
+  return color || weight ? { ...(color ? { color } : {}), ...(weight ? { fontWeight: weight } : {}) } : undefined;
+}
+
+/** Class of a segment: brand red, or `white` (pass undefined to inherit); none when an exact colour is set. */
+export function headingSegmentClass(seg: HeadingSegment, white: string | undefined = "text-white", red = "text-accent-2"): string | undefined {
+  if (isHeadingHex(seg.hex)) return undefined;
+  return seg.color === "red" ? red : white;
+}
+
+/** True when the accent value holds explicit coloured parts (JSON), not legacy accent words or nothing. */
+export const hasExplicitSegments = (accent?: string | null) => (accent ?? "").trim().startsWith("[");
+
+/** The last word of a heading — the default accent of headings whose design colours their last word. */
+export const lastWord = (heading: string) => heading.trim().split(/\s+/).at(-1) ?? "";
 
 /**
  * Parses a heading + accent pair into ordered colored segments.
@@ -92,11 +120,18 @@ export function parseHeadingSegments(heading: string, accent?: string | null): H
       const parsed = JSON.parse(rawAccent) as unknown;
       if (Array.isArray(parsed)) {
         const valid = parsed
-          .filter((item): item is { text: string; color?: unknown } => Boolean(item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string"))
-          .map((item) => ({
-            text: item.text,
-            color: (item.color === "red" ? "red" : "white") as HeadingColor,
-          }))
+          .filter((item): item is { text: string; color?: unknown; hex?: unknown; weight?: unknown } =>
+            Boolean(item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string"),
+          )
+          .map((item) => {
+            // an exact colour may be stored as `hex`, or (older editors) as the colour itself
+            const hex = isHeadingHex(item.hex) ? item.hex : isHeadingHex(item.color) ? item.color : undefined;
+            const weight = typeof item.weight === "string" && HEADING_WEIGHTS.includes(item.weight) ? (item.weight as HeadingWeight) : undefined;
+            const seg: HeadingSegment = { text: item.text, color: (item.color === "red" ? "red" : "white") as HeadingColor };
+            if (hex) seg.hex = hex.toUpperCase();
+            if (weight) seg.weight = weight;
+            return seg;
+          })
           .filter((item) => item.text.trim().length > 0);
         if (valid.length > 0) return valid;
       }
@@ -127,7 +162,12 @@ export function parseHeadingSegments(heading: string, accent?: string | null): H
 /** Serializes heading segments into `{ text, accent }` for backward-compatible storage. */
 export function serializeHeadingSegments(segments: HeadingSegment[]): { text: string; accent: string } {
   const clean = segments
-    .map((s) => ({ text: s.text.trim(), color: (s.color === "red" ? "red" : "white") as HeadingColor }))
+    .map((s) => {
+      const out: HeadingSegment = { text: s.text.trim(), color: (s.color === "red" ? "red" : "white") as HeadingColor };
+      if (isHeadingHex(s.hex)) out.hex = s.hex.toUpperCase();
+      if (s.weight && HEADING_WEIGHTS.includes(s.weight)) out.weight = s.weight;
+      return out;
+    })
     .filter((s) => s.text.length > 0);
   return {
     text: clean.map((s) => s.text).join(" "),

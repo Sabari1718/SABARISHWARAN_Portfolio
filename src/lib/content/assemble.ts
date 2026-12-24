@@ -3,8 +3,11 @@ import { withSpecial } from "./special-nav";
 import { skillMatcher } from "./skill-match";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import { fillTokens, formatMonth, formatPeriod, mailto } from "./text";
-import { BUILT_IN_LINKS, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments, segmentsText } from "./project-config";
+import { BUILT_IN_LINKS, isPlayListingUrl, isProjectIcon, PROJECT_STATUS_LIST, readAppearance, readCustomLinks, readLinkSettings, readSegments, segmentsText } from "./project-config";
 import { readLayout, readMotion, readTheme } from "./site-config";
+import { readSiteText } from "./site-text";
+import { readStrengthDetails, strengthVisual } from "./strengths";
+import { publicSummary } from "./summary";
 import type {
   DraftRecords,
   ImageSlotContent,
@@ -37,17 +40,7 @@ const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1
 const OBJECT_POSITION = /^(\d{1,3}(\.\d+)?%|left|center|right)( (\d{1,3}(\.\d+)?%|top|center|bottom))?$/;
 
 /** Which small animated picture goes with a "What I Bring" item, matched on its words (used when none is chosen). */
-export function strengthVisual(text: string): string {
-  if (/flutter/i.test(text)) return "app";
-  if (/\brest\b|\bapi\b/i.test(text)) return "api";
-  if (/jwt|authentication/i.test(text)) return "jwt";
-  if (/state/i.test(text)) return "state";
-  if (/database/i.test(text)) return "db";
-  if (/bug|debug/i.test(text)) return "debug";
-  if (/test/i.test(text)) return "testing";
-  if (/google play|publish/i.test(text)) return "play";
-  return "other";
-}
+export { strengthVisual };
 
 export const PROJECT_LINK_LABELS: Record<ProjectLinkKind, string> = {
   live: "Visit live site",
@@ -55,6 +48,7 @@ export const PROJECT_LINK_LABELS: Record<ProjectLinkKind, string> = {
   appstore: "Download on the App Store",
   github: "View source",
   video: "Watch the demo",
+  docs: "Read the documentation",
   custom: "Open link",
 };
 
@@ -116,13 +110,23 @@ export function assembleProject(
   else art = { kind: "emblem", ...(logo ? { logo } : {}), ...(isProjectIcon(x.artIcon) ? { icon: x.artIcon } : {}) };
 
   const settings = readLinkSettings(x.linkSettings);
+  // Google Play: only an official listing of an app marked as published there (older projects: published = has a listing)
+  const playHref = String(x.playStoreUrl ?? "").trim();
+  const onPlay = settings.playstore.published ?? Boolean(playHref);
+  const play = onPlay && isPlayListingUrl(playHref) ? { href: playHref, label: t(settings.playstore.label) || PROJECT_LINK_LABELS.playstore, button: settings.playstore.visible } : null;
   const builtIn = BUILT_IN_LINKS.map((l) => {
     const style = settings[l.kind];
-    const href = (l.column ? String(x[l.column] ?? "") : settings.video.href).trim();
-    return { kind: l.kind as ProjectLinkKind, label: t(style.label) || PROJECT_LINK_LABELS[l.kind], href, visible: style.visible, color: style.color };
+    const href = (l.column ? String(x[l.column] ?? "") : settings[l.kind as "video" | "docs"].href).trim();
+    const usable = l.kind === "playstore" ? Boolean(play) : Boolean(href);
+    return { key: l.kind as string, kind: l.kind as ProjectLinkKind, label: t(style.label) || PROJECT_LINK_LABELS[l.kind], href, visible: style.visible && usable, color: style.color };
   });
-  const custom = readCustomLinks(x.customLinks).map((c) => ({ kind: "custom" as const, label: t(c.label), href: c.href, visible: c.visible, color: c.color }));
+  const custom = readCustomLinks(x.customLinks).map((c, i) => ({ key: `custom:${c.id ?? i}`, kind: "custom" as const, label: t(c.label), href: c.href, visible: c.visible, color: c.color }));
+  // the owner's order first; links it does not list keep their usual place after them
+  const rank = (key: string, natural: number) => (settings.order.includes(key) ? settings.order.indexOf(key) : 1000 + natural);
   const links = [...builtIn, ...custom]
+    .map((l, natural) => ({ l, r: rank(l.key, natural) }))
+    .sort((a, b) => a.r - b.r)
+    .map(({ l }) => l)
     .filter((l) => l.visible && l.href)
     .map(({ kind, label, href, color }) => ({ kind, label, href, ...(color ? { color } : {}) }));
 
@@ -160,6 +164,7 @@ export function assembleProject(
     ...(challenges.length ? { challenges } : {}),
     ...(outcomes.length ? { outcomes } : {}),
     links,
+    play,
     gallery,
     screenshots: { mobile: ofRole("mobile"), desktop: ofRole("desktop") },
     thumbnail: thumbnail?.src ?? artImage?.src ?? null,
@@ -479,6 +484,8 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       visual: x.visual || strengthVisual(x.title),
       icon: x.icon,
       category: x.category,
+      accent: x.accent ?? "",
+      details: strengthDetailsOf(x.details, t),
     })),
     projects,
     certifications: byOrder(r.certifications.filter((x) => x.published && x.title.trim())).map((x) => ({
@@ -536,6 +543,7 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       theme: readTheme(s.theme),
       motion: readMotion(s.motion),
       layout: readLayout(s.layout),
+      summary: publicSummary(s.summary),
     },
     seo: {
       title: t(seo.title) || `${name} | ${brand}`,
@@ -548,5 +556,15 @@ export function assemble(r: DraftRecords, resolve: MediaResolver, meta: SiteCont
       twitterCard: seo.twitterCard === "summary" ? "summary" : "summary_large_image",
       robotsIndex: seo.robotsIndex,
     },
+    text: readSiteText(s.siteText),
   });
+}
+
+/** Card details with {tokens} filled in (label, main text, app names and picture words). */
+function strengthDetailsOf(raw: unknown, t: (v: string) => string) {
+  const d = readStrengthDetails(raw);
+  if (d.label !== undefined) d.label = t(d.label);
+  if (d.main !== undefined) d.main = t(d.main);
+  if (d.apps) d.apps = d.apps.map((a) => ({ ...a, title: t(a.title) }));
+  return d;
 }

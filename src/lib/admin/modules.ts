@@ -14,6 +14,9 @@ import {
   segmentsSchema,
 } from "@/lib/content/project-config";
 import { layoutSchema, motionSchema, themeSchema } from "@/lib/content/site-config";
+import { siteTextSchema } from "@/lib/content/site-text-schema";
+import { strengthDetailsSchema } from "@/lib/content/strength-config";
+import { summarySchema } from "@/lib/content/summary";
 
 export type FieldType =
   | "json"
@@ -60,6 +63,13 @@ export interface FieldDef {
   fixed?: boolean;
   /** json fields: the shape every saved value must match (edited by a dedicated editor, never as raw JSON) */
   schema?: ZodType;
+  /** heading fields (edited with their accent field as coloured parts): the accent used when none is stored —
+   *  "lastWord" for headings whose design colours their last word, or another field holding legacy accent words */
+  accentFallback?: "lastWord" | { field: string };
+  /** heading fields: classes of the editor's live preview (e.g. to look like a poster title) */
+  headingPreview?: string;
+  /** heading fields: the accent restored by "Reset to default" together with `default` */
+  defaultAccent?: string;
 }
 
 export interface ModuleDef {
@@ -278,7 +288,7 @@ export const MODULES: Record<string, ModuleDef> = {
     description: "The first screen of the home page. Empty fields use your Personal Profile.",
     primary: "heading",
     fields: [
-      { name: "heading", label: "Heading", type: "text", required: true, max: 120, tokens: true },
+      { name: "heading", label: "Heading", type: "text", required: true, max: 120, tokens: true, default: "Building Digital Experiences.", defaultAccent: "Experiences.", help: "Split into parts; each part white, brand red or any exact colour." },
       { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000, help: "Words of the heading shown in crimson." },
       { name: "name", label: "Name", type: "text", max: 80, help: "Empty = full name." },
       { name: "primaryDesignation", label: "Primary designation", type: "text", max: 80, help: "Empty = primary title." },
@@ -363,7 +373,8 @@ export const MODULES: Record<string, ModuleDef> = {
     key: "special", model: "specialSection", kind: "singleton", title: "Special Episode", singular: "section",
     description: "Cricket section and navigation visibility.", primary: "heading",
     fields: [
-      { name: "heading", label: "Heading", type: "text", required: true, max: 70, help: "The last word appears in red." },
+      { name: "heading", label: "Heading", type: "text", required: true, max: 70, default: "Special Episode", defaultAccent: "", accentFallback: "lastWord", help: "Without colours of your own, the last word appears in red." },
+      { name: "headingAccent", label: "Heading colours", type: "text", max: 2000 },
       { name: "subtitle", label: "Subtitle", type: "text", required: true, max: 180 },
       { name: "description", label: "Introduction (hidden from layout)", type: "textarea", wide: true, max: 1600 },
       { name: "enabled", label: "Show section and navigation link", type: "boolean", default: true },
@@ -374,7 +385,16 @@ export const MODULES: Record<string, ModuleDef> = {
     description: "Drag to reorder. Leave the detail image empty to use the poster.", primary: "title", secondary: ["category"],
     orderable: true, toggle: "enabled", toggleLabel: "Shown", creatable: true, deletable: true, duplicable: true,
     fields: [
-      { name: "title", label: "Title", type: "text", required: true, max: 80 },
+      {
+        name: "title",
+        label: "Title",
+        type: "text",
+        required: true,
+        max: 80,
+        help: "Shown on the poster and in the episode. Choose “Coloured parts” to colour words, e.g. CRICKET in white and LIFE in red.",
+        headingPreview: "font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-[0.92] tracking-[0.02em] text-[#eee] uppercase",
+      },
+      { name: "accent", label: "Title colours", type: "text", max: 2000 },
       { name: "category", label: "Category (admin list only)", type: "text", max: 70 },
       { name: "description", label: "Description", type: "textarea", required: true, wide: true, max: 2000 },
       { name: "enabled", label: "Show episode", type: "boolean", default: true },
@@ -397,7 +417,7 @@ export const MODULES: Record<string, ModuleDef> = {
     primary: "heading",
     fields: [
       { name: "eyebrow", label: "Eyebrow", type: "text", max: 60 },
-      { name: "heading", label: "Heading", type: "text", required: true, max: 80 },
+      { name: "heading", label: "Heading", type: "text", required: true, max: 80, default: "About Me", defaultAccent: "Me" },
       { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "intro", label: "Introduction", type: "textarea", max: 1200, wide: true, tokens: true },
       { name: "shortBio", label: "Short bio", type: "textarea", max: 1200, wide: true, tokens: true },
@@ -578,10 +598,28 @@ export const MODULES: Record<string, ModuleDef> = {
     deletable: true,
     duplicable: true,
     fields: [
-      { name: "title", label: "Title", type: "text", required: true, max: 140 },
-      { name: "description", label: "Card Content (Main & Supporting)", type: "textarea", max: 4000, wide: true, tokens: true },
+      {
+        name: "title",
+        label: "Title",
+        type: "text",
+        required: true,
+        max: 140,
+        accentFallback: { field: "category" },
+        headingPreview: "font-display text-[1.75rem] leading-tight text-white",
+      },
+      { name: "accent", label: "Title colours", type: "text", max: 2000 },
       { name: "visual", label: "Animated picture", type: "select", options: STRENGTH_VISUALS, default: "" },
-      { name: "category", label: "Category (optional)", type: "text", max: 60 },
+      {
+        name: "description",
+        label: "Supporting line (the evidence under the main text)",
+        type: "textarea",
+        max: 4000,
+        wide: true,
+        tokens: true,
+        help: "Tokens such as {play_titles} fill in your app names.",
+      },
+      { name: "details", label: "Card details", type: "json", schema: strengthDetailsSchema, default: {} },
+      { name: "category", label: "Legacy accent words", type: "text", max: 60, help: "Older cards: title words shown in red when no title colours are set." },
       { name: "icon", label: "Icon (optional)", type: "text", max: 40 },
       { name: "visible", label: "Shown", type: "boolean", default: true },
     ],
@@ -756,7 +794,7 @@ export const MODULES: Record<string, ModuleDef> = {
     primary: "heading",
     fields: [
       { name: "eyebrow", label: "Eyebrow", type: "text", max: 60 },
-      { name: "heading", label: "Heading", type: "text", required: true, max: 120 },
+      { name: "heading", label: "Heading", type: "text", required: true, max: 120, default: "Let’s Build Something Extraordinary.", defaultAccent: "Extraordinary." },
       { name: "headingAccent", label: "Accent word(s)", type: "text", max: 2000 },
       { name: "description", label: "Description", type: "textarea", max: 600, wide: true, tokens: true },
       { name: "buttonText", label: "Button text", type: "text", required: true, max: 40 },
@@ -802,6 +840,8 @@ export const MODULES: Record<string, ModuleDef> = {
       { name: "theme", label: "Theme & Appearance", type: "json", schema: themeSchema, default: {} },
       { name: "motion", label: "Animation & cursor", type: "json", schema: motionSchema, default: {} },
       { name: "layout", label: "Section layout", type: "json", schema: layoutSchema, default: {} },
+      { name: "summary", label: "Professional Summary", type: "json", schema: summarySchema, default: {} },
+      { name: "siteText", label: "Site text", type: "json", schema: siteTextSchema, default: {} },
     ],
   },
 

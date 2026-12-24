@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode , useContext } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { SegmentedText } from "@/components/ui/SegmentedText";
 import { useContent } from "@/lib/content/context";
 import { scrollToSection } from "@/lib/smooth-scroll";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -73,7 +74,7 @@ export function BackToProjects({ slug, className, children }: { slug: string | n
 }
 
 export function ProjectTransitionLayer() {
-  const { projects } = useContent();
+  const { projects, sections, text } = useContent();
   const current = useSyncExternalStore(subscribe, read, () => null);
   const router = useRouter();
   const pathname = usePathname();
@@ -163,16 +164,18 @@ export function ProjectTransitionLayer() {
           <div className="gutter absolute inset-x-0 bottom-[16svh] [animation:so-fade_0.45s_ease_0.42s_both]">
             <p className="flex items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.24em] text-accent-2 uppercase">
               <span className="font-display text-[1.15rem] leading-none tracking-normal">S</span>
-              Original · {number}
+              {text["project.original"]} · {number}
             </p>
-            <p className="font-display mt-3 text-[clamp(3.2rem,12vw,7.25rem)] leading-[0.88] tracking-[0.01em] text-white uppercase">{project.title}</p>
+            <p className="font-display mt-3 text-[clamp(3.2rem,12vw,7.25rem)] leading-[0.88] tracking-[0.01em] text-white uppercase">
+              <SegmentedText segments={project.titleSegments} fallback={project.title} />
+            </p>
           </div>
         </div>
       ) : (
         <div className="absolute inset-0 bg-black">
           <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-accent-2 to-transparent shadow-[0_0_30px_6px_rgba(var(--brand-rgb),0.6)]" />
           <p className="font-display absolute inset-0 flex items-center justify-center text-[clamp(3rem,10vw,7rem)] tracking-[0.02em] text-white/10 uppercase">
-            Sabari Originals
+            {sections.projects?.title || "Sabari Originals"}
           </p>
         </div>
       )}

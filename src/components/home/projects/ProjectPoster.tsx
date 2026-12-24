@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useContext, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { PosterArt } from "./PosterArt";
 import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
+import { ContentContextOptional } from "@/lib/content/context";
 import type { ProjectView as Project } from "@/lib/content/types";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
@@ -35,6 +36,8 @@ const isModified = (e: MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey |
 export function ProjectPoster({ project, index, focused, returning, onOpen }: ProjectPosterProps) {
   const number = String(index + 1).padStart(2, "0");
   const look = project.appearance;
+  // the poster's small words (admin → Site text); the admin's poster preview has no site content, so the originals
+  const text = useContext(ContentContextOptional)?.text;
   const title = <SegmentedText segments={project.titleSegments} fallback={project.title} />;
   const reduce = usePrefersReducedMotion();
   const tiltRef = useRef<HTMLDivElement>(null);
@@ -108,7 +111,7 @@ export function ProjectPoster({ project, index, focused, returning, onOpen }: Pr
             data-testid="project-poster"
             data-slug={project.slug}
             data-cursor="view"
-            data-cursor-label="View"
+            data-cursor-label={text?.["poster.cursor"] ?? "View"}
             className="poster-card relative block aspect-[2/3] w-full overflow-hidden rounded-md bg-card text-left outline-none"
           >
             <PosterArt project={project} />
@@ -117,7 +120,7 @@ export function ProjectPoster({ project, index, focused, returning, onOpen }: Pr
             {/* poster typography */}
             <span className="absolute top-3 left-3 flex items-center gap-1.5 text-[0.6rem] font-extrabold tracking-[0.22em] text-white/80 uppercase">
               <span className="font-display text-[1.15rem] leading-none tracking-normal text-accent-2">S</span>
-              Original
+              {text?.["poster.original"] ?? "Original"}
             </span>
             {look?.badgeText ? (
               <span
@@ -146,7 +149,7 @@ export function ProjectPoster({ project, index, focused, returning, onOpen }: Pr
                 ))}
               </span>
               <span className="pp-4 mt-3 inline-flex h-9 w-fit items-center gap-1.5 rounded-[4px] bg-white px-3 text-[0.7rem] font-extrabold tracking-[0.1em] text-ink uppercase">
-                View Project
+                {text?.["poster.view"] ?? "View Project"}
                 <ArrowRight className="size-3.5" />
               </span>
             </span>

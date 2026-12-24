@@ -241,7 +241,17 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   if (r.episodes.length) await tx.specialEpisode.createMany({ data: r.episodes });
   await tx.aboutContent.create({ data: r.about });
   await tx.contactSettings.create({ data: r.contact });
-  await tx.websiteSettings.create({ data: { ...r.settings, theme: json(r.settings.theme, {}), motion: json(r.settings.motion, {}), layout: json(r.settings.layout, {}) } });
+  await tx.websiteSettings.create({
+    data: {
+      ...r.settings,
+      theme: json(r.settings.theme, {}),
+      motion: json(r.settings.motion, {}),
+      layout: json(r.settings.layout, {}),
+      // versions published before these columns existed have no value: the original section and words
+      summary: json(r.settings.summary, {}),
+      siteText: json(r.settings.siteText, {}),
+    },
+  });
   await tx.sEOSettings.create({ data: r.seo });
   if (r.images.length) await tx.profileImage.createMany({ data: r.images });
   if (r.viewers.length) await tx.profileSelection.createMany({ data: r.viewers });
@@ -252,7 +262,7 @@ export async function replaceDraft(tx: Tx, input: DraftRecords): Promise<{ missi
   if (r.education.length) await tx.education.createMany({ data: r.education });
   if (r.skillCategories.length) await tx.skillCategory.createMany({ data: r.skillCategories });
   if (r.skills.length) await tx.skill.createMany({ data: r.skills });
-  if (r.strengths.length) await tx.strength.createMany({ data: r.strengths });
+  if (r.strengths.length) await tx.strength.createMany({ data: r.strengths.map((x) => ({ ...x, accent: x.accent ?? "", details: json(x.details, {}) })) });
   if (r.projects.length) {
     await tx.project.createMany({
       data: r.projects.map((x) => ({

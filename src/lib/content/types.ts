@@ -2,6 +2,9 @@ import type * as M from "@/generated/prisma/client";
 import type { Collection, ProjectStatus } from "@/lib/types";
 import type { ProjectAppearance, ProjectIcon, TextSegment } from "./project-config";
 import type { LayoutSettings, MotionSettings, ThemeSettings } from "./site-config";
+import type { SiteText } from "./site-text";
+import type { SummarySettings } from "./summary";
+import type { StrengthDetails } from "./strengths";
 
 /*
  * THE CONTENT CONTRACT
@@ -285,9 +288,21 @@ export interface StrengthContent {
   visual: string;
   icon: string;
   category: string;
+  /** coloured title parts (JSON), "" = none */
+  accent: string;
+  details: StrengthDetails;
 }
 
-export type ProjectLinkKind = "github" | "live" | "playstore" | "appstore" | "video" | "custom";
+export type ProjectLinkKind = "github" | "live" | "playstore" | "appstore" | "video" | "docs" | "custom";
+
+/** The project's Google Play listing — only when it is published there and the address is an official listing. */
+export interface ProjectPlayContent {
+  href: string;
+  /** accessible name of the official badge (the badge artwork itself is Google's) */
+  label: string;
+  /** show the badge beside the project's buttons (the status badge links to the listing either way) */
+  button: boolean;
+}
 
 export interface ProjectLinkContent {
   kind: ProjectLinkKind;
@@ -326,6 +341,7 @@ export interface ProjectContent {
   stack: string[];
   development?: string[];
   links: ProjectLinkContent[];
+  play?: ProjectPlayContent | null;
   gallery: ProjectImageContent[];
   /** the title in coloured parts (always at least one part) */
   titleSegments: TextSegment[];
@@ -405,6 +421,7 @@ export interface SettingsContent {
   theme: ThemeSettings;
   motion: MotionSettings;
   layout: LayoutSettings;
+  summary: SummarySettings;
 }
 
 export interface SeoContent {
@@ -442,6 +459,8 @@ export interface SiteContent {
   contact: ContactContent;
   settings: SettingsContent;
   seo: SeoContent;
+  /** the fixed interface words (button labels, small captions), the owner's where changed */
+  text: SiteText;
 }
 
 /** Resolves a stored media id (or a "seed:<public path>" reference) to a file. */

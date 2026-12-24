@@ -185,7 +185,7 @@ export async function AboutSection() {
           {about.showContactCard && about.availabilityText ? (
             <Reveal className="mt-4">
               <div className="flex flex-col gap-1 rounded-xl bg-[linear-gradient(100deg,rgba(var(--brand-rgb),0.266),rgba(21,19,22,0.9)_70%)] p-5 ring-1 ring-accent/25 ring-inset sm:p-6">
-                <p className="text-[0.66rem] font-extrabold tracking-[0.22em] text-accent-2 uppercase">What&rsquo;s next</p>
+                <p className="text-[0.66rem] font-extrabold tracking-[0.22em] text-accent-2 uppercase">{content.text["about.next"]}</p>
                 <p className="text-[1.02rem] leading-relaxed text-white/90">{about.availabilityText}</p>
               </div>
             </Reveal>
@@ -239,7 +239,7 @@ export async function AboutSection() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-[0.12em] text-subtle uppercase">
                       {ep.period}
-                      {ep.current ? <span className="rounded-[3px] bg-accent px-1.5 py-px text-[0.6rem] text-white">Now</span> : null}
+                      {ep.current ? <span className="rounded-[3px] bg-accent px-1.5 py-px text-[0.6rem] text-white">{content.text["about.now"]}</span> : null}
                     </p>
                     <p className="mt-1 font-extrabold text-white sm:text-lg">{ep.title}</p>
                     <p className="text-sm text-white/70">{ep.place}</p>

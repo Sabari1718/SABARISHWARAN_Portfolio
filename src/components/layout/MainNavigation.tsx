@@ -139,6 +139,7 @@ function useViewer() {
 
 function ProfileSwitcher({ onOpen }: { onOpen?: () => void }) {
   const viewer = useViewer();
+  const { text } = useContent();
   return (
     <button
       type="button"
@@ -148,7 +149,7 @@ function ProfileSwitcher({ onOpen }: { onOpen?: () => void }) {
       }}
       data-testid="change-profile"
       aria-label={viewer ? `Viewing as ${viewer.short}. Change profile` : "Choose a profile"}
-      title="Change profile"
+      title={text["nav.changeProfile"]}
       className="group/p inline-flex h-11 items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-white/[0.06]"
     >
       <span className="relative size-8 overflow-hidden rounded-[5px] ring-1 ring-white/15 transition-transform duration-300 group-hover/p:scale-105">
@@ -161,7 +162,7 @@ function ProfileSwitcher({ onOpen }: { onOpen?: () => void }) {
         )}
       </span>
       <span className="hidden flex-col items-start text-left leading-tight 2xl:flex">
-        <span className="text-[0.58rem] font-bold tracking-[0.16em] text-subtle uppercase">Profile</span>
+        <span className="text-[0.58rem] font-bold tracking-[0.16em] text-subtle uppercase">{text["nav.profile"]}</span>
         <span className="text-xs font-bold text-white">{viewer?.short ?? "Choose"}</span>
       </span>
       <ChevronDown className="hidden size-4 text-muted transition-transform duration-300 group-hover/p:translate-y-0.5 group-hover/p:text-white sm:block" aria-hidden="true" />

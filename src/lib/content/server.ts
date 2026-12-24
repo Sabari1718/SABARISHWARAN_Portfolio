@@ -45,7 +45,7 @@ const readPublished = unstable_cache(
     }
     return withSpecial(row.content as unknown as SiteContent);
   },
-  ["sabari-published-content", "special-episode-v2", "from-records-v1"],
+  ["sabari-published-content", "special-episode-v2", "from-records-v1", "full-cms-v1"],
   { tags: [CONTENT_TAG] },
 );
 

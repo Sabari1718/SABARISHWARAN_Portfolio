@@ -26,6 +26,7 @@ import {
 } from "@/components/admin/pages/extra";
 import { FooterPage, MediaPage, MotionPage, PublishPage, SectionManagerPage, ThemePage } from "@/components/admin/pages/site";
 import { CoreStackPage } from "@/components/admin/pages/core-stack";
+import { ProfessionalSummaryPage, SiteTextPage } from "@/components/admin/pages/summary";
 import { requireAdminPage } from "@/lib/server/admin-page";
 
 const SECTION_PAGES: Record<string, React.ComponentType> = {
@@ -44,6 +45,8 @@ const SECTION_PAGES: Record<string, React.ComponentType> = {
   skills: SkillsPage,
   "core-stack": CoreStackPage,
   strengths: StrengthsPage,
+  summary: ProfessionalSummaryPage,
+  "site-text": SiteTextPage,
   projects: ProjectsPage,
   certifications: CertificationsPage,
   resume: ResumePage,

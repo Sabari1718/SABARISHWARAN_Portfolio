@@ -6,8 +6,10 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CineTitle } from "@/components/ui/CineTitle";
+import { HeadingSegments } from "@/components/ui/HeadingSegments";
 import { Reveal } from "@/components/ui/Reveal";
 import { episodeStory } from "@/lib/content/special";
+import { hasExplicitSegments, lastWord, parseHeadingSegments } from "@/lib/content/text";
 import type { SiteContent } from "@/lib/content/types";
 import { inertShell, lockScroll, releaseShell, unlockScroll } from "@/lib/smooth-scroll";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -24,6 +26,16 @@ const photos: Record<string, [string, string, string, string]> = {
   king: ["Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg", "Prime Minister’s Office, Government of India · 9 March 2023", "GODL India", "https://www.data.gov.in/government-open-data-license-india"],
   red: ["Chinnawamy_Stadium_panorama.jpg", "Indrashis", "CC BY-SA 4.0", share+"4.0/"],
 };
+
+/**
+ * An episode title in its coloured parts (admin → Special Episode → the episode's title colours). Without parts it is
+ * the plain title, exactly as designed; with parts, white means pure white and red the brand red.
+ */
+function EpisodeTitle({ card }: { card: Card }) {
+  const accent = card.accent ?? "";
+  if (!hasExplicitSegments(accent)) return <>{card.title}</>;
+  return <HeadingSegments segments={parseHeadingSegments(card.title, accent)} />;
+}
 
 function Photograph({ card, large = false }: { card: Card; large?: boolean }) {
   const custom = (large && card.detail) || card.poster;
@@ -115,7 +127,7 @@ function Detail({ card, number, reduce, preview }: { card: Card; number: number;
             <div className="episode-heading">
               <motion.p {...reveal(.04)} id="episode-number">Episode {String(number).padStart(2, "0")}</motion.p>
               <div className="episode-title-mask">
-                <motion.h3 {...reveal(.08, "0.75em")} className="font-display" id="episode-title">{card.title}</motion.h3>
+                <motion.h3 {...reveal(.08, "0.75em")} className="font-display" id="episode-title"><EpisodeTitle card={card} /></motion.h3>
               </div>
               {story.subtitle && <motion.p {...reveal(.13)} className="episode-tagline">{story.subtitle}</motion.p>}
             </div>
@@ -159,7 +171,8 @@ export function SpecialEpisode({ section }: { section: Section }) {
   }, []);
   return <section id="special-episode" aria-labelledby="special-episode-heading" className="relative isolate py-7 sm:py-9">
     <div className="gutter">
-      <CineTitle id="special-episode-heading" text={section.heading} accent={[section.heading.trim().split(/\s+/).at(-1)!]}
+      <CineTitle id="special-episode-heading" text={section.heading}
+        segments={parseHeadingSegments(section.heading, section.headingAccent?.trim() ? section.headingAccent : lastWord(section.heading))}
         split="chars" className="text-[clamp(2rem,5.2vw,4.55rem)] uppercase" />
       <Reveal delay={.08}><p className="episode-subtitle">{section.subtitle}</p></Reveal>
       <motion.div layoutScroll ref={strip} className="episode-strip" role="group" aria-label={section.heading} data-lenis-prevent-touch>
@@ -185,7 +198,7 @@ export function SpecialEpisode({ section }: { section: Section }) {
           >
             <Photograph card={card} />
             <span className="episode-copy">
-              <span className="episode-name font-display">{card.title}</span>
+              <span className="episode-name font-display"><EpisodeTitle card={card} /></span>
               <span className="episode-summary"><span>{card.description}</span></span>
             </span>
           </motion.button>

@@ -6,6 +6,11 @@ import { db } from "@/lib/server/db";
 const SegmentSchema = z.object({
   text: z.string().max(120),
   color: z.enum(["white", "red"]),
+  hex: z
+    .string()
+    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Use a colour such as #E50914.")
+    .optional(),
+  weight: z.enum(["400", "500", "600", "700", "800", "900"]).optional(),
 });
 
 const StatSchema = z.object({
@@ -15,6 +20,7 @@ const StatSchema = z.object({
   valueColor: z.enum(["white", "red"]),
   labelColor: z.enum(["white", "red", "muted"]),
   enabled: z.boolean(),
+  source: z.enum(["manual", "roles", "projects", "play"]).optional(),
 });
 
 const TechSchema = z.object({

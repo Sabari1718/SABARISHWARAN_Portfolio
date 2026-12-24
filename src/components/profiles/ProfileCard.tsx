@@ -65,7 +65,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
   /** the latest pointer position, applied once per frame (mice can report up to 1000 moves a second) */
   const pending = useRef<{ x: number; y: number } | null>(null);
   const frame = useRef(0);
-  const { nav } = useContent();
+  const { nav, text } = useContent();
   const start = nav.items.find((n) => n.id === profile.start)?.label ?? "Home";
   const { accent, accent2, tint, glow } = profileTheme(profile.theme);
   const photo = Boolean(profile.image?.image);
@@ -205,7 +205,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
           data-testid="profile-card"
           data-chosen={chosen ? "" : undefined}
           data-cursor="card"
-          data-cursor-label="Select"
+          data-cursor-label={text["profiles.cursor"]}
           onClick={(e) => {
             if (!locked) settle(e.currentTarget); // flat again before it leaves the row
             onSelect(profile, e.currentTarget);
@@ -279,7 +279,7 @@ export function ProfileCard({ profile, isLast, chosen, locked, interactive, anim
             </span>
           </span>
 
-          {isLast ? <span className="pf-badge">Last viewed</span> : null}
+          {isLast ? <span className="pf-badge">{text["profiles.lastViewed"]}</span> : null}
         </button>
       </span>
     </li>

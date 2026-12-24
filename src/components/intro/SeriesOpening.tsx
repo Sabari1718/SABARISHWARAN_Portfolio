@@ -48,7 +48,7 @@ const HOLD_END = 2.08 / CLOUD_RATE;
 const REVEAL_POSES = [1.5, 2.14, 3.46, 5.28, 6.45, 8.16, 9.86].map(t => HOLD_END + t);
 
 export function SeriesOpening() {
-  const { intro, images, profile } = useContent();
+  const { intro, images, profile, text } = useContent();
   const portrait = images.intro;
   const speed = intro.speed > 0 ? intro.speed : 1;
   const visible = useOpeningVisible();
@@ -356,7 +356,7 @@ export function SeriesOpening() {
           playRef.current?.focus({ preventScroll: true });
         }}
       >
-        Skip intro
+        {text["intro.skip"]}
       </button>
       <div ref={stageRef} data-testid="opening-stage" className="absolute inset-0 overflow-hidden">
         <div className="so-camera absolute inset-0" aria-hidden="true">

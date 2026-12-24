@@ -69,7 +69,7 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
 );
 
 /** A switch with its label shown next to it (the shared Switch only carries an aria-label). */
-function LabelledSwitch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function LabelledSwitch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <span className="inline-flex items-center gap-3">
       <Switch checked={checked} onChange={onChange} label={label} />
@@ -83,7 +83,7 @@ function LabelledSwitch({ checked, onChange, label }: { checked: boolean; onChan
 /* ---------------------------------------------------------------- one JSON column of Website Settings */
 
 type JsonEditorProps<T> = {
-  field: "theme" | "motion" | "layout";
+  field: "theme" | "motion" | "layout" | "summary" | "siteText";
   read: (raw: unknown) => T;
   schema: ZodType<T>;
   label: string;
@@ -92,7 +92,7 @@ type JsonEditorProps<T> = {
   children: (value: T, set: (update: (v: T) => T) => void, row: Values) => ReactNode;
 };
 
-function SettingsJsonEditor<T>(props: JsonEditorProps<T>) {
+export function SettingsJsonEditor<T>(props: JsonEditorProps<T>) {
   const { data, error, reload } = useResource<{ item: Values | null }>(SETTINGS_URL);
   if (!data) return error ? <ErrorBlock message={error} onRetry={reload} /> : <LoadingBlock />;
   if (!data.item) return <ImportNotice />;
@@ -176,7 +176,7 @@ function JsonForm<T>({ field, read, schema, label, afterSave, children, row, onR
   );
 }
 
-function PreviewDraftButton() {
+export function PreviewDraftButton() {
   const { fail } = useAdmin();
   return (
     <Button

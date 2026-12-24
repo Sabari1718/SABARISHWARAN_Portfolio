@@ -8,6 +8,7 @@ import { uiAccent } from "@/data/theme";
 import { TechIcon, techColor } from "@/components/ui/TechIcon";
 import { useContent, useEvidence } from "@/lib/content/context";
 import { coreStackColorClass, parseCoreStackConfig, type CoreStackConfig } from "@/lib/content/core-stack";
+import { headingSegmentClass, headingSegmentStyle } from "@/lib/content/text";
 import { spotlightMove } from "@/lib/use-tilt";
 import { cn } from "@/lib/utils";
 
@@ -69,10 +70,10 @@ const onTilesMove = spotlightMove(".sk-tile");
  * where the skill is used — projects and roles — instead of a made-up level.
  */
 export function SkillEcosystem() {
-  const { skills, experience: roles, projects, sections } = useContent();
+  const { skills, experience: roles, projects, sections, text } = useContent();
   const skillEvidence = useEvidence();
 
-  const { categories, tiles, coreConfig } = useMemo(() => {
+  const { categories, tiles, coreConfig, coreCounts } = useMemo(() => {
     const categories = skills.story.map((c) => ({
       id: c.id,
       label: c.title,
@@ -143,7 +144,9 @@ export function SkillEcosystem() {
       projects: flutterApps.map((p) => ({ id: p.slug, title: p.title, status: p.status, enabled: true })),
     };
     const coreConfig = parseCoreStackConfig(sections.core_stack?.description, fallbackConfig);
-    return { categories, tiles, coreConfig };
+    // what the automatic stats count (stats typed by the owner are shown exactly as typed)
+    const coreCounts = { roles: String(coreStats[0].value), projects: String(coreStats[1].value), play: String(coreStats[2].value) };
+    return { categories, tiles, coreConfig, coreCounts };
   }, [skills, roles, projects, sections, skillEvidence]);
 
   const [active, setActive] = useState("all");
@@ -173,7 +176,7 @@ export function SkillEcosystem() {
             </p>
             <h4 className="font-display mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[clamp(3rem,7.4vw,5.6rem)] leading-[0.86] tracking-[0.01em] text-white uppercase">
               {coreConfig.headingSegments.map((seg, i) => (
-                <span key={i} className={cn("inline-flex items-center gap-3", seg.color === "red" ? "text-accent-2" : "text-white")}>
+                <span key={i} className={cn("inline-flex items-center gap-3", headingSegmentClass(seg))} style={headingSegmentStyle(seg)}>
                   {coreConfig.technologies[i] ? <TechIcon name={coreConfig.technologies[i].icon || coreConfig.technologies[i].name} size={46} className="sk-core-mark size-[0.62em]" /> : null}
                   {seg.text}
                 </span>
@@ -185,7 +188,9 @@ export function SkillEcosystem() {
               {coreConfig.stats.filter((s) => s.enabled).map((s) => (
                 <div key={s.id} className="sk-stat flex flex-col">
                   <dt className={cn("order-2 mt-1.5 text-[0.62rem] leading-snug font-extrabold tracking-[0.16em] uppercase sm:text-[0.66rem]", coreStackColorClass(s.labelColor, "text-subtle"))}>{s.label}</dt>
-                  <dd className={cn("font-display order-1 text-[2.5rem] leading-none sm:text-[2.9rem]", s.valueColor === "red" ? "text-accent-2" : "text-white")}>{s.value}</dd>
+                  <dd className={cn("font-display order-1 text-[2.5rem] leading-none sm:text-[2.9rem]", s.valueColor === "red" ? "text-accent-2" : "text-white")}>
+                    {s.source && s.source !== "manual" ? coreCounts[s.source] : s.value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -278,7 +283,7 @@ export function SkillEcosystem() {
               <span className="relative min-w-0">
                 <span className="sk-name block">{t.label}</span>
                 <span className="mt-1 block text-[0.72rem] leading-snug font-semibold text-subtle">
-                  {t.core ? <span className="text-[#7fd4fa]">Core · </span> : null}
+                  {t.core ? <span className="text-[#7fd4fa]">{text["skills.corePrefix"]} </span> : null}
                   {t.evidence}
                   <span className="sr-only">, {t.catLabel}</span>
                 </span>

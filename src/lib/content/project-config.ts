@@ -95,7 +95,16 @@ export const BUILT_IN_LINKS = [
   { kind: "appstore", label: "Download on the App Store", column: "appStoreUrl", name: "App Store" },
   { kind: "github", label: "View source", column: "githubUrl", name: "GitHub" },
   { kind: "video", label: "Watch the demo", column: null, name: "Demo video" },
+  { kind: "docs", label: "Read the documentation", column: null, name: "Documentation" },
 ] as const;
+
+/**
+ * An official Google Play app listing: https://play.google.com/store/apps/details?id=<package name> (other query
+ * parameters such as &hl=en are allowed). Anything else — a search, a developer page, a look-alike host — is refused.
+ */
+export const PLAY_LISTING = /^https:\/\/play\.google\.com\/store\/apps\/details\?(?:[^#\s]*&)?id=([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)(?:[&#][^\s<>"]*)?$/;
+export const isPlayListingUrl = (v: string) => PLAY_LISTING.test(v.trim());
+export const PLAY_URL_MESSAGE = "Enter the app’s Google Play listing, e.g. https://play.google.com/store/apps/details?id=com.example.app";
 export type BuiltInLinkKind = (typeof BUILT_IN_LINKS)[number]["kind"];
 
 const linkStyle = z.object({
@@ -105,11 +114,15 @@ const linkStyle = z.object({
 });
 export const linkSettingsSchema = z.object({
   live: linkStyle.default({ label: "", color: "", visible: true }),
-  playstore: linkStyle.default({ label: "", color: "", visible: true }),
+  /** published: the app is on Google Play (absent on older projects = yes, when a listing address is set) */
+  playstore: linkStyle.extend({ published: z.boolean().optional() }).default({ label: "", color: "", visible: true }),
   appstore: linkStyle.default({ label: "", color: "", visible: true }),
   github: linkStyle.default({ label: "", color: "", visible: true }),
   /** the demo video button has its own address (YouTube, Drive, …); an uploaded video plays on the page instead */
   video: linkStyle.extend({ href: href.default("") }).default({ label: "", color: "", visible: true, href: "" }),
+  docs: linkStyle.extend({ href: href.default("") }).default({ label: "", color: "", visible: true, href: "" }),
+  /** display order: built-in kinds and "custom:<id>"; links not listed follow in their usual order */
+  order: z.array(z.string().max(60)).max(30).default([]),
 });
 export type ProjectLinkSettings = z.infer<typeof linkSettingsSchema>;
 export const DEFAULT_LINK_SETTINGS: ProjectLinkSettings = linkSettingsSchema.parse({});
@@ -120,6 +133,8 @@ export function readLinkSettings(raw: unknown): ProjectLinkSettings {
 }
 
 export const customLinkSchema = z.object({
+  /** stable id, so the display order survives edits (older links get one when next saved) */
+  id: z.string().trim().max(40).optional(),
   label: z.string().trim().min(1, "Every extra button needs a label.").max(40),
   href: href.refine((v) => v !== "", { message: "Every extra button needs an address." }),
   color: color.default(""),

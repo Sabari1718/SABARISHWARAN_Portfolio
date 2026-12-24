@@ -6,8 +6,13 @@ import { useAdmin } from "../AdminProvider";
 import { api } from "../api";
 import { Button, Card, PageHeader, SectionTitle, inputClass } from "../ui";
 import { TechIcon } from "@/components/ui/TechIcon";
+import { HeadingSegments } from "@/components/ui/HeadingSegments";
+import { HeadingEditor } from "../HeadingEditor";
+import { parseHeadingSegments, serializeHeadingSegments } from "@/lib/content/text";
 import {
+  CORE_STAT_SOURCES,
   coreStackColorClass,
+  type CoreStackStatSource,
   type CoreStackConfig,
   type CoreStackHeadingColor,
   type CoreStackTextColor,
@@ -159,11 +164,7 @@ export function CoreStackPage() {
               {config.label || "Core stack"}
             </p>
             <h4 className="font-display mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[clamp(2rem,4.5vw,3.4rem)] leading-[0.9] tracking-[0.01em] uppercase">
-              {config.headingSegments.map((seg, i) => (
-                <span key={i} className={seg.color === "red" ? "text-accent-2" : "text-white"}>
-                  {seg.text}
-                </span>
-              ))}
+              <HeadingSegments segments={config.headingSegments} />
             </h4>
             <p className={cn("mt-3 max-w-xl text-sm leading-relaxed", coreStackColorClass(config.descriptionColor, "text-muted"))}>
               {config.description}
@@ -171,7 +172,9 @@ export function CoreStackPage() {
             <div className="mt-5 grid max-w-md grid-cols-3 gap-2.5">
               {config.stats.filter((s) => s.enabled).map((s) => (
                 <div key={s.id} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
-                  <p className={cn("font-display text-2xl leading-none", s.valueColor === "red" ? "text-accent-2" : "text-white")}>{s.value}</p>
+                  <p className={cn("font-display text-2xl leading-none", s.valueColor === "red" ? "text-accent-2" : "text-white")}>
+                    {s.source && s.source !== "manual" ? "Auto" : s.value}
+                  </p>
                   <p className={cn("mt-1 text-[0.65rem] font-bold tracking-[0.14em] uppercase", coreStackColorClass(s.labelColor, "text-subtle"))}>{s.label}</p>
                 </div>
               ))}
@@ -232,58 +235,23 @@ export function CoreStackPage() {
 
         {/* Heading Segments */}
         <Card className="space-y-4 p-5">
-          <div className="flex items-center justify-between">
-            <SectionTitle>Heading Segments &amp; Colors</SectionTitle>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setConfig((c) => ({ ...c, headingSegments: [...c.headingSegments, { text: "NEW", color: "red" }] }))}
-            >
-              <Plus className="size-3.5" /> Add segment
-            </Button>
-          </div>
-          <div className="space-y-2.5">
-            {config.headingSegments.map((seg, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2 rounded-xl bg-black/35 p-2.5 ring-1 ring-white/[0.06]">
-                <input
-                  type="text"
-                  value={seg.text}
-                  onChange={(e) =>
-                    setConfig((c) => ({
-                      ...c,
-                      headingSegments: c.headingSegments.map((s, idx) => (idx === i ? { ...s, text: e.target.value } : s)),
-                    }))
-                  }
-                  className={cn(inputClass, "min-w-[160px] flex-1")}
-                />
-                <ColorPicker
-                  value={seg.color}
-                  onChange={(color) =>
-                    setConfig((c) => ({
-                      ...c,
-                      headingSegments: c.headingSegments.map((s, idx) => (idx === i ? { ...s, color: color as CoreStackHeadingColor } : s)),
-                    }))
-                  }
-                />
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfig((c) => ({ ...c, headingSegments: moveItem(c.headingSegments, i, -1) }))} disabled={i === 0}>
-                  <ArrowUp className="size-3.5" />
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfig((c) => ({ ...c, headingSegments: moveItem(c.headingSegments, i, 1) }))} disabled={i === config.headingSegments.length - 1}>
-                  <ArrowDown className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={config.headingSegments.length <= 1}
-                  onClick={() => setConfig((c) => ({ ...c, headingSegments: c.headingSegments.filter((_, idx) => idx !== i) }))}
-                >
-                  <Trash2 className="size-3.5 text-red-400" />
-                </Button>
-              </div>
-            ))}
-          </div>
+          <SectionTitle>Heading Segments &amp; Colors</SectionTitle>
+          <p className="-mt-2 text-[0.78rem] text-white/50">Part 1 sits beside the first technology’s logo, part 3 beside the second (as on the site).</p>
+          <HeadingEditor
+            label="Core stack heading"
+            text={serializeHeadingSegments(config.headingSegments).text}
+            accent={serializeHeadingSegments(config.headingSegments).accent}
+            defaultText="FLUTTER & DART"
+            defaultAccent={serializeHeadingSegments([
+              { text: "FLUTTER", color: "white" },
+              { text: "&", color: "red" },
+              { text: "DART", color: "white" },
+            ]).accent}
+            onChange={(text, accent) => {
+              const parts = parseHeadingSegments(text, accent);
+              setConfig((c) => ({ ...c, headingSegments: parts.length ? parts : c.headingSegments }));
+            }}
+          />
         </Card>
 
         {/* Core Technologies */}
@@ -459,12 +427,28 @@ export function CoreStackPage() {
             {config.stats.map((st, i) => (
               <div key={st.id} className="space-y-2 rounded-xl bg-black/35 p-3 ring-1 ring-white/[0.06]">
                 <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={st.source ?? "manual"}
+                    aria-label={`Stat ${i + 1}: value`}
+                    onChange={(e) =>
+                      setConfig((c) => ({ ...c, stats: c.stats.map((s, idx) => (idx === i ? { ...s, source: e.target.value as CoreStackStatSource } : s)) }))
+                    }
+                    className={cn(inputClass, "w-auto")}
+                  >
+                    {CORE_STAT_SOURCES.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
-                    value={st.value}
-                    placeholder="Value"
+                    value={st.source && st.source !== "manual" ? "" : st.value}
+                    disabled={Boolean(st.source && st.source !== "manual")}
+                    placeholder={st.source && st.source !== "manual" ? "Counted" : "Value, e.g. 10+"}
+                    aria-label={`Stat ${i + 1}: your value`}
                     onChange={(e) => setConfig((c) => ({ ...c, stats: c.stats.map((s, idx) => (idx === i ? { ...s, value: e.target.value } : s)) }))}
-                    className={cn(inputClass, "w-24")}
+                    className={cn(inputClass, "w-28 disabled:opacity-50")}
                   />
                   <input
                     type="text"

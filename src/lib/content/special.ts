@@ -3,6 +3,7 @@ import type { DraftRecords, MediaImage } from "./types";
 export const specialDefaults = {
   "id": "main",
   "heading": "Special Episode",
+  "headingAccent": "",
   "subtitle": "When the laptop closes, another passion takes over.",
   "description": "Beyond development, cricket is a big part of my life. From following the latest cricket news and watching live matches to stepping onto the field myself, the game keeps me connected, inspired and competitive. A passionate Virat Kohli fan and a proud supporter of Royal Challengers Bengaluru.",
   "enabled": true
@@ -132,7 +133,7 @@ export function curate<T extends DraftRecords["episodes"][number]>(cards: T[]): 
 }
 
 export const episodeDefaults: DraftRecords["episodes"] = curate(originalCards.map(card => ({
-  ...card, posterId: null, detailId: null, posterX: 50, posterY: 50, detailX: 50, detailY: 50, enabled: true,
+  ...card, accent: "", posterId: null, detailId: null, posterX: 50, posterY: 50, detailX: 50, detailY: 50, enabled: true,
 })));
 
 export function specialContent(section = specialDefaults, episodes = episodeDefaults, image: (id: string | null) => MediaImage | null = () => null) {

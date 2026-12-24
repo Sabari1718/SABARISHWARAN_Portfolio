@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowDown, ArrowUp, Eye, FolderKanban, Plus, Rocket, Save, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowUp, ExternalLink, Eye, FolderKanban, Plus, Rocket, Save, Trash2, Undo2 } from "lucide-react";
 import { getModule, isSafeUrl, type FieldDef } from "@/lib/admin/modules";
 import { assembleProject } from "@/lib/content/assemble";
 import {
@@ -11,7 +11,9 @@ import {
   BUILT_IN_LINKS,
   DEFAULT_APPEARANCE,
   DEFAULT_LINK_SETTINGS,
+  isPlayListingUrl,
   linkSettingsSchema,
+  PLAY_URL_MESSAGE,
   readSegments,
   segmentsText,
   type CustomLink,
@@ -176,11 +178,13 @@ function ProjectEditor({ id, row, serverMedia, onReload }: { id: string | null; 
   const linkSettings = useMemo(() => {
     const raw = rawObject(values.linkSettings);
     const out = { ...DEFAULT_LINK_SETTINGS } as ProjectLinkSettings;
-    for (const k of Object.keys(out) as (keyof ProjectLinkSettings)[]) out[k] = { ...out[k], ...rawObject(raw[k]) } as never;
+    for (const k of Object.keys(out) as LinkKind[]) if (k !== ("order" as string)) out[k] = { ...out[k], ...rawObject(raw[k]) } as never;
+    out.order = Array.isArray(raw.order) ? raw.order.filter((x): x is string => typeof x === "string") : [];
     return out;
   }, [values.linkSettings]);
-  const setLink = (kind: keyof ProjectLinkSettings, patch: Partial<ProjectLinkSettings["video"]>) =>
+  const setLink = (kind: LinkKind, patch: Partial<ProjectLinkSettings["video"]> & { published?: boolean }) =>
     set("linkSettings", { ...linkSettings, [kind]: { ...linkSettings[kind], ...patch } });
+  const setOrder = (order: string[]) => set("linkSettings", { ...linkSettings, order });
   const customLinks = (Array.isArray(values.customLinks) ? values.customLinks : []) as CustomLink[];
   const setCustomLinks = (next: CustomLink[]) => set("customLinks", next);
 
@@ -196,6 +200,10 @@ function ProjectEditor({ id, row, serverMedia, onReload }: { id: string | null; 
       if (!c.label.trim() || !c.href.trim()) found.customLinks = `Extra button ${i + 1} needs a label and an address.`;
       else if (!isSafeUrl(c.href.trim())) found.customLinks = `Extra button ${i + 1}: enter a full https:// address.`;
     });
+    // Google Play: marked as published needs the app's listing (an address alone is checked by validateClient)
+    const playUrl = String(values.playStoreUrl ?? "").trim();
+    if (linkSettings.playstore.published && !playUrl) found.playStoreUrl = "Add the app’s Google Play listing, or switch off “Published on Google Play”.";
+    else if (playUrl && !isPlayListingUrl(playUrl)) found.playStoreUrl = PLAY_URL_MESSAGE;
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
@@ -465,7 +473,16 @@ function ProjectEditor({ id, row, serverMedia, onReload }: { id: string | null; 
             ) : null}
 
             {tab === "links" ? (
-              <LinksTab values={values} set={set} errors={errors} linkSettings={linkSettings} setLink={setLink} customLinks={customLinks} setCustomLinks={setCustomLinks} />
+              <LinksTab
+                values={values}
+                set={set}
+                errors={errors}
+                linkSettings={linkSettings}
+                setLink={setLink}
+                setOrder={setOrder}
+                customLinks={customLinks}
+                setCustomLinks={setCustomLinks}
+              />
             ) : null}
 
             {tab === "publishing" ? (
@@ -670,12 +687,30 @@ function AppearanceTab({
 
 /* ---------------------------------------------------------------- links */
 
+type LinkKind = Exclude<keyof ProjectLinkSettings, "order">;
+const OTHER_LINKS = BUILT_IN_LINKS.filter((l) => l.kind !== "playstore");
+const customKey = (c: CustomLink, i: number) => `custom:${c.id ?? i}`;
+
+/** Every button of the project page, in the order the owner chose (then the usual order). */
+function orderedEntries(order: string[], customLinks: CustomLink[]) {
+  const entries = [
+    ...BUILT_IN_LINKS.map((l) => ({ key: l.kind as string, name: l.name })),
+    ...customLinks.map((c, i) => ({ key: customKey(c, i), name: c.label.trim() || `Extra button ${i + 1}` })),
+  ];
+  const rank = (key: string, natural: number) => (order.includes(key) ? order.indexOf(key) : 1000 + natural);
+  return entries
+    .map((e, natural) => ({ e, r: rank(e.key, natural) }))
+    .sort((a, b) => a.r - b.r)
+    .map(({ e }) => e);
+}
+
 function LinksTab({
   values,
   set,
   errors,
   linkSettings,
   setLink,
+  setOrder,
   customLinks,
   setCustomLinks,
 }: {
@@ -683,10 +718,30 @@ function LinksTab({
   set: (name: string, v: unknown) => void;
   errors: Record<string, string>;
   linkSettings: ProjectLinkSettings;
-  setLink: (kind: keyof ProjectLinkSettings, patch: Partial<ProjectLinkSettings["video"]>) => void;
+  setLink: (kind: LinkKind, patch: Partial<ProjectLinkSettings["video"]> & { published?: boolean }) => void;
+  setOrder: (order: string[]) => void;
   customLinks: CustomLink[];
   setCustomLinks: (next: CustomLink[]) => void;
 }) {
+  const playUrl = String(values.playStoreUrl ?? "");
+  const play = linkSettings.playstore;
+  const published = play.published ?? Boolean(playUrl.trim());
+  const playValid = isPlayListingUrl(playUrl);
+  const playError = errors.playStoreUrl || (playUrl.trim() && !playValid ? PLAY_URL_MESSAGE : "");
+  const entries = orderedEntries(linkSettings.order, customLinks);
+  const hrefOf = (key: string) => {
+    const l = BUILT_IN_LINKS.find((b) => b.kind === key);
+    if (l) return l.column ? String(values[l.column] ?? "").trim() : linkSettings[l.kind as "video" | "docs"].href.trim();
+    const c = customLinks.find((x, i) => customKey(x, i) === key);
+    return c?.href.trim() ?? "";
+  };
+  const moveEntry = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= entries.length) return;
+    const keys = entries.map((e) => e.key);
+    [keys[i], keys[j]] = [keys[j], keys[i]];
+    setOrder(keys);
+  };
   const moveLink = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= customLinks.length) return;
@@ -694,13 +749,84 @@ function LinksTab({
     [next[i], next[j]] = [next[j], next[i]];
     setCustomLinks(next);
   };
+
   return (
     <div className="space-y-5">
+      {/* ---------- Google Play ---------- */}
+      <Card className="space-y-4 p-5 sm:p-6" data-field="playStoreUrl">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[0.95rem] font-bold text-white">Google Play</h3>
+            <p className="text-[0.78rem] text-white/50">
+              With a valid listing, the project page shows the official Google Play badge beside its buttons and the “On Google Play” status badge links to the listing.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-3">
+            <Switch checked={published} onChange={(v) => setLink("playstore", { published: v })} label="Published on Google Play" />
+            <span className="text-sm font-semibold text-white/85">Published on Google Play</span>
+          </span>
+        </div>
+
+        {published ? (
+          <>
+            <Field label="Google Play listing" htmlFor="link-playstore" error={playError || undefined} help="The app’s own page: https://play.google.com/store/apps/details?id=…">
+              <input
+                id="link-playstore"
+                value={playUrl}
+                inputMode="url"
+                placeholder="https://play.google.com/store/apps/details?id=com.example.app"
+                onChange={(e) => set("playStoreUrl", e.target.value)}
+                aria-invalid={Boolean(playError) || undefined}
+                className={inputClass}
+                maxLength={500}
+              />
+            </Field>
+            <div className="grid gap-4 md:grid-cols-2">
+              <span className="inline-flex items-center gap-3">
+                <Switch checked={play.visible} onChange={(v) => setLink("playstore", { visible: v })} label="Show the Google Play button" />
+                <span className="text-sm font-semibold text-white/85">Show the Google Play button</span>
+              </span>
+              <Field label="Button label" htmlFor="label-playstore" help="Read out by screen readers (the badge artwork itself is Google’s) and used in the project’s link list.">
+                <input id="label-playstore" value={play.label} placeholder="Get it on Google Play" onChange={(e) => setLink("playstore", { label: e.target.value.slice(0, 40) })} className={inputClass} maxLength={40} />
+              </Field>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-black/25 p-4 ring-1 ring-white/[0.07] ring-inset">
+              {playValid ? (
+                // eslint-disable-next-line @next/next/no-img-element -- the same static badge file the site shows
+                <img src="/images/badges/google-play.png" alt="" width={141} height={42} className={cn("h-[42px] w-auto", !play.visible && "opacity-40")} />
+              ) : (
+                <span className="text-[0.8rem] text-white/45">The badge appears here once the listing address is valid.</span>
+              )}
+              <span className="flex-1" />
+              <a
+                href={playValid ? playUrl.trim() : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-disabled={!playValid}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[0.8rem] font-semibold ring-1 ring-inset",
+                  playValid ? "bg-white/[0.06] text-white ring-white/15 hover:bg-white/10" : "pointer-events-none text-white/30 ring-white/10",
+                )}
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" /> Open listing
+              </a>
+              <Button type="button" size="sm" variant="ghost" disabled={!playUrl} onClick={() => set("playStoreUrl", "")}>
+                <Trash2 className="size-3.5 text-red-400" aria-hidden="true" /> Remove link
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-[0.8rem] text-white/45">Switch on when the app is live on Google Play to add its listing. {playUrl ? "The saved address is kept but not shown." : ""}</p>
+        )}
+      </Card>
+
+      {/* ---------- other built-in links ---------- */}
       <Card className="space-y-4 p-5 sm:p-6">
         <p className="text-[0.8rem] text-white/55">A button is shown only when its address is filled in and it is switched on. The first visible button is the main (red) one.</p>
-        {BUILT_IN_LINKS.map((l) => {
-          const style = linkSettings[l.kind];
-          const href = l.column ? String(values[l.column] ?? "") : linkSettings.video.href;
+        {OTHER_LINKS.map((l) => {
+          const kind = l.kind as LinkKind;
+          const style = linkSettings[kind];
+          const href = l.column ? String(values[l.column] ?? "") : linkSettings[l.kind as "video" | "docs"].href;
           const err = l.column ? errors[l.column] : errors.linkSettings;
           return (
             <div key={l.kind} className="rounded-xl bg-black/25 p-4 ring-1 ring-white/[0.07] ring-inset" data-field={l.column ?? "linkSettings"}>
@@ -708,7 +834,7 @@ function LinksTab({
                 <p className="flex items-center gap-2 text-[0.88rem] font-bold text-white">
                   {l.name} {!href.trim() ? <Badge>Hidden — no address</Badge> : !style.visible ? <Badge tone="warning">Switched off</Badge> : <Badge tone="success">Shown</Badge>}
                 </p>
-                <Switch checked={style.visible} onChange={(v) => setLink(l.kind, { visible: v })} label={`Show ${l.name} button`} />
+                <Switch checked={style.visible} onChange={(v) => setLink(kind, { visible: v })} label={`Show ${l.name} button`} />
               </div>
               <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <Field label="Address" htmlFor={`link-${l.kind}`} error={err}>
@@ -717,16 +843,16 @@ function LinksTab({
                     value={href}
                     inputMode="url"
                     placeholder="https://…"
-                    onChange={(e) => (l.column ? set(l.column, e.target.value) : setLink("video", { href: e.target.value }))}
+                    onChange={(e) => (l.column ? set(l.column, e.target.value) : setLink(kind, { href: e.target.value }))}
                     className={inputClass}
                     maxLength={500}
                   />
                 </Field>
                 <Field label="Button label" htmlFor={`label-${l.kind}`}>
-                  <input id={`label-${l.kind}`} value={style.label} placeholder={l.label} onChange={(e) => setLink(l.kind, { label: e.target.value.slice(0, 40) })} className={inputClass} maxLength={40} />
+                  <input id={`label-${l.kind}`} value={style.label} placeholder={l.label} onChange={(e) => setLink(kind, { label: e.target.value.slice(0, 40) })} className={inputClass} maxLength={40} />
                 </Field>
                 <Field label="Button colour" htmlFor={`color-${l.kind}`}>
-                  <ColorInput id={`color-${l.kind}`} value={style.color} onChange={(v) => setLink(l.kind, { color: v })} invalid={false} />
+                  <ColorInput id={`color-${l.kind}`} value={style.color} onChange={(v) => setLink(kind, { color: v })} invalid={false} />
                 </Field>
               </div>
             </div>
@@ -734,13 +860,20 @@ function LinksTab({
         })}
       </Card>
 
+      {/* ---------- extra buttons ---------- */}
       <Card className="p-5 sm:p-6" data-field="customLinks">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-[0.95rem] font-bold text-white">Extra buttons</h3>
-            <p className="text-[0.78rem] text-white/50">Any other link, e.g. a case study or documentation.</p>
+            <p className="text-[0.78rem] text-white/50">Any other link, e.g. a case study.</p>
           </div>
-          <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} disabled={customLinks.length >= 8} onClick={() => setCustomLinks([...customLinks, { label: "", href: "", color: "", visible: true }])}>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Plus className="size-3.5" />}
+            disabled={customLinks.length >= 8}
+            onClick={() => setCustomLinks([...customLinks, { id: `c-${Date.now().toString(36)}`, label: "", href: "", color: "", visible: true }])}
+          >
             Add button
           </Button>
         </div>
@@ -752,7 +885,7 @@ function LinksTab({
         {customLinks.length ? (
           <ol className="space-y-3">
             {customLinks.map((c, i) => (
-              <li key={i} className="grid gap-3 rounded-xl bg-black/25 p-3 ring-1 ring-white/[0.07] ring-inset md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_auto]">
+              <li key={c.id ?? i} className="grid gap-3 rounded-xl bg-black/25 p-3 ring-1 ring-white/[0.07] ring-inset md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_auto]">
                 <input value={c.label} onChange={(e) => setCustomLinks(customLinks.map((x, j) => (j === i ? { ...x, label: e.target.value.slice(0, 40) } : x)))} placeholder="Label" aria-label={`Extra button ${i + 1} label`} className={inputClass} />
                 <input value={c.href} onChange={(e) => setCustomLinks(customLinks.map((x, j) => (j === i ? { ...x, href: e.target.value } : x)))} placeholder="https://…" inputMode="url" aria-label={`Extra button ${i + 1} address`} className={inputClass} />
                 <ColorInput id={`custom-color-${i}`} value={c.color} onChange={(v) => setCustomLinks(customLinks.map((x, j) => (j === i ? { ...x, color: v } : x)))} invalid={false} />
@@ -775,7 +908,30 @@ function LinksTab({
           <p className="text-[0.8rem] text-white/40">No extra buttons.</p>
         )}
       </Card>
+
+      {/* ---------- order ---------- */}
+      <Card className="p-5 sm:p-6">
+        <h3 className="text-[0.95rem] font-bold text-white">Button order</h3>
+        <p className="mb-4 text-[0.78rem] text-white/50">The order of the buttons on the project page. Only buttons with an address that are switched on appear.</p>
+        <ol className="space-y-1.5">
+          {entries.map((e, i) => {
+            const has = Boolean(e.key === "playstore" ? published && playValid : hrefOf(e.key));
+            return (
+              <li key={e.key} className={cn("flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2 ring-1 ring-white/[0.06] ring-inset", !has && "opacity-50")}>
+                <span className="w-6 text-[0.75rem] font-bold text-white/40 tabular-nums">{i + 1}</span>
+                <span className="flex-1 text-[0.85rem] font-semibold text-white">{e.name}</span>
+                {!has ? <Badge>No address</Badge> : null}
+                <button type="button" onClick={() => moveEntry(i, -1)} disabled={i === 0} aria-label={`Move ${e.name} up`} className="rounded p-1.5 text-white/45 hover:text-white disabled:opacity-25">
+                  <ArrowUp className="size-3.5" />
+                </button>
+                <button type="button" onClick={() => moveEntry(i, 1)} disabled={i === entries.length - 1} aria-label={`Move ${e.name} down`} className="rounded p-1.5 text-white/45 hover:text-white disabled:opacity-25">
+                  <ArrowDown className="size-3.5" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
     </div>
   );
 }
-

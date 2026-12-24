@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CircleCheck, Code2, Lightbulb, MessageSquareText, Mountain, Target, Trophy, UserRound } from "lucide-react";
-import { ProjectHero } from "@/components/project/ProjectHero";
+import { ProjectHero, ProjectStatus } from "@/components/project/ProjectHero";
 import { ProjectTabs, type TabItem } from "@/components/project/ProjectTabs";
 import { Gallery } from "@/components/project/Gallery";
 import { ProjectRow } from "@/components/home/ProjectRow";
-import { StatusBadge } from "@/components/home/ProjectCard";
 import { ProjectArt } from "@/components/ui/ProjectArt";
 import { Reveal } from "@/components/ui/Reveal";
 import { ButtonLink, buttonClasses } from "@/components/ui/ButtonLink";
 import { BackToProjects } from "@/components/transitions/ProjectTransition";
 import { getPublishedSiteContent, getSiteContent } from "@/lib/content/server";
-import { projectEnquiryHref } from "@/lib/content/text";
+import { fillTokens, projectEnquiryHref } from "@/lib/content/text";
 import { colorStyle, SegmentedText } from "@/components/ui/SegmentedText";
 
 type Params = { slug: string };
@@ -66,7 +65,7 @@ function SectionTitle({ id, eyebrow, title }: { id?: string; eyebrow: string; ti
 
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const { projects, profile } = await getSiteContent();
+  const { projects, profile, text } = await getSiteContent();
   const project = projects.find((p) => p.slug === slug);
   if (!project) notFound();
   const enquiry = profile.email ? projectEnquiryHref(profile.email, project.title) : null;
@@ -77,21 +76,21 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   const others = projects.filter((p) => p.slug !== project.slug);
 
   const tabs: TabItem[] = [
-    { id: "overview", label: "Overview" },
-    ...(project.contribution || project.challenges?.length || project.outcomes?.length ? [{ id: "journey", label: "Build Story" }] : []),
-    ...(project.video ? [{ id: "video", label: "Demo" }] : []),
-    ...(project.features?.length ? [{ id: "features", label: "Features" }] : []),
-    ...(project.stack.length ? [{ id: "tech", label: "Tech & Build" }] : []),
-    ...(project.gallery.length ? [{ id: "gallery", label: "Gallery" }] : []),
-    ...(phoneScreens.length || desktopScreens.length ? [{ id: "screens", label: "Screens" }] : []),
-    ...(others.length ? [{ id: "more", label: "More Titles" }] : []),
+    { id: "overview", label: text["project.tab.overview"] },
+    ...(project.contribution || project.challenges?.length || project.outcomes?.length ? [{ id: "journey", label: text["project.tab.journey"] }] : []),
+    ...(project.video ? [{ id: "video", label: text["project.tab.video"] }] : []),
+    ...(project.features?.length ? [{ id: "features", label: text["project.tab.features"] }] : []),
+    ...(project.stack.length ? [{ id: "tech", label: text["project.tab.tech"] }] : []),
+    ...(project.gallery.length ? [{ id: "gallery", label: text["project.tab.gallery"] }] : []),
+    ...(phoneScreens.length || desktopScreens.length ? [{ id: "screens", label: text["project.tab.screens"] }] : []),
+    ...(others.length ? [{ id: "more", label: text["project.tab.more"] }] : []),
   ];
 
   const facts = [
-    { label: "Category", value: project.category },
-    { label: "Platform", value: project.platform },
-    { label: "Status", value: <StatusBadge status={project.status} /> },
-    ...(project.stack.length ? [{ label: "Core stack", value: project.stack.slice(0, 3).join(" · ") }] : []),
+    { label: text["project.facts.category"], value: project.category },
+    { label: text["project.facts.platform"], value: project.platform },
+    { label: text["project.facts.status"], value: <ProjectStatus project={project} /> },
+    ...(project.stack.length ? [{ label: text["project.facts.stack"], value: project.stack.slice(0, 3).join(" · ") }] : []),
   ];
 
   return (
@@ -105,7 +104,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         <section id="overview" aria-labelledby="overview-title" className="scroll-mt-32 py-16 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
             <div>
-              <SectionTitle id="overview-title" eyebrow="The story" title="Overview" />
+              <SectionTitle id="overview-title" eyebrow={text["project.overview.eyebrow"]} title={text["project.overview.title"]} />
               <Reveal delay={0.05}>
                 <p className="mt-5 max-w-[60rem] text-[1.0625rem] leading-relaxed text-pretty text-white/85 sm:text-lg">{project.overview}</p>
               </Reveal>
@@ -118,7 +117,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                         <span className="flex size-10 items-center justify-center rounded-lg bg-accent/15 text-accent-2 ring-1 ring-accent/25 ring-inset">
                           <Target className="size-5" aria-hidden="true" />
                         </span>
-                        <h3 className="font-display mt-4 text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">The problem</h3>
+                        <h3 className="font-display mt-4 text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">{text["project.problem"]}</h3>
                         <p className="mt-2 leading-relaxed text-muted">{project.problem}</p>
                       </div>
                     </Reveal>
@@ -129,7 +128,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                         <span className="flex size-10 items-center justify-center rounded-lg bg-white/[0.08] text-white ring-1 ring-white/15 ring-inset">
                           <Lightbulb className="size-5" aria-hidden="true" />
                         </span>
-                        <h3 className="font-display mt-4 text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">The solution</h3>
+                        <h3 className="font-display mt-4 text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">{text["project.solution"]}</h3>
                         <p className="mt-2 leading-relaxed text-muted">{project.solution}</p>
                       </div>
                     </Reveal>
@@ -138,10 +137,10 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
               ) : enquiry ? (
                 <Reveal delay={0.1}>
                   <div className="mt-8 flex flex-col gap-4 rounded-2xl bg-card/60 p-6 ring-1 ring-white/[0.07] ring-inset sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-muted">Want the full story behind {project.title}? I’ll walk you through it.</p>
+                    <p className="text-muted">{fillTokens(text["project.caseStudyText"], { title: project.title })}</p>
                     <ButtonLink href={enquiry} variant="secondary" className="shrink-0">
                       <MessageSquareText className="size-[18px]" aria-hidden="true" />
-                      Request the case study
+                      {text["project.caseStudy"]}
                     </ButtonLink>
                   </div>
                 </Reveal>
@@ -186,7 +185,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         {/* ---------- Build story: contribution, challenges, outcomes ---------- */}
         {project.contribution || project.challenges?.length || project.outcomes?.length ? (
           <section id="journey" aria-labelledby="journey-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
-            <SectionTitle id="journey-title" eyebrow="Behind the build" title="Build story" />
+            <SectionTitle id="journey-title" eyebrow={text["project.journey.eyebrow"]} title={text["project.journey.title"]} />
             {project.contribution ? (
               <Reveal delay={0.05}>
                 <div className="mt-8 flex gap-4 rounded-2xl bg-card/60 p-6 ring-1 ring-white/[0.07] ring-inset">
@@ -194,7 +193,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
                     <UserRound className="size-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="font-display text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">My contribution</h3>
+                    <h3 className="font-display text-[1.6rem] leading-none tracking-[0.02em] text-white uppercase">{text["project.contribution"]}</h3>
                     <p className="mt-2 leading-relaxed whitespace-pre-line text-muted">{project.contribution}</p>
                   </div>
                 </div>
@@ -203,8 +202,8 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             {project.challenges?.length || project.outcomes?.length ? (
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {[
-                  { key: "challenges", title: "Challenges", items: project.challenges ?? [], Icon: Mountain },
-                  { key: "outcomes", title: "Outcomes", items: project.outcomes ?? [], Icon: Trophy },
+                  { key: "challenges", title: text["project.challenges"], items: project.challenges ?? [], Icon: Mountain },
+                  { key: "outcomes", title: text["project.outcomes"], items: project.outcomes ?? [], Icon: Trophy },
                 ]
                   .filter((b) => b.items.length)
                   .map((b, i) => (
@@ -233,7 +232,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         {/* ---------- Demo video (uploaded in admin → Projects → Images & Media) ---------- */}
         {project.video ? (
           <section id="video" aria-labelledby="video-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
-            <SectionTitle id="video-title" eyebrow="See it in action" title="Demo" />
+            <SectionTitle id="video-title" eyebrow={text["project.video.eyebrow"]} title={text["project.video.title"]} />
             <Reveal delay={0.05} className="mt-8">
               <video
                 controls
@@ -251,7 +250,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         {/* ---------- Features ---------- */}
         {project.features?.length ? (
           <section id="features" aria-labelledby="features-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
-            <SectionTitle id="features-title" eyebrow="What it does" title="Main features" />
+            <SectionTitle id="features-title" eyebrow={text["project.features.eyebrow"]} title={text["project.features.title"]} />
             <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {project.features.map((f, i) => (
                 <li key={f}>
@@ -272,7 +271,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           <section id="tech" aria-labelledby="tech-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
             <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
               <div>
-                <SectionTitle id="tech-title" eyebrow="Built with" title="Technology stack" />
+                <SectionTitle id="tech-title" eyebrow={text["project.tech.eyebrow"]} title={text["project.tech.title"]} />
                 <Reveal delay={0.05}>
                   <ul className="mt-8 flex flex-wrap gap-2.5">
                     {project.stack.map((t) => (
@@ -288,7 +287,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
               </div>
               {project.development?.length ? (
                 <div>
-                  <SectionTitle eyebrow="Under the hood" title="Development details" />
+                  <SectionTitle eyebrow={text["project.development.eyebrow"]} title={text["project.development.title"]} />
                   <ol className="mt-8 space-y-3">
                     {project.development.map((d, i) => (
                       <li key={d}>
@@ -312,7 +311,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         {/* ---------- Gallery ---------- */}
         {project.gallery.length ? (
           <section id="gallery" aria-labelledby="gallery-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
-            <SectionTitle id="gallery-title" eyebrow="Visuals" title="Gallery" />
+            <SectionTitle id="gallery-title" eyebrow={text["project.gallery.eyebrow"]} title={text["project.gallery.title"]} />
             <Reveal delay={0.05} className="mt-8">
               <Gallery images={project.gallery} title={project.title} />
             </Reveal>
@@ -322,16 +321,16 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         {/* ---------- Screens (phone and desktop screenshots, admin → Projects → media) ---------- */}
         {phoneScreens.length || desktopScreens.length ? (
           <section id="screens" aria-labelledby="screens-title" className="scroll-mt-32 border-t border-white/[0.06] py-16 sm:py-20">
-            <SectionTitle id="screens-title" eyebrow="Screens" title="Screenshots" />
+            <SectionTitle id="screens-title" eyebrow={text["project.screens.eyebrow"]} title={text["project.screens.title"]} />
             {phoneScreens.length ? (
               <Reveal delay={0.05} className="mt-8">
-                {desktopScreens.length ? <h3 className="mb-4 text-sm font-bold tracking-[0.16em] text-muted uppercase">Mobile</h3> : null}
+                {desktopScreens.length ? <h3 className="mb-4 text-sm font-bold tracking-[0.16em] text-muted uppercase">{text["project.screens.mobile"]}</h3> : null}
                 <Gallery images={phoneScreens} title={`${project.title} mobile`} layout="phone" />
               </Reveal>
             ) : null}
             {desktopScreens.length ? (
               <Reveal delay={0.05} className="mt-10">
-                {phoneScreens.length ? <h3 className="mb-4 text-sm font-bold tracking-[0.16em] text-muted uppercase">Desktop</h3> : null}
+                {phoneScreens.length ? <h3 className="mb-4 text-sm font-bold tracking-[0.16em] text-muted uppercase">{text["project.screens.desktop"]}</h3> : null}
                 <Gallery images={desktopScreens} title={`${project.title} desktop`} layout="desktop" />
               </Reveal>
             ) : null}
@@ -343,21 +342,22 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
             <Reveal>
               <h2 className={titleClass}>
-                Interested in <span className="text-accent-2">{project.title}</span>?
+                {text["project.cta.before"]} <span className="text-accent-2">{project.title}</span>
+                {text["project.cta.after"]}
               </h2>
               <p className="mt-3 max-w-md leading-relaxed text-muted">
-                I’m happy to talk through the architecture, the decisions behind it, or how I’d build something similar for you.
+                {text["project.cta.body"]}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 {enquiry ? (
                   <ButtonLink href={enquiry}>
                     <MessageSquareText className="size-[18px]" aria-hidden="true" />
-                    Discuss this project
+                    {text["project.cta.button"]}
                   </ButtonLink>
                 ) : null}
                 <BackToProjects slug={project.slug} className={buttonClasses("secondary")}>
                   <ArrowLeft className="size-[18px]" aria-hidden="true" />
-                  Back to Projects
+                  {text["project.back"]}
                 </BackToProjects>
               </div>
             </Reveal>
@@ -395,7 +395,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
       {/* ---------- More titles ---------- */}
       {others.length ? (
         <section id="more" aria-label="More titles" className="scroll-mt-32 border-t border-white/[0.06] pt-14 pb-20">
-          <ProjectRow id="more-titles" title="More projects" description="Keep browsing the collection." projects={others} />
+          <ProjectRow id="more-titles" title={text["project.more.title"]} description={text["project.more.description"]} projects={others} />
         </section>
       ) : null}
     </article>

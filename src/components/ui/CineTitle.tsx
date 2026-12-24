@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Fragment, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import type { HeadingSegment } from "@/lib/content/text";
+import { headingSegmentClass, headingSegmentStyle, type HeadingSegment } from "@/lib/content/text";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -33,16 +33,17 @@ const charVariants = {
  */
 export function CineTitle({ text, as = "h2", id, className, accent = [], segments, delay = 0, split = "words" }: CineTitleProps) {
   const Tag = as;
-  const wordItems: { word: string; isRed: boolean }[] =
+  // every word carries its part's colour: brand red (class), white (inherited) or the admin's exact colour and weight
+  const wordItems: { word: string; tone?: string; style?: { color?: string; fontWeight?: number } }[] =
     segments && segments.length > 0
       ? segments.flatMap((seg) =>
           seg.text
             .trim()
             .split(/\s+/)
             .filter(Boolean)
-            .map((word) => ({ word, isRed: seg.color === "red" })),
+            .map((word) => ({ word, tone: headingSegmentClass(seg, undefined), style: headingSegmentStyle(seg) })),
         )
-      : text.split(" ").map((word) => ({ word, isRed: accent.includes(word) }));
+      : text.split(" ").map((word) => ({ word, tone: accent.includes(word) ? "text-accent-2" : undefined }));
 
   if (split === "chars") {
     return (
@@ -56,9 +57,9 @@ export function CineTitle({ text, as = "h2", id, className, accent = [], segment
           viewport={{ once: true, margin: "0px 0px -8% 0px" }}
           variants={{ show: { transition: { staggerChildren: 0.035, delayChildren: delay } } }}
         >
-          {wordItems.map(({ word: w, isRed }, i) => (
+          {wordItems.map(({ word: w, tone, style }, i) => (
             <Fragment key={i}>
-              <span className={cn("inline-block overflow-hidden pt-[0.08em] pb-[0.04em] align-bottom whitespace-nowrap", isRed && "text-accent-2")}>
+              <span className={cn("inline-block overflow-hidden pt-[0.08em] pb-[0.04em] align-bottom whitespace-nowrap", tone)} style={style}>
                 {[...w].map((ch, ci) => (
                   <motion.span key={ci} className="inline-block" variants={charVariants}>
                     {ch}
@@ -83,10 +84,11 @@ export function CineTitle({ text, as = "h2", id, className, accent = [], segment
         viewport={{ once: true, margin: "0px 0px -8% 0px" }}
         variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: delay } } }}
       >
-        {wordItems.map(({ word: w, isRed }, i) => (
+        {wordItems.map(({ word: w, tone, style }, i) => (
           <span key={i} className="inline-block overflow-hidden pt-[0.08em] pb-[0.04em] align-bottom">
             <motion.span
-              className={cn("inline-block", isRed && "text-accent-2")}
+              className={cn("inline-block", tone)}
+              style={style}
               variants={{ hidden: { y: "108%" }, show: { y: "0%", transition: { duration: 0.95, ease } } }}
             >
               {w}

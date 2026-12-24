@@ -1,10 +1,13 @@
+import type { HeadingSegment } from "./text";
+
 export type CoreStackTextColor = "white" | "red" | "muted";
 export type CoreStackHeadingColor = "white" | "red";
 
-export interface CoreStackSegment {
-  text: string;
-  color: CoreStackHeadingColor;
-}
+/** A heading part: white or brand red, optionally an exact HEX colour and weight (as every segmented heading). */
+export type CoreStackSegment = HeadingSegment;
+
+/** "manual" (or absent, as on every stat saved before) = the value as typed, never recalculated. */
+export type CoreStackStatSource = "manual" | "roles" | "projects" | "play";
 
 export interface CoreStackStat {
   id: string;
@@ -13,7 +16,16 @@ export interface CoreStackStat {
   valueColor: CoreStackHeadingColor;
   labelColor: CoreStackTextColor;
   enabled: boolean;
+  /** automatic: counted from the roles and projects that use the first core technology */
+  source?: CoreStackStatSource;
 }
+
+export const CORE_STAT_SOURCES: { value: CoreStackStatSource; label: string }[] = [
+  { value: "manual", label: "My own value" },
+  { value: "roles", label: "Automatic — roles using the core stack" },
+  { value: "projects", label: "Automatic — projects using the core stack" },
+  { value: "play", label: "Automatic — of those, live on Google Play" },
+];
 
 export interface CoreStackTech {
   id: string;

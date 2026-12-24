@@ -10,7 +10,10 @@ import { SkillEcosystem } from "@/components/home/story/SkillEcosystem";
 import { StoryHeading } from "@/components/home/story/StoryHeading";
 import { StrengthShowcase } from "@/components/home/story/StrengthShowcase";
 import { StoryCertifications } from "@/components/home/story/StoryCertifications";
+import { HeadingSegments } from "@/components/ui/HeadingSegments";
+import { colorStyle } from "@/components/ui/SegmentedText";
 import { getSiteContent } from "@/lib/content/server";
+import { summaryCards, type AutoStats } from "@/lib/content/summary";
 import { parseHeadingSegments, serializeHeadingSegments } from "@/lib/content/text";
 import { accentWords } from "@/lib/content/text";
 import type { SectionCopy, SiteContent } from "@/lib/content/types";
@@ -74,15 +77,15 @@ function experienceStat(experience: string) {
   return { value: m[1], label: `${unit.charAt(0).toUpperCase()}${unit.slice(1)} of hands-on experience` };
 }
 
-function statsOf({ profile, experience, projects }: SiteContent) {
+/** The values the automatic summary cards count (admin → Professional Summary chooses which cards show). */
+function autoStats({ profile, experience, projects }: SiteContent): AutoStats {
   const allFlutter = experience.length > 0 && experience.every((r) => /flutter/i.test(r.title));
-  const years = experienceStat(profile.experience);
-  return [
-    ...(years ? [years] : []),
-    { value: String(experience.length), label: allFlutter ? "Flutter roles" : "Roles" },
-    { value: String(projects.length), label: "Projects in the portfolio" },
-    { value: String(projects.filter((p) => p.status === "Live on Google Play").length), label: "Apps live on Google Play" },
-  ];
+  return {
+    experience: experienceStat(profile.experience),
+    roles: { value: String(experience.length), label: allFlutter ? "Flutter roles" : "Roles" },
+    projects: { value: String(projects.length), label: "Projects in the portfolio" },
+    play: { value: String(projects.filter((p) => p.status === "Live on Google Play").length), label: "Apps live on Google Play" },
+  };
 }
 
 const emptyCopy: SectionCopy = { eyebrow: "", title: "", accent: "", subtitle: "", description: "" };
@@ -111,7 +114,7 @@ function ResumeButtons({ content }: { content: SiteContent }) {
       </ButtonLink>
       <ButtonLink href={resume.url} external variant="secondary">
         <FileText className="size-[18px]" aria-hidden="true" />
-        View PDF
+        {content.text["resume.viewPdf"]}
       </ButtonLink>
     </div>
   );
@@ -197,7 +200,7 @@ export async function EducationSection() {
             id="education-certifications"
             description={certs.description || undefined}
           />
-          <StoryCertifications items={certifications} />
+          <StoryCertifications items={certifications} verifyLabel={content.text["certification.verify"]} />
         </Chapter>
       ) : null}
     </Stage>
@@ -241,8 +244,15 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
   const copy = copyOf(content);
   const c = copy("story-strengths");
   const cta = copy("story-cta");
-  const stats = statsOf(content);
+  const summary = content.settings.summary;
+  const show = summary.show;
+  const stats = summaryCards(summary, autoStats(content));
   const hasResume = resume.visible && Boolean(resume.url);
+  const banner = summary.banner;
+  const emailHref = banner.emailHref || contact.hireHref;
+  const showDownload = banner.showDownload && hasResume;
+  const showEmail = banner.showEmail && Boolean(emailHref);
+  const bannerShown = banner.visible && Boolean(cta.title || cta.description || showDownload || showEmail);
 
   return (
     <Stage id="strengths" label="strengths-heading" testId="strengths" nested={inSkills}>
@@ -270,31 +280,34 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
         <div className="grid gap-4 lg:grid-cols-12">
           <Panel
             n="01"
-            title={parseHeadingSegments(
-              content.sections.summary?.title || "PROFESSIONAL SUMMARY",
-              content.sections.summary?.accent || serializeHeadingSegments([{ text: "PROFESSIONAL", color: "white" }, { text: "SUMMARY", color: "red" }]).accent,
-            ).map((seg, i) => (
-              <span key={i} className={seg.color === "red" ? "text-accent-2" : "text-white"}>
-                {i > 0 ? " " : null}
-                {seg.text}
-              </span>
-            ))}
-            className="lg:col-span-7"
+            title={
+              <HeadingSegments
+                segments={parseHeadingSegments(
+                  content.sections.summary?.title || "PROFESSIONAL SUMMARY",
+                  content.sections.summary?.accent || serializeHeadingSegments([{ text: "PROFESSIONAL", color: "white" }, { text: "SUMMARY", color: "red" }]).accent,
+                )}
+              />
+            }
+            className={stats.length ? "lg:col-span-7" : "lg:col-span-12"}
           >
-            <p className="mt-2 text-[0.95rem] font-semibold text-white/90">
-              {profile.name} · {profile.title}
-            </p>
-            <p className="mt-4 leading-relaxed text-pretty text-muted" data-testid="resume-summary">
-              {profile.summary}
-            </p>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 text-sm font-semibold text-white/85">
-              {profile.location ? (
+            {show.identity ? (
+              <p className="mt-2 text-[0.95rem] font-semibold text-white/90">
+                {[profile.name, profile.title].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
+            {show.summary && profile.summary ? (
+              <p className="mt-4 leading-relaxed text-pretty text-muted" data-testid="resume-summary">
+                {profile.summary}
+              </p>
+            ) : null}
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 text-sm font-semibold text-white/85 empty:hidden">
+              {show.location && profile.location ? (
                 <li className="inline-flex items-center gap-1.5">
                   <MapPin className="size-4 text-accent-2" aria-hidden="true" />
                   {profile.location}
                 </li>
               ) : null}
-              {profile.email ? (
+              {show.email && profile.email ? (
                 <li>
                   <a href={`mailto:${profile.email}`} className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere] hover:text-white hover:underline">
                     <Mail className="size-4 shrink-0 text-accent-2" aria-hidden="true" />
@@ -302,7 +315,7 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
                   </a>
                 </li>
               ) : null}
-              {profile.linkedin ? (
+              {show.linkedin && profile.linkedin ? (
                 <li>
                   <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-white hover:underline">
                     <LinkedInIcon size={15} />
@@ -311,7 +324,7 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
                   </a>
                 </li>
               ) : null}
-              {profile.github ? (
+              {show.github && profile.github ? (
                 <li>
                   <a href={profile.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-white hover:underline">
                     <GitHubIcon size={15} />
@@ -323,38 +336,57 @@ export async function StrengthsSection({ inSkills = false }: { inSkills?: boolea
             </ul>
           </Panel>
 
-          <Reveal delay={0.08} className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
-            {stats.map((s) => (
-              <div key={s.label} className="relative overflow-hidden rounded-xl bg-[linear-gradient(150deg,rgba(var(--brand-rgb),0.209),rgba(21,19,22,0.9)_60%)] p-5 ring-1 ring-white/[0.07] ring-inset">
-                <p className="font-display text-[3.4rem] leading-none text-white">{s.value}</p>
-                <p className="mt-2 text-[0.8rem] leading-snug font-semibold text-muted">{s.label}</p>
-                <span aria-hidden="true" className="absolute top-4 right-4 size-1.5 rounded-full bg-accent-2 shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]" />
-              </div>
-            ))}
-          </Reveal>
+          {stats.length ? (
+            <Reveal delay={0.08} className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
+              {stats.map((s) => (
+                <div
+                  key={s.id}
+                  className="relative overflow-hidden rounded-xl bg-[linear-gradient(150deg,rgba(var(--brand-rgb),0.209),rgba(21,19,22,0.9)_60%)] p-5 ring-1 ring-white/[0.07] ring-inset"
+                  style={s.accentColor ? { backgroundImage: `linear-gradient(150deg, color-mix(in srgb, ${s.accentColor} 21%, transparent), rgba(21,19,22,0.9) 60%)` } : undefined}
+                >
+                  <p className="font-display text-[3.4rem] leading-none text-white" style={colorStyle(s.valueColor)}>
+                    {s.value}
+                  </p>
+                  <p className="mt-2 text-[0.8rem] leading-snug font-semibold text-muted" style={colorStyle(s.labelColor)}>
+                    {s.label}
+                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-4 right-4 size-1.5 rounded-full bg-accent-2 shadow-[0_0_10px_rgba(var(--brand-rgb),0.9)]"
+                    style={s.accentColor ? { backgroundColor: s.accentColor, boxShadow: `0 0 10px ${s.accentColor}` } : undefined}
+                  />
+                </div>
+              ))}
+            </Reveal>
+          ) : null}
         </div>
 
         {/* ---------- resume CTA ---------- */}
-        <Reveal className="mt-4 flex flex-col gap-4 rounded-xl bg-[linear-gradient(100deg,var(--color-wine),var(--color-burgundy)_45%,#151316)] p-6 ring-1 ring-accent/25 ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div>
-            <p className="font-display text-[2.2rem] leading-none tracking-[0.02em] text-white uppercase">{cta.title}</p>
-            {cta.description ? <p className="mt-2 text-sm text-muted">{cta.description}</p> : null}
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {hasResume ? (
-              <ButtonLink href={resume.url as string} download={resume.fileName} className="bg-white! text-ink! shadow-none! hover:bg-white/85!">
-                <Download className="size-[18px]" aria-hidden="true" />
-                {resume.label}
-              </ButtonLink>
-            ) : null}
-            {contact.hireHref ? (
-              <ButtonLink href={contact.hireHref} variant="secondary">
-                <Mail className="size-[18px]" aria-hidden="true" />
-                Email me
-              </ButtonLink>
-            ) : null}
-          </div>
-        </Reveal>
+        {bannerShown ? (
+          <Reveal
+            className="mt-4 flex flex-col gap-4 rounded-xl bg-[linear-gradient(100deg,var(--color-wine),var(--color-burgundy)_45%,#151316)] p-6 ring-1 ring-accent/25 ring-inset sm:flex-row sm:items-center sm:justify-between sm:p-8"
+            style={banner.accentColor ? { backgroundImage: `linear-gradient(100deg, color-mix(in srgb, ${banner.accentColor} 38%, #151316), color-mix(in srgb, ${banner.accentColor} 18%, #151316) 45%, #151316)` } : undefined}
+          >
+            <div>
+              {cta.title ? <p className="font-display text-[2.2rem] leading-none tracking-[0.02em] text-white uppercase">{cta.title}</p> : null}
+              {cta.description ? <p className="mt-2 text-sm text-muted">{cta.description}</p> : null}
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {showDownload ? (
+                <ButtonLink href={resume.url as string} download={resume.fileName} className="bg-white! text-ink! shadow-none! hover:bg-white/85!">
+                  <Download className="size-[18px]" aria-hidden="true" />
+                  {banner.downloadLabel || resume.label}
+                </ButtonLink>
+              ) : null}
+              {showEmail ? (
+                <ButtonLink href={emailHref} variant="secondary" {...(emailHref.startsWith("https:") ? { external: true } : {})}>
+                  <Mail className="size-[18px]" aria-hidden="true" />
+                  {banner.emailLabel || "Email me"}
+                </ButtonLink>
+              ) : null}
+            </div>
+          </Reveal>
+        ) : null}
       </div>
     </Stage>
   );

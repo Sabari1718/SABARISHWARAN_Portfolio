@@ -37,7 +37,7 @@ type Phase = "idle" | "choosing" | "revealing";
  * flashes before hydration.
  */
 export function ProfileSelection() {
-  const { gate } = useContent();
+  const { gate, text } = useContent();
   const viewerProfiles = gate.profiles;
   const open = useGateOpen();
   const openingVisible = useOpeningVisible();
@@ -329,6 +329,7 @@ export function ProfileSelection() {
         <CinematicProfileTransition
           profile={selection?.profile.id}
           title={selection?.profile.name}
+          caption={text["profiles.nowPlaying"]}
           destination={selection?.profile.start}
           shot={selection?.shot}
           destinationReady={phase === "revealing"}
@@ -409,7 +410,7 @@ export function ProfileSelection() {
           ))}
         </ul>
 
-        <p className="pg-foot mt-9 text-xs tracking-[0.18em] text-subtle uppercase sm:mt-12">Your choice is remembered on this device only</p>
+        <p className="pg-foot mt-9 text-xs tracking-[0.18em] text-subtle uppercase sm:mt-12">{text["profiles.footnote"]}</p>
       </div>
     </div>
   );

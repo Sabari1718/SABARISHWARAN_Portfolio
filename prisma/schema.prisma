@@ -281,6 +281,8 @@ model SectionContent {
 model SpecialSection {
   id String @id @default("main")
   heading String
+  /// coloured heading parts (JSON, as Section headings); "" = the last word in red
+  headingAccent String @default("")
   subtitle String
   description String
   enabled Boolean @default(true)
@@ -290,6 +292,8 @@ model SpecialSection {
 model SpecialEpisode {
   id String @id @default(cuid())
   title String
+  /// coloured title parts (JSON, as Section headings); "" = the plain title
+  accent String @default("")
   category String
   description String
   artwork String @default("match")
@@ -422,6 +426,10 @@ model Strength {
   visual      String   @default("")
   icon        String   @default("")
   category    String   @default("")
+  /// coloured title parts (JSON, as Section headings); "" = the category words (legacy) or a plain title
+  accent      String   @default("")
+  /// card details: label, main text, app badges, picture labels ({} = the original card)
+  details     Json     @default("{}")
   visible     Boolean  @default(true)
   sortOrder   Int      @default(0)
   updatedAt   DateTime @updatedAt
@@ -605,6 +613,10 @@ model WebsiteSettings {
   motion              Json     @default("{}")
   /// Section Manager: order of the home sections and spacing; {} = the original order
   layout              Json     @default("{}")
+  /// Professional Summary: shown parts, statistics cards, resume banner ({} = the original section)
+  summary             Json     @default("{}")
+  /// fixed interface text (button labels, section titles) the owner changed ({} = the original words)
+  siteText            Json     @default("{}")
   updatedAt           DateTime @updatedAt
 }
 

@@ -130,6 +130,8 @@ export function EducationSectionSettings() {
         </div>
       </div>
       <HeadingEditor
+        defaultText={DEFAULT_HEADING.text}
+        defaultAccent={DEFAULT_HEADING.accent}
         label="Section heading"
         help="Configure EDUCATION heading segments and choose Pure White or Brand Red."
         text={title}

@@ -11,7 +11,7 @@ const btn =
 
 /** Footer controls: reopen the profile screen, or replay the series opening ("SABARISHWARAN — THE SERIES"). */
 export function FooterActions() {
-  const { gate } = useContent();
+  const { gate, text } = useContent();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -31,12 +31,12 @@ export function FooterActions() {
       {gate.profiles.length ? (
         <button type="button" onClick={() => openGate()} className={btn} data-testid="footer-change-profile">
           <UserRound className="size-4" aria-hidden="true" />
-          Change profile
+          {text["footer.changeProfile"]}
         </button>
       ) : null}
       <button type="button" onClick={replay} className={btn} data-testid="replay-intro">
         <Clapperboard className="size-4" aria-hidden="true" />
-        Replay intro
+        {text["footer.replay"]}
       </button>
     </div>
   );

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AtSign,
+  Atom,
   Award,
   BookUser,
   Briefcase,
@@ -28,10 +29,13 @@ import {
   MousePointer2,
   Palette,
   Rocket,
+  ScrollText,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  Trophy,
+  Type,
   UserRound,
   Users,
   X,
@@ -44,81 +48,72 @@ import { cn } from "@/lib/utils";
 
 type NavLink = { href: string; label: string; icon: LucideIcon };
 
+/**
+ * The sidebar, in the order the public site is built (opening → profiles → navigation → hero → sections → footer),
+ * then the site-wide tools. A group with one page shows as that page; a group with several shows its name above them.
+ */
 export const ADMIN_NAV: { group: string; links: NavLink[] }[] = [
+  { group: "Dashboard", links: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }] },
+  { group: "Opening Intro", links: [{ href: "/admin/intro", label: "Opening Intro", icon: Clapperboard }] },
+  { group: "Profile Selection", links: [{ href: "/admin/profiles", label: "Profile Selection", icon: Users }] },
+  { group: "Navigation", links: [{ href: "/admin/navigation", label: "Navigation & Logo", icon: Menu }] },
   {
-    group: "Overview",
+    group: "Home Hero",
     links: [
-      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/admin/publish", label: "Publish & Versions", icon: Rocket },
-    ],
-  },
-  {
-    group: "Branding & Identity",
-    links: [
+      { href: "/admin/hero", label: "Home Hero", icon: Sparkles },
       { href: "/admin/profile", label: "Personal Profile", icon: UserRound },
-      { href: "/admin/images", label: "Profile Images", icon: ImageIcon },
-      { href: "/admin/navigation", label: "Navigation & Logo", icon: Menu },
-      { href: "/admin/media", label: "Media Library", icon: Images },
     ],
   },
+  { group: "Projects", links: [{ href: "/admin/projects", label: "Projects", icon: FolderKanban }] },
   {
-    group: "Opening",
+    group: "Skills",
     links: [
-      { href: "/admin/intro", label: "Intro / Opening", icon: Clapperboard },
-      { href: "/admin/profiles", label: "Profile Selection", icon: Users },
-    ],
-  },
-  {
-    group: "Home page",
-    links: [
-      { href: "/admin/hero", label: "Hero", icon: Sparkles },
-      { href: "/admin/about", label: "About", icon: BookUser },
-      { href: "/admin/special-episode", label: "Special Episode", icon: Clapperboard },
-      { href: "/admin/sections", label: "Section headings", icon: Heading },
-      { href: "/admin/layout", label: "Section Manager", icon: LayoutList },
-    ],
-  },
-  {
-    group: "Career",
-    links: [
-      { href: "/admin/experience", label: "Work Experience", icon: Briefcase },
-      { href: "/admin/education", label: "Education", icon: GraduationCap },
       { href: "/admin/skills", label: "Technical Skills", icon: Cpu },
-      { href: "/admin/core-stack", label: "Core Stack", icon: Cpu },
+      { href: "/admin/core-stack", label: "Core Stack", icon: Atom },
       { href: "/admin/strengths", label: "What I Bring", icon: Gem },
     ],
   },
+  { group: "Professional Summary", links: [{ href: "/admin/summary", label: "Professional Summary", icon: ScrollText }] },
+  { group: "Experience", links: [{ href: "/admin/experience", label: "Experience", icon: Briefcase }] },
   {
-    group: "Work",
+    group: "Education",
     links: [
-      { href: "/admin/projects", label: "Projects", icon: FolderKanban },
+      { href: "/admin/education", label: "Education", icon: GraduationCap },
       { href: "/admin/certifications", label: "Certifications", icon: Award },
-      { href: "/admin/resume", label: "Resume", icon: FileText },
+    ],
+  },
+  { group: "About Me", links: [{ href: "/admin/about", label: "About Me", icon: BookUser }] },
+  { group: "Special Episode", links: [{ href: "/admin/special-episode", label: "Special Episode", icon: Trophy }] },
+  { group: "Contact", links: [{ href: "/admin/contact", label: "Contact & Social", icon: AtSign }] },
+  { group: "Resume", links: [{ href: "/admin/resume", label: "Resume", icon: FileText }] },
+  { group: "Footer", links: [{ href: "/admin/footer", label: "Footer", icon: PanelBottom }] },
+  {
+    group: "Media Library",
+    links: [
+      { href: "/admin/media", label: "Media Library", icon: Images },
+      { href: "/admin/images", label: "Profile Images", icon: ImageIcon },
     ],
   },
   {
-    group: "Design",
+    group: "SEO & Website Settings",
     links: [
+      { href: "/admin/seo", label: "SEO", icon: Search },
+      { href: "/admin/settings", label: "Website Settings", icon: Settings },
+      { href: "/admin/site-text", label: "Site text", icon: Type },
+      { href: "/admin/sections", label: "Section headings", icon: Heading },
+      { href: "/admin/layout", label: "Section order", icon: LayoutList },
       { href: "/admin/theme", label: "Theme & Appearance", icon: Palette },
       { href: "/admin/animation", label: "Animation & Cursor", icon: MousePointer2 },
     ],
   },
   {
-    group: "Site",
+    group: "Drafts & Publishing",
     links: [
-      { href: "/admin/contact", label: "Social & Contact", icon: AtSign },
-      { href: "/admin/settings", label: "Website Settings", icon: Settings },
-      { href: "/admin/footer", label: "Footer", icon: PanelBottom },
-      { href: "/admin/seo", label: "SEO", icon: Search },
-    ],
-  },
-  {
-    group: "Account",
-    links: [
-      { href: "/admin/security", label: "Security", icon: ShieldCheck },
+      { href: "/admin/publish", label: "Publish & Versions", icon: Rocket },
       { href: "/admin/activity", label: "Activity", icon: History },
     ],
   },
+  { group: "Account", links: [{ href: "/admin/security", label: "Security", icon: ShieldCheck }] },
 ];
 
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
@@ -131,10 +126,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <span className="font-display text-[1.9rem] leading-none tracking-[0.04em] text-accent drop-shadow-[0_0_14px_rgba(229,9,36,0.6)]">SABARI</span>
         <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[0.62rem] font-extrabold tracking-[0.2em] text-white/70 uppercase ring-1 ring-white/10 ring-inset">CMS</span>
       </Link>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 pb-6">
         {ADMIN_NAV.map((g) => (
           <div key={g.group}>
-            <p className="px-3 pb-1.5 text-[0.62rem] font-extrabold tracking-[0.22em] text-white/35 uppercase">{g.group}</p>
+            {g.links.length > 1 ? <p className="px-3 pt-3 pb-1.5 text-[0.62rem] font-extrabold tracking-[0.22em] text-white/35 uppercase">{g.group}</p> : null}
             <ul className="space-y-0.5">
               {g.links.map((l) => {
                 const active = isActive(pathname, l.href);

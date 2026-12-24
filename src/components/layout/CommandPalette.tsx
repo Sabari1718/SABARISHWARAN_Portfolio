@@ -256,7 +256,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 aria-autocomplete="list"
                 aria-activedescendant={flat.length ? `${uid}-opt-${active}` : undefined}
                 aria-label="Search sections and projects"
-                placeholder="Search sections, projects, links…"
+                placeholder={content.text["search.placeholder"]}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -272,7 +272,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-muted transition hover:text-white"
               >
                 <kbd className="rounded-md bg-white/[0.07] px-2 py-1 font-sans ring-1 ring-white/10">Esc</kbd>
-                <span className="sr-only">Close search</span>
+                <span className="sr-only">{content.text["search.close"]}</span>
               </button>
             </div>
 

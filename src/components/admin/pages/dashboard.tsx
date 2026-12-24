@@ -7,7 +7,7 @@ import { Card } from "../ui";
 export function DashboardGrid() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {ADMIN_NAV.filter((g) => g.group !== "Overview").map((group) => (
+      {ADMIN_NAV.filter((g) => g.group !== "Dashboard").map((group) => (
         <Card key={group.group} className="p-5">
           <h2 className="mb-3 text-[0.75rem] font-extrabold tracking-[0.18em] text-white/45 uppercase">{group.group}</h2>
           <ul className="space-y-1.5">

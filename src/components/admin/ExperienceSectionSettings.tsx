@@ -133,6 +133,8 @@ export function ExperienceSectionSettings() {
         </div>
       </div>
       <HeadingEditor
+        defaultText={DEFAULT_HEADING.text}
+        defaultAccent={DEFAULT_HEADING.accent}
         label="Section heading"
         help="Configure WORK (White) and EXPERIENCE (Brand Red) or customize segments."
         text={title}

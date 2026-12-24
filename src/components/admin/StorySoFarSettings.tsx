@@ -113,6 +113,8 @@ export function StorySoFarSettings() {
         </div>
       </div>
       <HeadingEditor
+        defaultText={DEFAULT_HEADING.text}
+        defaultAccent={DEFAULT_HEADING.accent}
         label="Timeline heading"
         help="Configure THE STORY (White) and SO FAR (Brand Red) or customize segments."
         text={title}

@@ -119,6 +119,7 @@ function ScoreRing({ label, text, value, delay }: { label: string; text: string;
 /* ---------- one degree ---------- */
 
 function EduCard({ edu, index }: { edu: Education; index: number }) {
+  const { text } = useContent();
   const tilt = useTilt<HTMLElement>(3, 4.5);
   const photo = edu.photo;
   const score = splitScore(edu.score);
@@ -204,7 +205,7 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
               {edu.website ? (
                 <a href={edu.website} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-[0.82rem] font-semibold text-muted underline-offset-4 hover:text-white hover:underline">
                   <Globe className="size-[15px] text-accent-2" aria-hidden="true" />
-                  Institution website
+                  {text["education.website"]}
                 </a>
               ) : null}
             </div>
@@ -227,7 +228,7 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
             <div>
               <dt>
                 <CalendarRange aria-hidden="true" />
-                Duration
+                {text["education.duration"]}
               </dt>
               <dd>{edu.period}</dd>
             </div>
@@ -235,7 +236,7 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
               <div>
                 <dt>
                   <Hourglass aria-hidden="true" />
-                  Programme
+                  {text["education.programme"]}
                 </dt>
                 <dd>{span}</dd>
               </div>
@@ -244,7 +245,7 @@ function EduCard({ edu, index }: { edu: Education; index: number }) {
               <div>
                 <dt>
                   <MapPin aria-hidden="true" />
-                  Location
+                  {text["education.location"]}
                 </dt>
                 <dd>{edu.location}</dd>
               </div>

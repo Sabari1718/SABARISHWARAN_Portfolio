@@ -9,7 +9,7 @@ import { HeroPortrait } from "./hero/HeroPortrait";
 import { Magnetic } from "./hero/HeroBits";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { useContent } from "@/lib/content/context";
-import { parseHeadingSegments } from "@/lib/content/text";
+import { headingSegmentClass, headingSegmentStyle, parseHeadingSegments } from "@/lib/content/text";
 import { useOpeningVisible } from "@/lib/intro";
 import { usePortraitArrival } from "@/lib/cinema/arrival";
 import { heroToOpening } from "@/lib/cinema/to-opening";
@@ -219,7 +219,7 @@ export function HeroSection() {
 
           <motion.p variants={headline} data-testid="hero-headline" className="font-display mt-6 text-[clamp(2rem,5.4vw,3.4rem)] leading-[0.95] tracking-[0.025em] text-white uppercase">
             {headingSegments.map((seg, idx) => (
-              <span key={idx} className={seg.color === "red" ? "text-accent-2" : undefined}>
+              <span key={idx} className={headingSegmentClass(seg, undefined)} style={headingSegmentStyle(seg)}>
                 {idx > 0 ? " " : null}
                 {maskedWords(seg.text)}
               </span>

@@ -14,7 +14,7 @@ const isExternal = (href: string) => /^https?:\/\//i.test(href);
 
 /** CONTACT — the closing scene: red spotlight, one clear call to action, and every real channel (admin → Social Media & Contact). */
 export async function ContactSection() {
-  const { contact, profile, social, resume } = await getSiteContent();
+  const { contact, profile, social, resume, text } = await getSiteContent();
   const showResume = resume.visible && Boolean(resume.url);
 
   const channels: Channel[] = [
@@ -103,7 +103,7 @@ export async function ContactSection() {
                 <span className="flex size-11 items-center justify-center rounded-md bg-accent/20 text-accent-2">
                   <Mail className="size-[22px]" aria-hidden="true" />
                 </span>
-                <p className="mt-4 text-xs font-bold tracking-[0.18em] text-muted uppercase">Email</p>
+                <p className="mt-4 text-xs font-bold tracking-[0.18em] text-muted uppercase">{text["contact.emailCaption"]}</p>
                 <a href={`mailto:${profile.email}`} className="mt-1 font-bold [overflow-wrap:anywhere] text-white hover:text-accent-2">
                   {profile.email}
                 </a>

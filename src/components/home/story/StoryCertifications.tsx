@@ -11,7 +11,7 @@ const kindLabel = { certificate: "Certificate", award: "Award", achievement: "Ac
  * "Certifications & Achievements" — the chapter appears in The Professional Story only once at least one entry
  * is published in the admin. Each card: image (if any), kind, title, issuer · date, description, verify link.
  */
-export function StoryCertifications({ items }: { items: CertificationContent[] }) {
+export function StoryCertifications({ items, verifyLabel = "Verify credential" }: { items: CertificationContent[]; verifyLabel?: string }) {
   return (
     <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="story-certifications">
       {items.map((c, i) => {
@@ -50,7 +50,7 @@ export function StoryCertifications({ items }: { items: CertificationContent[] }
                       rel="noopener noreferrer"
                       className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold text-white hover:underline"
                     >
-                      Verify credential
+                      {verifyLabel}
                       <ExternalLink className="size-3.5" aria-hidden="true" />
                       <span className="sr-only">(opens in a new tab)</span>
                     </a>

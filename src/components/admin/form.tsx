@@ -5,7 +5,10 @@ import { isEmail, isMonth, isSafeColor, isSafeUrl, isSlug, type FieldDef, type M
 import { ApiError } from "./api";
 import { FieldControl, type Values } from "./fields";
 import { HeadingEditor } from "./HeadingEditor";
+import { JSON_FIELD_EDITORS } from "./json-editors";
 import type { MediaPreview } from "./media";
+import { isPlayListingUrl, PLAY_URL_MESSAGE } from "@/lib/content/project-config";
+import { lastWord } from "@/lib/content/text";
 import { cn } from "@/lib/utils";
 
 /* Form state for one module item: values, dirty tracking, client-side checks (the server checks again). */
@@ -59,6 +62,7 @@ export function validateClient(def: ModuleDef, values: Values): Record<string, s
     }
     if (f.max && s.length > f.max) errors[f.name] = `At most ${f.max} characters (now ${s.length}).`;
     else if (s && f.type === "url" && !isSafeUrl(s)) errors[f.name] = "Enter a full https:// address, a site path such as /#projects, or mailto:.";
+    else if (s && def.key === "projects" && f.name === "playStoreUrl" && !isPlayListingUrl(s)) errors[f.name] = PLAY_URL_MESSAGE;
     else if (s && f.type === "email" && !isEmail(s)) errors[f.name] = "Enter a valid email address.";
     else if (s && f.type === "color" && !isSafeColor(s)) errors[f.name] = "Use a colour such as #E50924 or rgba(229, 9, 36, 0.5).";
     else if (s && f.type === "month" && !isMonth(s)) errors[f.name] = "Choose a month.";
@@ -168,7 +172,7 @@ export function ModuleFields({
   return (
     <div className="grid gap-x-5 gap-y-5 md:grid-cols-2">
       {def.fields
-        .filter((f) => !hide.includes(f.name) && f.name !== skipAccent && f.type !== "json")
+        .filter((f) => !hide.includes(f.name) && f.name !== skipAccent && (f.type !== "json" || JSON_FIELD_EDITORS[`${def.key}.${f.name}`]))
         .map((f) => (
           <Fragment key={f.name}>
             {f.group ? <h3 className="border-t border-white/[0.06] pt-5 text-[0.7rem] font-extrabold tracking-[0.2em] text-white/45 uppercase first:border-t-0 first:pt-0 md:col-span-2">{f.group}</h3> : null}
@@ -179,12 +183,31 @@ export function ModuleFields({
                   help={f.help}
                   text={String(form.values[f.name] ?? "")}
                   accent={String(form.values[skipAccent!] ?? "")}
+                  fallbackAccent={
+                    f.accentFallback === "lastWord"
+                      ? lastWord(String(form.values[f.name] ?? ""))
+                      : f.accentFallback
+                        ? String(form.values[f.accentFallback.field] ?? "")
+                        : undefined
+                  }
+                  defaultText={typeof f.default === "string" ? f.default : undefined}
+                  defaultAccent={f.defaultAccent}
+                  previewClassName={f.headingPreview}
                   error={form.errors[f.name] || form.errors[skipAccent!]}
                   onChange={(nextText, nextAccent) => {
                     form.setField(f.name, nextText);
                     form.setField(skipAccent!, nextAccent);
                   }}
                 />
+              </div>
+            ) : f.type === "json" ? (
+              <div data-field={f.name} className="min-w-0 md:col-span-2">
+                {JSON_FIELD_EDITORS[`${def.key}.${f.name}`]!({
+                  value: form.values[f.name],
+                  values: form.values,
+                  error: form.errors[f.name],
+                  onChange: (v) => form.setField(f.name, v),
+                })}
               </div>
             ) : (
               <div data-field={f.name} className={cn("min-w-0", (f.wide || f.type === "media" || f.type === "list") && "md:col-span-2")}>

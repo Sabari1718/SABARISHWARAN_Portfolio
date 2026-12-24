@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 function TimelineItem({ role, index, total }: { role: Role; index: number; total: number }) {
+  const { text } = useContent();
   const tilt = useTilt<HTMLElement>(2.5, 3.5);
   const [from, to] = role.period.split(/\s+[–-]\s+/);
   // "In this role": the technologies listed on the role (admin → Experience; first filled from the resume text)
@@ -61,7 +62,7 @@ function TimelineItem({ role, index, total }: { role: Role; index: number; total
               {role.current ? (
                 <span className="tl-badge-now">
                   <span aria-hidden="true" className="tl-live" />
-                  Current role
+                  {text["career.current"]}
                 </span>
               ) : null}
               <span className="tl-type">{role.type}</span>
@@ -90,7 +91,7 @@ function TimelineItem({ role, index, total }: { role: Role; index: number; total
                 <li>
                   <a href={role.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-white hover:underline">
                     <Globe className="size-[15px] text-accent-2" aria-hidden="true" />
-                    Company website
+                    {text["career.website"]}
                   </a>
                 </li>
               ) : null}
@@ -130,7 +131,7 @@ function TimelineItem({ role, index, total }: { role: Role; index: number; total
 
           {stack.length ? (
             <div className="relative mt-6 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-[0.64rem] font-extrabold tracking-[0.24em] text-subtle uppercase">In this role</span>
+              <span className="mr-1 text-[0.64rem] font-extrabold tracking-[0.24em] text-subtle uppercase">{text["career.inRole"]}</span>
               {stack.map((s) => (
                 <span key={s} className="tl-chip">
                   <TechIcon name={s} size={13} />

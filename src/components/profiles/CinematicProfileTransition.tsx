@@ -11,6 +11,8 @@ import "./theatre.css";
 type Props = {
   profile?: string;
   title?: string;
+  /** the caption over the hand-off (admin → Site text) */
+  caption?: string;
   destination?: string;
   shot?: Shot;
   destinationReady: boolean;
@@ -20,7 +22,7 @@ const THROUGH = 2.1;
 // Leave the last few frames of the three-second window for the page to paint unmasked.
 const CROSSING = 0.8;
 
-export function CinematicProfileTransition({ profile, title, destination, shot, destinationReady }: Props) {
+export function CinematicProfileTransition({ profile, title, caption = "Now Playing", destination, shot, destinationReady }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const projection = useRef<HTMLDivElement>(null);
@@ -137,7 +139,7 @@ export function CinematicProfileTransition({ profile, title, destination, shot, 
       </div>
       <div ref={projection} className="theatre-screen">
         <div className="theatre-type">
-          <span className="theatre-label">Now Playing</span>
+          <span className="theatre-label">{caption}</span>
           <span className="theatre-title font-display">{title}</span>
         </div>
         <div className="theatre-sweep" />

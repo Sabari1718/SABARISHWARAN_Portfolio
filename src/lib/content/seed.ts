@@ -417,7 +417,7 @@ export function seedRecords(): DraftRecords {
     skills,
     strengths: capabilities.map((c, i) => {
       const visual = strengthVisual(c);
-      return { id: `seed-strength-${i + 1}`, title: c, description: strengthDetail(visual), visual, icon: "", category: "", visible: true, sortOrder: i };
+      return { id: `seed-strength-${i + 1}`, title: c, description: strengthDetail(visual), visual, icon: "", category: "", accent: "", details: {}, visible: true, sortOrder: i };
     }),
     projects: projectRows,
     projectTechnologies,
@@ -451,6 +451,8 @@ export function seedRecords(): DraftRecords {
       theme: {},
       motion: {},
       layout: {},
+      summary: {},
+      siteText: {},
       primaryColor: "",
       secondaryColor: "",
       accentColor: "",

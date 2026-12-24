@@ -28,7 +28,8 @@ import {
 } from "lucide-react";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { useContent, useEvidence } from "@/lib/content/context";
-import { parseStrengthCard } from "@/lib/content/strengths";
+import { HeadingSegments } from "@/components/ui/HeadingSegments";
+import { parseStrengthCard, pictureText } from "@/lib/content/strengths";
 import type { ProjectContent, StrengthContent } from "@/lib/content/types";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { useTilt } from "@/lib/use-tilt";
@@ -573,7 +574,9 @@ const TESTS = [
 ] as const;
 const TEST_MS = [600, 1100, 1100, 1100, 2900] as const; // idle · 1 running · 2 running · 3 running · all passed
 
-function TestingVisual({ live }: { live: boolean }) {
+type Words = (key: string) => string;
+
+function TestingVisual({ live, w }: { live: boolean; w: Words }) {
   const step = useSequence(live, TEST_MS);
   const passed = Math.max(0, step - 1);
   const running = step >= 1 && step <= TESTS.length ? step - 1 : -1;
@@ -581,7 +584,7 @@ function TestingVisual({ live }: { live: boolean }) {
   return (
     <div className="wbx-test">
       <p className="wbx-test-head">
-        <span>Test run</span>
+        <span>{w("head")}</span>
         <span className="wbx-test-bar">
           <i style={{ width: `${(Math.min(done ? 3 : passed, 3) / 3) * 100}%` }} />
         </span>
@@ -590,25 +593,25 @@ function TestingVisual({ live }: { live: boolean }) {
         </span>
       </p>
       <ul>
-        {TESTS.map((t, i) => {
+        {TESTS.map((_, i) => {
           const state = done || i < passed ? "pass" : i === running ? "run" : "wait";
           return (
-            <li key={t.title} className="wbx-case" data-state={state}>
+            <li key={i} className="wbx-case" data-state={state}>
               <span className="wbx-case-icon">
                 {state === "pass" ? <Check className="size-3" strokeWidth={3.2} /> : state === "run" ? <LoaderCircle className="wbx-spin size-3.5" /> : null}
               </span>
               <span className="min-w-0 flex-1">
-                <b>{t.title}</b>
-                <small>{t.sub}</small>
+                <b>{w(`t${i + 1}`)}</b>
+                <small>{w(`s${i + 1}`)}</small>
               </span>
-              <span className="wbx-case-tag">{state === "pass" ? "Passed" : state === "run" ? "Running" : "Queued"}</span>
+              <span className="wbx-case-tag">{state === "pass" ? w("passed") : state === "run" ? w("running") : w("queued")}</span>
             </li>
           );
         })}
       </ul>
       <p className="wbx-allpass" data-on={done || undefined}>
         <BadgeCheck className="size-4" />
-        All checks passed
+        {w("done")}
       </p>
     </div>
   );
@@ -625,7 +628,7 @@ const RELEASE = [
 ] as const;
 const RELEASE_MS = [1100, 1100, 1300, 1300, 3000] as const;
 
-function PlayVisual({ live }: { live: boolean }) {
+function PlayVisual({ live, w }: { live: boolean; w: Words }) {
   const step = useSequence(live, RELEASE_MS);
   const isLive = step === RELEASE.length - 1;
   return (
@@ -637,16 +640,16 @@ function PlayVisual({ live }: { live: boolean }) {
         {RELEASE.map((s, i) => {
           const Icon = s.icon;
           return (
-            <span key={s.label} className="wbx-stage" data-state={i < step ? "done" : i === step ? "now" : "next"}>
+            <span key={i} className="wbx-stage" data-state={i < step ? "done" : i === step ? "now" : "next"}>
               <span className="wbx-stage-dot">{Icon ? <Icon className="size-4" /> : <TechIcon name="Google Play" size={16} />}</span>
-              <small>{s.label}</small>
+              <small>{w(`stage${i + 1}`)}</small>
             </span>
           );
         })}
       </div>
       <p key={step} className="wbx-play-log">
         <span className="text-accent-2">{isLive ? "●" : "$"}</span>
-        <span className="truncate">{RELEASE[step].log}</span>
+        <span className="truncate">{w(`log${step + 1}`)}</span>
       </p>
       {/* the store listing, which unlocks once the release is live */}
       <div className="wbx-listing">
@@ -657,7 +660,7 @@ function PlayVisual({ live }: { live: boolean }) {
           <b />
           <i />
         </span>
-        <span className="wbx-install">{isLive ? "Install" : "Pending"}</span>
+        <span className="wbx-install">{isLive ? w("install") : w("pending")}</span>
       </div>
     </div>
   );
@@ -665,7 +668,7 @@ function PlayVisual({ live }: { live: boolean }) {
 
 /* ======================================================================== the cards */
 
-function Visual({ kind, live }: { kind: Kind; live: boolean }): ReactNode {
+function Visual({ kind, live, w }: { kind: Kind; live: boolean; w: Words }): ReactNode {
   switch (kind) {
     case "app":
       return <AppVisual />;
@@ -680,9 +683,9 @@ function Visual({ kind, live }: { kind: Kind; live: boolean }): ReactNode {
     case "debug":
       return <DebugVisual live={live} />;
     case "testing":
-      return <TestingVisual live={live} />;
+      return <TestingVisual live={live} w={w} />;
     case "play":
-      return <PlayVisual live={live} />;
+      return <PlayVisual live={live} w={w} />;
     default:
       return null;
   }
@@ -695,8 +698,12 @@ function StrengthCard({ strength, index, live, flutterApps }: { strength: Streng
   const tilt = useTilt<HTMLElement>(2.4, 3.2);
   const feature = kind === "app" || kind === "api";
   const visual = kind !== "other";
-  const card = parseStrengthCard(strength.title, strength.description, kind, strength.category, feature);
-  const badges = card.badges.length > 0 ? card.badges : kind === "app" ? flutterApps.map((p) => ({ id: p.slug, title: p.title, status: p.status })) : [];
+  const card = parseStrengthCard(strength.title, strength.description, kind, strength.category, feature, strength.accent, strength.details);
+  // app names: the owner's list, none, or (automatic) the stored ones / the Flutter projects on the app card
+  const badgeMode = strength.details?.badges ?? "auto";
+  const badges =
+    badgeMode === "none" ? [] : badgeMode === "manual" || card.badges.length > 0 ? card.badges : kind === "app" ? flutterApps.map((p) => ({ id: p.slug, title: p.title, status: p.status })) : [];
+  const words = pictureText(kind, strength.details?.picture);
   const showSupporting = card.showSupporting && card.supportingDescription.trim().length > 0;
 
   return (
@@ -712,7 +719,7 @@ function StrengthCard({ strength, index, live, flutterApps }: { strength: Streng
         <span aria-hidden="true" className="wbx-spot" />
         {visual ? (
           <div className="wbx-visual" aria-hidden={INTERACTIVE[kind] ? undefined : true}>
-            <Visual kind={kind} live={live} />
+            <Visual kind={kind} live={live} w={words} />
           </div>
         ) : null}
         <div className="wbx-text">
@@ -724,14 +731,7 @@ function StrengthCard({ strength, index, live, flutterApps }: { strength: Streng
             {card.label ? <span className="text-white/45">{card.label}</span> : null}
           </p>
           <h4 className={cn("font-display mt-2.5 text-balance text-white", feature ? "text-[1.45rem] leading-tight sm:text-[1.75rem]" : "text-[1.12rem] leading-snug")}>
-            {card.headingSegments.length > 0
-              ? card.headingSegments.map((seg, i) => (
-                  <span key={i} className={seg.color === "red" ? "text-accent-2" : "text-white"}>
-                    {i > 0 ? " " : null}
-                    {seg.text}
-                  </span>
-                ))
-              : strength.title}
+            {card.headingSegments.length > 0 ? <HeadingSegments segments={card.headingSegments} /> : strength.title}
           </h4>
           {card.mainDescription ? <p className="mt-2 text-[0.9rem] leading-relaxed text-pretty text-white/70">{card.mainDescription}</p> : null}
           {showSupporting ? (

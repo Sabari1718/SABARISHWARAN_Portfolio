@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { isEmail, isMonth, isSafeColor, isSafeUrl, isSlug, type FieldDef, type MediaAccept, type ModuleDef } from "@/lib/admin/modules";
-import { readSegments, segmentsText } from "@/lib/content/project-config";
+import { isPlayListingUrl, PLAY_URL_MESSAGE, readSegments, segmentsText } from "@/lib/content/project-config";
 import type { Prisma } from "@/generated/prisma/client";
 import { HttpError } from "./auth";
 import { db } from "./db";
@@ -166,6 +166,9 @@ export function crossFieldRules(def: ModuleDef, merged: Record<string, unknown>,
     const start = String(merged.startDate ?? "");
     const end = String(merged.completionDate ?? "");
     if (start && end && end < start) fail("completionDate", "The completion date is before the start date.");
+    // Google Play: only the app's official listing (the badge and the status link open it)
+    const play = String(merged.playStoreUrl ?? "").trim();
+    if ("playStoreUrl" in data && play && !isPlayListingUrl(play)) fail("playStoreUrl", PLAY_URL_MESSAGE);
   }
   if (def.key === "seo" && merged.titleTemplate && !String(merged.titleTemplate).includes("%s")) fail("titleTemplate", "The title template must contain %s (where the page title goes).");
   if (def.key === "navItems" && merged.sectionId === "link" && !merged.href) fail("href", "Enter the link for “Another link”.");

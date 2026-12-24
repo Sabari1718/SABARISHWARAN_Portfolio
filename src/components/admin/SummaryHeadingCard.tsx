@@ -74,6 +74,8 @@ export function SummaryHeadingCard() {
     <Card className="mt-6 space-y-4 p-5">
       <SectionTitle>Professional Summary Heading</SectionTitle>
       <HeadingEditor
+        defaultText={DEFAULT_HEADING.text}
+        defaultAccent={DEFAULT_HEADING.accent}
         label="Summary section heading"
         help="Split the heading into segments and choose Pure White or Brand Red for each."
         text={text}

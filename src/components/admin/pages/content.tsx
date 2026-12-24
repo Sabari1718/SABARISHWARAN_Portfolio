@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { AtSign, Award, BookUser, Briefcase, Clapperboard, Gem, GraduationCap, Heading, Info, Menu, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { MODULES, SECTION_OPTIONS, SOCIAL_PLATFORMS } from "@/lib/admin/modules";
+import { FOOTER_ENDING_KEY } from "@/lib/content/footer";
 import { CollectionManager, formatMonth, SingletonEditor } from "../editors";
 import { EducationSectionSettings } from "../EducationSectionSettings";
 import { AboutProfileCardSettings } from "../AboutProfileCardSettings";
@@ -111,8 +112,11 @@ export function NavigationPage() {
 export function SpecialEpisodePage() {
   return (
     <>
-      <PageHeader icon={icon(Clapperboard)} title="Special Episode" description="Edit the cricket collection. Save each draft, then publish to make it public." />
-      <Hint>Check your draft in preview before you <A href="/admin/publish">publish changes</A>.</Hint>
+      <PageHeader icon={icon(Clapperboard)} title="Special Episode" description="The section heading and every episode: title colours, category, story, posters and order. Save each draft, then publish to make it public." />
+      <Hint>
+        Episode titles take coloured parts (e.g. CRICKET in white, LIFE in red) — the poster and the opened episode show the same colours. Check your draft in preview before you{" "}
+        <A href="/admin/publish">publish changes</A>.
+      </Hint>
       <SingletonEditor moduleKey="special" title="Section header" />
       <div className="mt-8"><CollectionManager moduleKey="episodes" thumbField="posterId" /></div>
     </>
@@ -136,6 +140,8 @@ export function AboutPage() {
   );
 }
 
+const CONFIG_SECTIONS = ["core_stack", FOOTER_ENDING_KEY];
+
 export function SectionsPage() {
   return (
     <>
@@ -144,7 +150,8 @@ export function SectionsPage() {
         Tokens keep numbers true automatically — for example <code className="text-white/80">{"{projects}"}</code>, <code className="text-white/80">{"{play}"}</code> or <code className="text-white/80">{"{Roles}"}</code> are replaced by the current
         counts. Show or hide whole sections in <A href="/admin/settings">Website Settings</A>.
       </Hint>
-      <CollectionManager moduleKey="sections" />
+      {/* rows that hold a whole configuration have their own editors (Core Stack, Footer) — never shown as raw JSON here */}
+      <CollectionManager moduleKey="sections" filterRows={(r) => !CONFIG_SECTIONS.includes(String(r.key))} />
     </>
   );
 }
@@ -178,7 +185,8 @@ export function StrengthsPage() {
     <>
       <PageHeader icon={icon(Gem)} title="What I Bring" description="Manage the capability cards, order, and visibility of the “What I Bring” section." />
       <Hint>
-        Edit the section label (STRENGTHS), heading (WHAT I BRING), segment colors, and description in <A href="/admin/sections">Section headings → What I Bring</A>.
+        Each card: its title in coloured parts, the small label, the main text, the supporting line, the app names and the words in its animated picture. The section heading and description are in{" "}
+        <A href="/admin/sections">Section headings → What I Bring</A>.
       </Hint>
       <CollectionManager moduleKey="strengths" />
     </>
