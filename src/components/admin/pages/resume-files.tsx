@@ -36,7 +36,10 @@ export function ResumeFiles() {
   }, []);
 
   useEffect(() => {
-    void load().catch((error) => fail("Could not load resume files", error));
+    const timer = window.setTimeout(() => {
+      void load().catch((error) => fail("Could not load resume files", error));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, fail, status?.latest?.version]);
 
   const current = data?.items.find((item) => item.current);
