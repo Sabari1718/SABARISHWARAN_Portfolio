@@ -1,4 +1,6 @@
 import { db, hasDatabase } from "@/lib/server/db";
+import { isAdminRequest } from "@/lib/server/auth";
+import type { SiteContent } from "@/lib/content/types";
 import { streamRange } from "@/lib/server/media";
 
 /*
@@ -43,17 +45,31 @@ async function serve(request: Request, params: Promise<{ id: string; name: strin
   });
   if (!media || media.status !== "ready") return notFound();
 
+  const url = new URL(request.url);
+  const pdf = media.mimeType === "application/pdf";
+  let filename = media.fileName;
+  if (pdf) {
+    if (url.searchParams.has("preview")) {
+      if (!(await isAdminRequest())) return notFound();
+    } else {
+      const latest = await db().publishedContent.findFirst({ orderBy: { version: "desc" }, select: { content: true } });
+      const resume = (latest?.content as unknown as SiteContent | undefined)?.resume;
+      if (!resume?.visible || !resume.url?.startsWith("/media/" + id + "/")) return notFound();
+      filename = resume.fileName || filename;
+    }
+  }
+
   const etag = `"${media.sha256 || id}"`;
   const headers = new Headers({
     "Content-Type": media.mimeType,
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": pdf ? "private, no-store" : "public, max-age=31536000, immutable",
     ETag: etag,
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",
-    "Content-Disposition": contentDisposition(media.fileName),
+    "Content-Disposition": contentDisposition(filename),
     "Cross-Origin-Resource-Policy": "same-site",
   });
-  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  if (!pdf && request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
 
   const range = parseRange(request.headers.get("range"), media.size);
   if (range === "invalid") {

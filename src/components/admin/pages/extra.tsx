@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Cpu, FileText, FolderKanban, History, ImageIcon, ShieldCheck } from "lucide-react";
 import { CollectionManager, SingletonEditor } from "../editors";
 import { useAdmin } from "../AdminProvider";
+import { ResumeFiles } from "./resume-files";
 import { api } from "../api";
 import { Badge, Button, Card, PageHeader, SectionTitle } from "../ui";
 import { statusMeta } from "@/lib/content/project-config";
@@ -74,6 +75,7 @@ export function ResumePage() {
   return (
     <>
       <PageHeader icon={<FileText className="size-5" aria-hidden="true" />} title="Resume" description="Configure your resume download settings." />
+      <ResumeFiles />
       <SingletonEditor moduleKey="resumeSettings" />
     </>
   );
